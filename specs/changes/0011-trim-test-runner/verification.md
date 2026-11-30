@@ -3,19 +3,21 @@ results at the third gate (sdd.py approve results). -->
 
 ## Verification
 
-Round 1 (2026-11-30): Verdict GAPS, 4 findings F1-F4 (weak N4 test, README roadmap row, glossary wording, design text). Below is round 2.
+- Round 1 (2026-11-30): GAPS, 4 findings F1-F4 (weak N4 test, fixed by T15; README roadmap row; glossary wording; design text).
+- Round 2 (2026-11-30): GAPS, 3 text-only findings G1-G3 (release-note task count, glossary order, design helper names); code, tests, replay and mutations clean. Fixed in commit 0cf65cc.
 
-- Date: 2026-11-30 · Verifier: subagent (strong), round 2, fresh session
-- Tests: `SDD test full` (pinned 1.0.0 tool, running `python3 -m tests.junit_run tests.test_sdd` on the code under verification) → result: 601 passed, 0 failed, 0 errors, 0 skipped (601 tests) in 40.1s
-- Check: `SDD check --stage verify` → result: OK (11 warnings: the pre-existing tasks T2-T7, T11-T15); the development copy's check also → result: OK
-- Replay: `SDD replay --base b34622f` → replay: 15 confirmed, 0 mismatch, 0 skipped (T5, T7, T14 checked now only, as marked)
-- Mutate: `SDD mutate` → mutate: 63 caught, 0 survived or invalid (M44 is an unused number; the Mutations guidance rules each have an entry)
-- Coverage: not available (no coverage.py or pytest-cov installed; nothing installed). Error branches read by hand: the report delete failing with an error other than "not found" (FM24) and the `.gitignore` write failing after the log (FM20) have no test, both accepted in the design; `git` missing in the report-path check has no test.
-- Round 1 fixes checked in the files: F1 fixed (CannotStartTests writes `specs/.sdd/runs/last-run.log` before the run and asserts its text unchanged; T15 is a sound pre-existing task, it passes at the base in replay). F2 fixed (README v1 row says 1.0.0 added the run plan, baseline and run reuse and 1.1.0 removed them). F3 partly fixed: the EVD and Replay entries are now right, but the new intro claim "the changes are in number order" is false (see G2). F4 partly fixed: the Components names, `write_atomic` and FM24 now match the code, but the Approach and one Components entry still drift (see G3).
-- Code read independently (`cmd_test`, the refusal helpers, `run_step`, `write_log`, `read_junit`, `report_lines`): the refusal order matches REQ-EVD-011; the report is deleted before the run and a start failure writes no log or `.gitignore`; the log and `.gitignore` are written only after the command ended; the exit-code rules match REQ-EVD-007.
-- Red evidence: T1, T8, T9, T10 show real assertion failures about the behavior. The `(after T1)` claims of T2, T5, T7 and T14's `(after T13)` were checked by replay (now only) and hold as round 1 found against 1.0.0. The plain pre-existing T3, T4, T6, T11, T12, T13, T15 pass at the base (replay confirmed), and each guarded rule has a caught mutation.
-- Removal: sdd.py has no `run-plan`, baseline, `--red`, `--green`, `--rerun`, run records or path hiding; `run-plan` gets argparse's "invalid choice" and `test full --rerun` "unrecognized arguments" (exit 2). `sort-failures` (with `--passed-before`, REQ-EVD-006 kept), replay, mutate and check work. Remaining "baseline" mentions in SKILL.md, overview.md and README are the planned v2 `baseline` phase, a different thing.
-- Method and delivery text: the method files (SKILL.md, overview.md, format.md, implement.md, verify.md, implementer.md, verifier.md) match the code; README's "about 3,200 lines with 17 commands and 601 tests" holds (3,241 lines, 17 commands); SKILL.md version 1.1.0; no private data in the added lines (rule 6).
+Round 3:
+
+- Date: 2026-11-30 · Verifier: subagent (strong), round 3, fresh session
+- Since round 2: `git diff ab65d55 HEAD --stat` touches only RELEASE_NOTES.md, docs/glossary.md, design.md and verification.md; skill/sdd/scripts/sdd.py and tests/test_sdd.py are unchanged. G1 fixed (RELEASE_NOTES.md says 15 tasks); G2 fixed (glossary lists 0011 last, so "in number order" holds); G3 fixed (Approach names `task_argv`; the checks are credited to `refuse_step_lines`).
+- Tests: `SDD test full` (pinned 1.0.0 tool, running `python3 -m tests.junit_run tests.test_sdd` on the code under verification) → result: 601 passed, 0 failed, 0 errors, 0 skipped (601 tests) in 43.8s
+- Check: `SDD check --stage verify` → result: OK (11 warnings: the pre-existing tasks T2-T7, T11-T15)
+- Replay: `SDD replay --base b34622f` → replay: 15 confirmed, 0 mismatch, 0 skipped (T7 and T14 checked now only, as marked)
+- Mutate: `SDD mutate` → mutate: 63 caught, 0 survived or invalid
+- Coverage: not available (no coverage tool installed; nothing installed). Untested error branches read by hand, all accepted in the design: the report delete failing other than "not found" (FM24, a traceback), the `.gitignore` write failing after the log (FM20), `git` missing in the report-path check.
+- Code read independently (`cmd_test`, `refuse_status`, `refuse_step_form`, `refuse_step_kind`, `refuse_step_lines`, `refuse_report_path`, `step_command`, `task_argv`, `run_step`, `write_log`, `write_atomic`, `read_junit`, `report_lines`, `build_parser`, `main`): the refusal order matches REQ-EVD-011; the report is deleted before the run; a start failure writes no log or `.gitignore`; the log and `.gitignore` are written only after the command ended; the exit codes match REQ-EVD-007. No `run-plan`, baseline, run records, `--red`, `--green` or `--rerun` remain in sdd.py or the method text.
+- Red evidence: T1, T8, T9, T10 show real assertion failures about the behavior. The plain pre-existing T3, T4, T6, T11, T12, T13, T15 pass at the base (replay) and each guarded rule has a caught mutation; T2, T5, T7, T14 `(after T<n>)` pass now, as replay checked.
+- Delivery text read against the code: RELEASE_NOTES.md 1.1.0 (36 scenarios counted in spec-delta.md: 16 + 20; 15 tasks; 601 tests; 63 mutations; the removed items; the upgrade steps name the files 1.0.0 wrote: `last-run.json`, `last-run.log`, `run-of-*`, `baseline.txt`, and the old `.gitignore` that `test` rewrites) holds. README (status 1.1.0, 17 commands, about 3,200 lines: 3,241, the `test` usage, the v1 and 0011 roadmap rows) holds. docs/glossary.md (`sdd.py test`, EVD, the `Replay` definition, which matches replay's three rules, the change list) holds. SKILL.md version 1.1.0.
 - Known gaps: match the code.
 
 | Scenario | Test | Result | Then fully asserted |
@@ -27,7 +29,7 @@ Round 1 (2026-11-30): Verdict GAPS, 4 findings F1-F4 (weak N4 test, README roadm
 | REQ-EVD-007.N7 | tests/test_sdd.py::NoReportTests::test_REQ_EVD_007_N7_an_empty_report_line_reads_as_absent | pass | yes |
 | REQ-EVD-007.N2 | tests/test_sdd.py::NoReportTests::test_REQ_EVD_007_N2_a_stale_report_is_deleted_and_not_read | pass | yes |
 | REQ-EVD-007.N3 | tests/test_sdd.py::NoReportTests::test_REQ_EVD_007_N3_a_malformed_report_is_no_report | pass | yes |
-| REQ-EVD-007.N4 | tests/test_sdd.py::CannotStartTests::test_REQ_EVD_007_N4_a_command_that_cannot_start | pass | yes (round 1's F1 fixed: an earlier last-run.log is written and asserted unchanged) |
+| REQ-EVD-007.N4 | tests/test_sdd.py::CannotStartTests::test_REQ_EVD_007_N4_a_command_that_cannot_start | pass | yes (an earlier last-run.log is written and asserted unchanged) |
 | REQ-EVD-007.N6 | tests/test_sdd.py::ExitWarningTests::test_REQ_EVD_007_N6_the_command_fails_but_the_report_shows_no_failure | pass | yes |
 | REQ-EVD-007.B1 | tests/test_sdd.py::TestReportTests::test_REQ_EVD_007_B1_a_failure_message_is_cut_at_five_lines | pass | yes |
 | REQ-EVD-007.B2 | tests/test_sdd.py::TestReportTests::test_REQ_EVD_007_B2_a_test_with_no_classname_is_named_by_its_name | pass | yes |
@@ -58,10 +60,8 @@ Round 1 (2026-11-30): Verdict GAPS, 4 findings F1-F4 (weak N4 test, README roadm
 | REQ-EVD-011.N23 | tests/test_sdd.py::RemovedFormsTests::test_REQ_EVD_011_N23_the_removed_options_are_refused_by_the_parser | pass | yes |
 
 Findings:
-- G1 (delivery text) RELEASE_NOTES.md 1.1.0, line 21: "The change has 36 scenarios and 14 tasks"; with T15 the change has 15 tasks.
-- G2 (delivery text, round 1's F3 again) docs/glossary.md intro: "the changes are in number order", but "Changes so far" lists 0011 between 0008 and 0009. Either move 0011 to the end or change the claim.
-- G3 (design drift, no behavior impact, round 1's F4 again) design.md Approach, "One command, three steps", still names `task_command` (the code has `task_argv`); Components says `step_command` runs the "missing or empty" and "quote not closed" checks, but those are in `refuse_step_lines`, and `step_command` only builds the command. For the operator to correct or accept.
+- H1 (text-only, design drift, no behavior impact) design.md Components, the `step_command` entry: "`one`, `full`, `component`, `report` from `design_line`". In the code, `step_command` reads only the line for its step (`Test command`, `Test component` or `Test one`) and returns the printed command and its words; the `Test report` line is read by `cmd_test` (passed to `run_step`) and checked by `refuse_step_lines`. This is the third round on the same Components text (F4, G3): per the Verifier role it is reported to the operator to correct or accept, not looped.
 
-No scenario test is weak, so no task is added. G2 and G3 are second rounds on the same text items as F3 and F4: per the Verifier role this pattern is reported to the operator rather than looping.
+No scenario test is weak, so no task is added.
 
-Verdict: GAPS — 3 text findings (G1 release-note task count, G2 glossary order claim, G3 design helper names); code, tests, replay and mutations clean
+Verdict: GAPS — 1 text-only finding (H1: design.md says `step_command` reads the `Test report` line; `cmd_test` does); code, tests, replay and mutations clean
