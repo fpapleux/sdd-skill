@@ -89,11 +89,11 @@ section after the tasks (format: method/format.md):
   - red: pre-existing — 1.0.0 already refused a missing or unclosed design line, an empty or placeholder test line and a test line with no "::"; the rewrite only drops the baseline check and the baseline.txt check
   - green: Ran 5 tests in 2.2s OK
 
-- [ ] T13 REQ-EVD-011.N14 REQ-EVD-011.N15 REQ-EVD-011.N19 REQ-EVD-011.N20 REQ-EVD-011.N21 Test refuses a Test report path that is unsafe
+- [x] T13 REQ-EVD-011.N14 REQ-EVD-011.N15 REQ-EVD-011.N19 REQ-EVD-011.N20 REQ-EVD-011.N21 Test refuses a Test report path that is unsafe
   - tier: mid
   - test: tests/test_sdd.py::ReportPathRefusalTests
-  - red:
-  - green:
+  - red: pre-existing — 1.0.0 already refused a Test report path that is absolute, outside the project (symlinks followed), a folder or tracked by git, naming "Test report:" and the reason; the rewrite only moves the class onto the one-line refusal helper
+  - green: Ran 6 tests in 2.1s OK
 
 - [ ] T14 REQ-EVD-007.S1 Remove what this change drops from 1.0.0: `run-plan`, the baseline, run reuse, the run records, the red and green writer, the passed-before step, and their tests (no new behavior)
   - tier: mid
