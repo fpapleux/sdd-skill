@@ -6836,6 +6836,38 @@ class CannotStartTests(RunnerBase):
         self.assertFalse((self.repo.root / "out/junit.xml").exists())  # deleted before the run
 
 
+class LogWriteTests(RunnerBase):
+    """REQ-EVD-007 (T8): when the log cannot be written after the command ran, test prints the
+    report without the log line, then an error on stderr, and exits 1."""
+
+    def test_REQ_EVD_007_N8_the_log_cannot_be_written(self):
+        self.repo.write("specs/.sdd/runs", "not a folder\n")  # a file where the runs folder goes
+        self.commit()
+        before = self.outside_runs()
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(sdd, "now_utc", return_value="2026-11-17T10:00:00Z"), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                code = sdd.main(["--root", str(self.repo.root), "test", "full"])
+            except Exception as exc:  # the OSError must be caught and reported
+                self.fail(f"sdd.py raised {exc!r} instead of reporting the write failure")
+        lines = out.getvalue().splitlines()
+        self.assertEqual(lines[0], f"test full: {PY} fake.py all")
+        self.assertRegex(lines[1], RESULT)
+        self.assertEqual(RESULT.match(lines[1]).groups(), ("1", "1", "0", "1", "3"))
+        self.assertEqual(lines[2:], ["failed: t.test_REQ_DUR_001_N1_x", "  AssertionError: 1 != 2"])
+        self.assertFalse(any(line.startswith("log:") for line in lines))
+        error = err.getvalue().strip().splitlines()
+        self.assertEqual(len(error), 1, error)
+        self.assertTrue(error[0].startswith("error: "), error)
+        self.assertIn("specs/.sdd/runs", error[0])
+        self.assertIn("cannot write", error[0])
+        self.assertEqual(code, 1)
+        self.assertEqual(self.fake_runs(), ["all"])  # the command ran
+        self.assertEqual(self.runs.read_text(), "not a folder\n")  # still the same file
+        self.assertEqual(self.outside_runs(), before)
+
+
 class RunOfFilesTests(RunnerBase):
     """REQ-EVD-007 (T11): the previous last run is kept as run-of files, git-ignored."""
 
@@ -7484,17 +7516,21 @@ class StepRefusalTests(RunnerRefusalBase):
 
     def test_REQ_EVD_011_N5_a_step_test_does_not_take(self):
         error = self.refused("everything")
-        for part in ("everything", "T<n>", "component <PREFIX>", "full", "baseline"):
+        for part in ("everything", "T<n>", "component <PREFIX>", "full"):
             self.assertIn(part, error)
         self.assertIn("component", self.refused("component"))
         self.assertIn("full extra", self.refused("full", "extra"))
-        self.assertIn('"everything"', self.refused("everything", "--red"))  # the step comes before --red
 
     def test_REQ_EVD_011_N13_the_status_comes_before_the_step(self):
         self.set_status("draft")
         error = self.refused("everything")
         self.assertIn("draft", error)
         self.assertNotIn("everything", error)
+
+    def test_REQ_EVD_011_N22_baseline_is_refused_by_the_step_rule(self):
+        error = self.refused("baseline")
+        for part in ('"baseline"', "T<n>", "component <PREFIX>", "full"):
+            self.assertIn(part, error)
 
 
 class StepKindRefusalTests(RunnerRefusalBase):

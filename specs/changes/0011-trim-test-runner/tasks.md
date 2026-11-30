@@ -59,17 +59,17 @@ section after the tasks (format: method/format.md):
   - red: pre-existing (after T1) — T1's write_log rewrites a .gitignore that is not "*" to hold only "*"; 1.0.0 kept an existing run-of-* file
   - green: Ran 6 tests in 2.2s OK
 
-- [ ] T8 REQ-EVD-007.N8 Test prints the report, then an error, when the log cannot be written
+- [x] T8 REQ-EVD-007.N8 Test prints the report, then an error, when the log cannot be written
   - tier: mid
   - test: tests/test_sdd.py::LogWriteTests
-  - red:
-  - green:
+  - red: AssertionError: sdd.py raised FileExistsError(17, 'File exists') instead of reporting the write failure (1 test, failures=1: the OSError from the log write was not caught)
+  - green: Ran 1 test in 0.4s OK
 
-- [ ] T9 REQ-EVD-011.N1 REQ-EVD-011.N2 REQ-EVD-011.N3 REQ-EVD-011.N4 REQ-EVD-011.N5 REQ-EVD-011.N13 REQ-EVD-011.N22 Test refuses no specs/, no change, a bad status or step (including baseline), in order
+- [x] T9 REQ-EVD-011.N1 REQ-EVD-011.N2 REQ-EVD-011.N3 REQ-EVD-011.N4 REQ-EVD-011.N5 REQ-EVD-011.N13 REQ-EVD-011.N22 Test refuses no specs/, no change, a bad status or step (including baseline), in order
   - tier: mid
   - test: tests/test_sdd.py::StepRefusalTests
-  - red:
-  - green:
+  - red: AssertionError: Lists differ: ['all'] != [] (7 tests, failures=1: N22 "test baseline" ran the command instead of being refused by the step rule; the other 6 passed at once, as 1.0.0 already refuses these)
+  - green: Ran 7 tests in 2.1s OK
 
 - [ ] T10 REQ-EVD-011.N23 Test refuses the removed options --red, --green and --rerun at the parser
   - tier: light

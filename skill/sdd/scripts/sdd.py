@@ -2772,7 +2772,7 @@ def step_command(design: str, tasks: list, step: str) -> tuple:
     if re.match(r"^T\d+$", step):
         _, argv = task_argv(design_line(design, "Test one"), {t["id"]: t for t in tasks}[step])
         return shlex.join(argv), argv
-    raise SddError(f'"{step}" is not a step test takes: use T<n>, component <PREFIX>, full or baseline')
+    raise SddError(f'"{step}" is not a step test takes: use T<n>, component <PREFIX> or full')
 
 
 def read_junit(path: Path):
@@ -2919,22 +2919,35 @@ def run_step(project: Project, change_id: str, step: str, command: str, argv: li
               "commit": commit, "digest": digest, "exit": proc.returncode, "seconds": seconds,
               "tests": tests,
               "tail": output.splitlines()[-20:]}
-    write_log(project, output)
+    record["write_error"] = write_log(project, output)
     return record
 
 
 def write_log(project: Project, log: str):
-    """specs/.sdd/runs/last-run.log, replacing the previous one, and a .gitignore holding only *."""
+    """specs/.sdd/runs/last-run.log, replacing the previous one, and a .gitignore holding only *.
+    None when both are written, else (path, reason) of the file that could not be."""
     folder = project.specs / ".sdd" / "runs"
-    folder.mkdir(parents=True, exist_ok=True)
-    write_atomic(folder / "last-run.log", log)
-    ignore = folder / ".gitignore"
+    failing = "specs/.sdd/runs"
     try:
-        current = ignore.read_text(encoding="utf-8")
-    except OSError:
-        current = None
-    if current != "*\n":
-        write_atomic(ignore, "*\n")
+        folder.mkdir(parents=True, exist_ok=True)
+        failing = "specs/.sdd/runs/last-run.log"
+        write_atomic(folder / "last-run.log", log)
+        failing = "specs/.sdd/runs/.gitignore"
+        ignore = folder / ".gitignore"
+        try:
+            current = ignore.read_text(encoding="utf-8")
+        except OSError:
+            current = None
+        if current != "*\n":
+            write_atomic(ignore, "*\n")
+    except OSError as exc:
+        return failing, exc.strerror or str(exc)
+    return None
+
+
+def log_line(record: dict) -> list:
+    """The log line of the report, none when the log could not be written."""
+    return [] if record["write_error"] else ["log: specs/.sdd/runs/last-run.log"]
 
 
 def report_lines(record: dict) -> tuple:
@@ -2944,7 +2957,7 @@ def report_lines(record: dict) -> tuple:
         return [f"test {record['step']}: {record['command']}",
                 f"result: exit {record['exit']}, no test report: each test's outcome is unknown",
                 *[f"  {line}" for line in record["tail"]],
-                "log: specs/.sdd/runs/last-run.log"], 1 if record["exit"] != 0 else 0
+                *log_line(record)], 1 if record["exit"] != 0 or record["write_error"] else 0
     tests = record["tests"] or []
     count = {kind: sum(t["outcome"] == kind for t in tests) for kind in ("passed", "failed", "error", "skipped")}
     lines = [f"test {record['step']}: {record['command']}",
@@ -2957,8 +2970,8 @@ def report_lines(record: dict) -> tuple:
     silent = record["exit"] != 0 and not bad
     if silent:
         lines.append(f"warning: the command exited {record['exit']} but the report shows no failure")
-    lines.append("log: specs/.sdd/runs/last-run.log")
-    return lines, 1 if bad or silent else 0
+    lines += log_line(record)
+    return lines, 1 if bad or silent or record["write_error"] else 0
 
 
 def reusable(last: dict, change_id: str, step: str, command: str, keys: tuple) -> bool:
@@ -2992,6 +3005,9 @@ def cmd_test(project: Project, args) -> int:
     lines, code = report_lines(record)
     for line in lines:
         print(line)
+    if record["write_error"]:
+        path, reason = record["write_error"]
+        print(f"error: cannot write {path}: {reason}", file=sys.stderr)
     if step == "baseline":
         write_baseline(path.parent, record)
     if kind:
@@ -3087,12 +3103,12 @@ def write_evidence(path: Path, task_id: str, kind: str, text: str):
     write_atomic(path, "".join(lines))
 
 
-STEP_FORM = re.compile(r"^(T\d+|component \S+|full|baseline)$")
+STEP_FORM = re.compile(r"^(T\d+|component \S+|full)$")
 
 
 def refuse_step_form(step: str):
     if not STEP_FORM.match(step):
-        raise SddError(f'"{step}" is not a step test takes: use T<n>, component <PREFIX>, full or baseline')
+        raise SddError(f'"{step}" is not a step test takes: use T<n>, component <PREFIX> or full')
 
 
 def refuse_step_kind(path: Path, tasks: list, step: str, args):
