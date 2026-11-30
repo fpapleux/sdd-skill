@@ -1,0 +1,33 @@
+<!-- Spec Critic: one round per review, started with `sdd.py round`. Format:
+method/format.md. Required before the spec gate (standard changes at internal
+and above; any size at production and above). -->
+
+## Clarifications
+
+### Round 1 — 2026-11-30 · Critic: subagent (strong)
+
+| REQ | Verdict | Notes |
+| --- | --- | --- |
+| REQ-EVD-007 | issues | F1, F2, F3, F4, F7 |
+| REQ-EVD-011 | issues | F5, F6 |
+
+Removed requirements (REQ-EVD-008, 009, 010, REQ-ORC-009, 010, 011) checked: no requirement left in EVD-001 to 006, ORC-001 to 006, ARC, DEF, ANL or APR cites them; only the two modified requirements and the 0008 known gaps did.
+
+- F1 [conflict] REQ-EVD-007: a project upgraded from 1.0.0 already has `specs/.sdd/runs/.gitignore` holding `run-of-*`, a committed last-run.json and last-run.log, run-of-* files, and baseline.txt in change folders. The `.gitignore` is written only "when missing", so there last-run.log stays tracked and S1's "git status lists no file under specs/.sdd/runs/" is false; project rule 5 (specs from earlier versions keep working) asks the change to state how they are handled → Q1
+- F2 [coverage] REQ-EVD-007: the report names only failed and errored tests, but the method still has implement build a `--passed-before` list of passing test names before the first task (REQ-EVD-006), which the baseline used to supply; nothing now produces those names without reading the runner's own output or XML. The proposal also quotes the operator asking for "which test passed/failed" → Q2
+- F3 [coverage] REQ-EVD-007: no behavior is decided when the log or `.gitignore` can't be written after the command ran (specs/.sdd/runs a file, or not writable); the report is not printed and the outcome is undecided (a dependency failure at production) → Q3
+- F4 [weak-negative] REQ-EVD-007.N4: a command that can't be started says the log is unchanged, but not what happens to the `Test report:` file (the statement deletes it "before the run", so it is gone) nor that no `.gitignore` or runs folder is created; the Then should state both. → fixed: N4 now says no .gitignore is created and the report file is gone
+- F5 [coverage] REQ-EVD-011: `baseline`, `--red`, `--green` and `--rerun` were valid in 1.0.0 and the 1.0.0 verify.md and verifier.md tell agents to run `test full --rerun`; no scenario says how they are refused now (the step by N5's generic rule, the options by argparse with exit 2?) → Q4
+- F6 [ambiguity] REQ-EVD-011: "empty or a placeholder, as replay reads it, REQ-EVD-001": REQ-EVD-001 doesn't define a placeholder (the same wording sat in the removed REQ-ORC-009). Name the set (sdd.py treats "", "-", "…", "...", todo, tbd, n/a, and a line starting "<" as no test line) or point to where format.md defines it. → fixed: the placeholder set is named in REQ-EVD-011
+- F7 [scope] Scope "In" names implement, verify, README, release notes and the glossary. Also carrying the removed behavior: method/format.md (the `specs/.sdd/runs/` and baseline.txt paragraphs, the `--red`/`--green` lines), method/overview.md (run-plan and test rows), SKILL.md (implement row: "following `SDD run-plan`"), roles/implementer.md (`--red`/`--green`), roles/verifier.md and phases/verify.md (`--rerun`), README (command list and the 0008 roadmap row). No glossary exists on this branch: say whether docs/glossary.md is new in this change. The method must also say that `test` now exits 1 on any failed test, so an exit 1 with only expected failures at a checkpoint is not a stop (1.0.0 exited 1 only on a regression). → fixed: Scope lists every method file, README, release notes and docs/glossary.md as new; the exit 1 rule is in the method text
+- F8 [scope] Scope: say in "Out" that the living specs and specs/archive/0008-run-plan/ are not edited by hand; they change only when 0011 is archived (the reference implementation on the backup branch edits both directly). → fixed: Scope Out says the living specs and the 0008 archive are not edited by hand
+- F9 [ambiguity] Known gaps: the last gap accepts that 0008's run-plan, baseline, reuse and writer gaps stay in the living specs until change 0009. Some of them will then contradict the specs outright ("a large last-run.log is committed", "the project folder's absolute path is written as `.`", the run-of files, the orchestration run-plan gaps), and the gaps this change repeats word for word (a run that never ends, duplicate names, no platform) will be carried a second time. Acceptable if the operator agrees; otherwise list the contradicting ones in the gap. → fixed: the last known gap names the contradicting gaps and the twice-carried ones; retiring them waits for change 0009, which the operator accepts or rejects at the spec gate
+
+- Q1 How does a project upgraded from 1.0.0 lose its tracked run files and baseline.txt? A) sdd.py rewrites `specs/.sdd/runs/.gitignore` to `*` whenever it doesn't hold `*` (one more scenario), and the release notes tell the operator to untrack last-run.json and last-run.log and delete baseline.txt and run-of-* files; B) sdd.py writes `.gitignore` only when missing, and the release notes plus a known gap cover the upgrade — recommended: A
+  - Answer: A — script rewrites .gitignore; release notes cover the old files (operator, 2026-11-30, Claude Code chat)
+- Q2 Where does implement's `--passed-before` list come from now that there is no baseline? A) nowhere: implement stops building the list and sorts with `sort-failures` by name only (REQ-EVD-005), REQ-EVD-006 stays available; the report keeps counts and failures; B) the report also prints a `passed: <name>` line per passed test; C) the agent builds the list from the JUnit report by hand — recommended: A
+  - Answer: A — implement drops the list; sorts by name only (operator, 2026-11-30, Claude Code chat)
+- Q3 What does `test` do when it can't write last-run.log or `.gitignore` after the command ran? A) print the report, then an error naming the file, exit 1 (one dependency scenario); B) leave it undecided and add a known gap — recommended: A
+  - Answer: A — print the report, then an error, exit 1 (operator, 2026-11-30, Claude Code chat)
+- Q4 How are the removed 1.0.0 forms refused? A) `test baseline` by REQ-EVD-011's step rule (add a scenario naming it), and `--red`, `--green`, `--rerun` by argparse, exit 2 "unrecognized arguments" (add one scenario), with the release notes listing them as removed; B) accept `--rerun` silently as a no-op for agents on the old method text, refuse the rest as in A — recommended: A
+  - Answer: A — refuse all (step rule; parser exit 2) (operator, 2026-11-30, Claude Code chat)

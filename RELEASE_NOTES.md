@@ -8,6 +8,55 @@ v1 increments 1–3 = 0.2–0.4).
 **Behavior** marks changes to what the skill or `sdd.py` does. Other entries
 are planning, specs and documentation.
 
+## 1.1.0 — 2026-11-30
+
+The test runner of 1.0.0 is cut back to the one the operator asked for, by
+change 0011 (a `standard` change). 1.0.0 shipped a run plan, a baseline of the
+tests that passed before the change, sorting of failures inside the report,
+reuse of earlier runs, run records and a red and green writer around
+`sdd.py test`. The operator's request was a script that is sent a task, a
+component or `full`, runs those tests and reports which failed and why, so an
+agent no longer runs and judges tests one at a time. `evidence` loses 3
+requirements and its two runner requirements are restated; `orchestration`
+loses 3. The change has 36 scenarios and 15 tasks. The suite is now 601 tests,
+and all 63 planned mutations are caught.
+
+- **Behavior:** `sdd.py test T<n>`, `test component <PREFIX>` and `test full`
+  run the design's command for the step with no shell. The report is the
+  command, one `result:` line with the passed, failed, errored and skipped
+  counts, each failed or errored test with up to 5 lines of its reason, and
+  the path of the full output. Exit 1 when a test failed or errored, so an
+  agent reads the report to see which; before, an expected failure exited 0
+  (REQ-EVD-007, restated).
+- **Behavior:** the full output goes to `specs/.sdd/runs/last-run.log`, the
+  only file `test` writes, and `specs/.sdd/runs/.gitignore` is rewritten to
+  hold only `*` unless it already does. If the log cannot be written, the
+  report is printed first, then an error naming the file, exit 1.
+- **Behavior:** `test` refuses `baseline` as a step, and its argument parser
+  refuses `--red`, `--green` and `--rerun` (usage error, exit 2). Its other
+  refusals are unchanged (REQ-EVD-011, restated).
+- **Removed:** `sdd.py run-plan` (REQ-ORC-009 to 011), the baseline and
+  `baseline.txt` (REQ-EVD-008), reuse of the last run (REQ-EVD-009), the
+  script-written red and green lines (REQ-EVD-010), run records and the hiding
+  of the project path in output. `sort-failures`, `replay` and `mutate` are
+  unchanged, and `sort-failures` still takes `--passed-before`.
+- Method: implement and verify run each step with `SDD test T<n>`,
+  `SDD test component <PREFIX>` and `SDD test full` and read the report; red
+  and green lines are written by hand; there is no passed-before list, and
+  failures are sorted by writing the failed names, one per line, to a file for
+  `sort-failures`.
+- Upgrade from 1.0.0: nothing breaks, but the files 1.0.0 wrote stay. In
+  `specs/.sdd/runs/`, untrack `last-run.json` and `last-run.log` (for example
+  `git rm --cached`) and delete the `run-of-*` files; delete each change's
+  `baseline.txt`. The first `test` run rewrites that folder's `.gitignore`.
+  Agents on the 1.0.0 method text that pass `--rerun`, `--red` or `--green`
+  get a usage error.
+- Verification: see the change's verification record.
+- Not handled, accepted: an untracked file at the `Test report:` path can be
+  deleted before the run; a run that never ends is not stopped; Ctrl-C leaves
+  the old log in place. The known gaps 0008 left for the run plan, the baseline
+  and reuse stay in the living specs until change 0009 can retire them.
+
 ## 1.0.0 — 2026-11-25
 
 v1 is complete. This release adds change 0008, a `standard` change, verified

@@ -1,0 +1,301 @@
+<!-- Planner: one task per scenario (group triangulating happy/boundary
+examples of one rule), each negative right after its happy path.
+
+- [ ] T1 REQ-CHK-001.S1 Guest pays for a cart
+  - tier: mid
+  - test:
+  - red:
+  - green:
+
+When the constitution asks for a mutation check, add a "## Mutations"
+section after the tasks (format: method/format.md):
+- M1 REQ-CHK-001.N1 src/cart.py
+  - find: `if not items:`
+  - replace: `if False:`
+-->
+
+## Tasks
+
+- [x] T1 REQ-EVD-007.S1 REQ-EVD-007.S2 REQ-EVD-007.S3 REQ-EVD-007.B3 REQ-EVD-007.B4 Test runs a step, writes the log and reports its failures; no sorting, no run record, exit 1 on a failure
+  - tier: strong
+  - also: tests/junit_run.py and `build/` in .gitignore stay as in 1.0.0
+  - test: tests/test_sdd.py::TestStepTests
+  - red: AssertionError: Lists differ: ['fai[55 chars]2', 'expected: t.test_REQ_DUR_001_N1_x (REQ-DU[206 chars]log'] != ['fai[55 chars]2', 'log: specs/.sdd/runs/last-run.log'] (5 tests, failures=4: the sort and no-baseline lines are printed)
+  - green: Ran 5 tests in 1.6s OK
+
+- [x] T2 REQ-EVD-007.B1 REQ-EVD-007.B2 REQ-EVD-007.B7 Test report: message lines and test names, exit 1 on a failure
+  - tier: mid
+  - test: tests/test_sdd.py::TestReportTests
+  - red: pre-existing (after T1) — T1 stopped the sort lines and the run record, so these message-line, test-name and exit 1 checks pass; on the 1.0.0 runner all 3 fail (AssertionError: 'expected: t.test_REQ_DUR_001_N1_x (REQ-DUR-001.N1, T1 not done)' != 'log: specs/.sdd/runs/last-run.log'; exit 0 != 1)
+  - green: Ran 3 tests in 0.9s OK
+
+- [x] T3 REQ-EVD-007.N1 REQ-EVD-007.N3 Test with no readable report: exit code and output tail
+  - tier: mid
+  - test: tests/test_sdd.py::NoReportTests
+  - red: pre-existing — 1.0.0 already printed the no-report result, output tail and exit code for a missing and a malformed report; the rewrite only drops the run-record check
+  - green: Ran 4 tests in 1.3s OK
+
+- [x] T4 REQ-EVD-007.N2 REQ-EVD-007.N7 Test with an empty report line or a stale report: exit code and output tail
+  - tier: mid
+  - test: tests/test_sdd.py::NoReportTests
+  - red: pre-existing — 1.0.0 already printed the no-report result for an empty report line and deleted a stale report before the run; the rewrite only drops the run-record check
+  - green: Ran 4 tests in 1.3s OK
+
+- [x] T5 REQ-EVD-007.N6 Test warns when the exit code and the report disagree
+  - tier: light
+  - test: tests/test_sdd.py::ExitWarningTests
+  - red: pre-existing (after T1) — 1.0.0 printed the exit-code warning but sorted the report and exited 0 (replay confirms the test fails at 1.0.0); T1 removed the sort lines and made the warning exit 1
+  - green: Ran 1 test in 0.5s OK
+
+- [x] T6 REQ-EVD-007.N4 Test refuses a command that cannot start, writes no log and no .gitignore
+  - tier: light
+  - test: tests/test_sdd.py::CannotStartTests
+  - red: pre-existing — 1.0.0 already raised "cannot start" before any log was written and deleted the report first; the rewrite only adds the no-log, no-.gitignore and report-gone checks
+  - green: Ran 1 test in 0.3s OK
+
+- [x] T7 REQ-EVD-007.B5 Test rewrites a .gitignore left by 1.0.0 to hold only *
+  - tier: light
+  - test: tests/test_sdd.py::TestStepTests
+  - red: pre-existing (after T1) — T1's write_log rewrites a .gitignore that is not "*" to hold only "*"; 1.0.0 kept an existing run-of-* file
+  - green: Ran 6 tests in 2.2s OK
+
+- [x] T8 REQ-EVD-007.N8 Test prints the report, then an error, when the log cannot be written
+  - tier: mid
+  - test: tests/test_sdd.py::LogWriteTests
+  - red: AssertionError: sdd.py raised FileExistsError(17, 'File exists') instead of reporting the write failure (1 test, failures=1: the OSError from the log write was not caught)
+  - green: Ran 1 test in 0.4s OK
+
+- [x] T9 REQ-EVD-011.N1 REQ-EVD-011.N2 REQ-EVD-011.N3 REQ-EVD-011.N4 REQ-EVD-011.N5 REQ-EVD-011.N13 REQ-EVD-011.N22 Test refuses no specs/, no change, a bad status or step (including baseline), in order
+  - tier: mid
+  - test: tests/test_sdd.py::StepRefusalTests
+  - red: AssertionError: Lists differ: ['all'] != [] (7 tests, failures=1: N22 "test baseline" ran the command instead of being refused by the step rule; the other 6 passed at once, as 1.0.0 already refuses these)
+  - green: Ran 7 tests in 2.1s OK
+
+- [x] T10 REQ-EVD-011.N23 Test refuses the removed options --red, --green and --rerun at the parser
+  - tier: light
+  - test: tests/test_sdd.py::RemovedFormsTests
+  - red: AssertionError: 1 != 2 (1 test, failures=4: each of --rerun, --red, --green exited 1 and ran or was refused by the old code, not by the parser with exit 2)
+  - green: Ran 1 test in 0.3s OK
+
+- [x] T11 REQ-EVD-011.N6 REQ-EVD-011.N7 Test refuses an unknown task or prefix
+  - tier: light
+  - test: tests/test_sdd.py::StepKindRefusalTests
+  - red: pre-existing — 1.0.0 already refused a task that is not in the plan and an undeclared prefix, naming the task or the declared prefixes; the rewrite only drops the --red and --green checks
+  - green: Ran 2 tests in 0.8s OK
+
+- [x] T12 REQ-EVD-011.N10 REQ-EVD-011.N11 REQ-EVD-011.N12 REQ-EVD-011.N16 REQ-EVD-011.N17 Test refuses a bad design line or test line
+  - tier: light
+  - test: tests/test_sdd.py::StepDesignRefusalTests
+  - red: pre-existing — 1.0.0 already refused a missing or unclosed design line, an empty or placeholder test line and a test line with no "::"; the rewrite only drops the baseline check and the baseline.txt check
+  - green: Ran 5 tests in 2.2s OK
+
+- [x] T13 REQ-EVD-011.N14 REQ-EVD-011.N15 REQ-EVD-011.N19 REQ-EVD-011.N20 REQ-EVD-011.N21 Test refuses a Test report path that is unsafe
+  - tier: mid
+  - test: tests/test_sdd.py::ReportPathRefusalTests
+  - red: pre-existing — 1.0.0 already refused a Test report path that is absolute, outside the project (symlinks followed), a folder or tracked by git, naming "Test report:" and the reason; the rewrite only moves the class onto the one-line refusal helper
+  - green: Ran 6 tests in 2.1s OK
+
+- [x] T14 REQ-EVD-007.S1 Remove what this change drops from 1.0.0: `run-plan`, the baseline, run reuse, the run records, the red and green writer, the passed-before step, and their tests (no new behavior)
+  - tier: mid
+  - also: skill/sdd/method: `phases/implement.md`, `phases/verify.md`, `roles/implementer.md`, `roles/verifier.md`, `format.md`, `overview.md` and `SKILL.md` lose the run-plan, baseline, --red, --green, --rerun and passed-before text, run each step with `SDD test T<n>`, `SDD test component <PREFIX>` and `SDD test full`, write red and green lines by hand, write failed names one per line for `sort-failures`, and say that an exit 1 means a test failed; the usage line for `run-plan` in the sdd.py docstring goes
+  - test: tests/test_sdd.py::TestStepTests
+  - red: pre-existing (after T13) — removal only: the tests of the kept scenarios (T1 to T13) pass before and after, so there is no failing run; they guard what is kept
+  - green: Ran 599 tests in 49.6s OK (the whole suite; TestStepTests alone: Ran 6 tests OK)
+
+- [x] T15 REQ-EVD-007.N4 Test leaves a last-run.log from an earlier run unchanged when the command cannot start (Verifier F1: the test sets up no earlier log, so "last-run.log is unchanged" is not asserted)
+  - tier: light
+  - test: tests/test_sdd.py::CannotStartTests
+  - red: pre-existing — the code already leaves an earlier last-run.log untouched when the command cannot start; the test only lacked the earlier log, which the strengthened test now sets up and asserts unchanged
+  - green: Ran 1 test in 0.4s OK
+
+## Mutations
+
+- M1 REQ-EVD-007.S2 skill/sdd/scripts/sdd.py
+  - find: `command = component_command(design_line(design, "Test component"), component.group(1))`
+  - replace: `command = design_line(design, "Test component")`
+- M2 REQ-EVD-007.S2 skill/sdd/scripts/sdd.py
+  - find: `return template.replace("{prefix}", prefix)`
+  - replace: `return template`
+- M3 REQ-EVD-007.S3 skill/sdd/scripts/sdd.py
+  - find: `return shlex.join(argv), argv`
+  - replace: `return shlex.join(argv), argv[:-1]`
+- M4 REQ-EVD-007.S1 skill/sdd/scripts/sdd.py
+  - find: `cwd=project.root, stdout=subprocess.PIPE`
+  - replace: `cwd=project.specs, stdout=subprocess.PIPE`
+- M5 REQ-EVD-007.S1 skill/sdd/scripts/sdd.py
+  - find: `outcome = JUNIT_OUTCOMES[child.tag]`
+  - replace: `outcome = "failed"`
+- M6 REQ-EVD-007.S1 skill/sdd/scripts/sdd.py
+  - find: `lines = [line.rstrip() for line in text.splitlines() if line.strip()][:5]`
+  - replace: `lines = []`
+- M7 REQ-EVD-007.S1 skill/sdd/scripts/sdd.py
+  - find: `for case in root.iter("testcase"):`
+  - replace: `for case in root.findall("testcase"):`
+- M8 REQ-EVD-007.B3 skill/sdd/scripts/sdd.py
+  - find: `{count['skipped']} skipped ({len(tests)} tests)`
+  - replace: `{count['skipped']} skipped ({count['passed']} tests)`
+- M9 REQ-EVD-007.S1 skill/sdd/scripts/sdd.py
+  - find: `{count['failed']} failed, {count['error']} errors`
+  - replace: `{count['error']} failed, {count['failed']} errors`
+- M10 REQ-EVD-007.S1 skill/sdd/scripts/sdd.py
+  - find: `bad = [t for t in tests if t["outcome"] in ("failed", "error")]`
+  - replace: `bad = [t for t in tests if t["outcome"] in ("failed", "skipped")]`
+- M11 REQ-EVD-007.S1 skill/sdd/scripts/sdd.py
+  - find: `write_atomic(ignore, "*\n")`
+  - replace: `pass`
+- M12 REQ-EVD-007.S1 skill/sdd/scripts/sdd.py
+  - find: `write_atomic(folder / "last-run.log", log)`
+  - replace: `write_atomic(folder / "last-run.log", "")`
+- M13 REQ-EVD-007.S1 skill/sdd/scripts/sdd.py
+  - find: `match = re.search(rf"^\s*[-*]\s*{re.escape(key)}`
+  - replace: `match = re.search(rf"^\s*[-*]?\s*{re.escape(key)}`
+- M14 REQ-EVD-007.S1 skill/sdd/scripts/sdd.py
+  - find: `{record['seconds']:.1f}s`
+  - replace: `{record['seconds']:.2f}s`
+- M15 REQ-EVD-007.S2 skill/sdd/scripts/sdd.py
+  - find: `"step": step, "command": command,`
+  - replace: `"step": "full", "command": command,`
+- M16 REQ-EVD-007.S1 skill/sdd/scripts/sdd.py
+  - find: `lines = [f"test {record['step']}: {record['command']}",`
+  - replace: `lines = [f"test {record['step']}:",`
+- M17 REQ-EVD-007.B1 skill/sdd/scripts/sdd.py
+  - find: `if line.strip()][:5]`
+  - replace: `if line.strip()][:6]`
+- M18 REQ-EVD-007.B2 skill/sdd/scripts/sdd.py
+  - find: `if classname else case.get("name")`
+  - replace: `if True else case.get("name")`
+- M19 REQ-EVD-007.B7 skill/sdd/scripts/sdd.py
+  - find: `or ["  (no message)"]`
+  - replace: `or []`
+- M20 REQ-EVD-007.S1 skill/sdd/scripts/sdd.py
+  - find: `lines += log_line(record)`
+  - replace: `lines += []`
+- M21 REQ-EVD-007.B5 skill/sdd/scripts/sdd.py
+  - find: `if current != "*\n":`
+  - replace: `if current is None:`
+- M22 REQ-EVD-007.B5 skill/sdd/scripts/sdd.py
+  - find: `write_atomic(ignore, "*\n")`
+  - replace: `write_atomic(ignore, (current or "") + "*\n")`
+- M23 REQ-EVD-007.N1 skill/sdd/scripts/sdd.py
+  - find: `if record["tests"] is None:`
+  - replace: `if False:`
+- M24 REQ-EVD-007.N1 skill/sdd/scripts/sdd.py
+  - find: `1 if record["exit"] != 0 or record["write_error"] else 0`
+  - replace: `0`
+- M25 REQ-EVD-007.N1 skill/sdd/scripts/sdd.py
+  - find: `output.splitlines()[-20:]`
+  - replace: `output.splitlines()[-19:]`
+- M26 REQ-EVD-007.N2 skill/sdd/scripts/sdd.py
+  - find: `(project.root / report).unlink()`
+  - replace: `pass`
+- M27 REQ-EVD-007.N3 skill/sdd/scripts/sdd.py
+  - find: `except (OSError, ET.ParseError):`
+  - replace: `except OSError:`
+- M28 REQ-EVD-007.N3 skill/sdd/scripts/sdd.py
+  - find: `if root.tag not in ("testsuites", "testsuite"):`
+  - replace: `if False:`
+- M29 REQ-EVD-007.N7 skill/sdd/scripts/sdd.py
+  - find: `    if report:`
+  - replace: `    if True:`
+- M30 REQ-EVD-007.N6 skill/sdd/scripts/sdd.py
+  - find: `silent = record["exit"] != 0 and not bad`
+  - replace: `silent = record["exit"] != 0`
+- M31 REQ-EVD-007.N6 skill/sdd/scripts/sdd.py
+  - find: `return lines, 1 if bad or silent or record["write_error"] else 0`
+  - replace: `return lines, 1 if bad or record["write_error"] else 0`
+- M32 REQ-EVD-007.N6 skill/sdd/scripts/sdd.py
+  - find: `the command exited {record['exit']} but`
+  - replace: `the command exited 0 but`
+- M33 REQ-EVD-007.N4 skill/sdd/scripts/sdd.py
+  - find: `cannot start "{argv[0]}"`
+  - replace: `cannot run "{argv[0]}"`
+- M34 REQ-EVD-007.N4 skill/sdd/scripts/sdd.py
+  - find: `cannot start "{argv[0]}"`
+  - replace: `cannot start ""`
+- M35 REQ-EVD-007.N4 skill/sdd/scripts/sdd.py
+  - find: `raise SddError(f'cannot start "{argv[0]}": {exc.strerror or exc}')`
+  - replace: `raise`
+- M36 REQ-EVD-007.N8 skill/sdd/scripts/sdd.py
+  - find: `return failing, exc.strerror or str(exc)`
+  - replace: `raise`
+- M37 REQ-EVD-007.N8 skill/sdd/scripts/sdd.py
+  - find: `failing = "specs/.sdd/runs"`
+  - replace: `failing = "log"`
+- M38 REQ-EVD-007.N8 skill/sdd/scripts/sdd.py
+  - find: `return [] if record["write_error"] else ["log: specs/.sdd/runs/last-run.log"]`
+  - replace: `return ["log: specs/.sdd/runs/last-run.log"]`
+- M39 REQ-EVD-007.N8 skill/sdd/scripts/sdd.py
+  - find: `or silent or record["write_error"] else 0`
+  - replace: `or silent else 0`
+- M40 REQ-EVD-007.N8 skill/sdd/scripts/sdd.py
+  - find: `if record["write_error"]:`
+  - replace: `if False:`
+- M41 REQ-EVD-007.N8 skill/sdd/scripts/sdd.py
+  - find: `print(f"error: cannot write {path}: {reason}", file=sys.stderr)`
+  - replace: `print(f"error: cannot write {path}: {reason}")`
+- M42 REQ-EVD-011.N4 skill/sdd/scripts/sdd.py
+  - find: `if status not in TEST_STATUSES:`
+  - replace: `if False:`
+- M43 REQ-EVD-011.N4 skill/sdd/scripts/sdd.py
+  - find: `TEST_STATUSES = ("planned", "implementing", "verifying")`
+  - replace: `TEST_STATUSES = ("planned", "implementing", "verifying", "draft")`
+- M45 REQ-EVD-011.N5 skill/sdd/scripts/sdd.py
+  - find: `    refuse_step_form(step)`
+  - replace: `    step = "full" if step == "everything" else step`
+- M46 REQ-EVD-011.N22 skill/sdd/scripts/sdd.py
+  - find: `    refuse_step_form(step)`
+  - replace: `    step = "full" if step == "baseline" else step`
+- M47 REQ-EVD-011.N13 skill/sdd/scripts/sdd.py
+  - find: `    refuse_status(path)`
+  - replace: `    pass`
+- M48 REQ-EVD-011.N13 skill/sdd/scripts/sdd.py
+  - find: `    refuse_status(path)`
+  - replace: `    refuse_step_form(step); refuse_status(path)`
+- M49 REQ-EVD-011.N6 skill/sdd/scripts/sdd.py
+  - find: `if re.match(r"^T\d+$", step) and step not in {t["id"] for t in tasks}:`
+  - replace: `if False:`
+- M50 REQ-EVD-011.N7 skill/sdd/scripts/sdd.py
+  - find: `if step[10:] not in declared:`
+  - replace: `if False:`
+- M51 REQ-EVD-011.N10 skill/sdd/scripts/sdd.py
+  - find: `if not given:`
+  - replace: `if False:`
+- M52 REQ-EVD-011.N11 skill/sdd/scripts/sdd.py
+  - find: `        shlex.split(given)`
+  - replace: `        pass`
+- M53 REQ-EVD-011.N12 skill/sdd/scripts/sdd.py
+  - find: `        if kind == "none":`
+  - replace: `        if False:`
+- M54 REQ-EVD-011.N16 skill/sdd/scripts/sdd.py
+  - find: `        if kind == "no-colons":`
+  - replace: `        if False:`
+- M55 REQ-EVD-011.N17 skill/sdd/scripts/sdd.py
+  - find: `if not evidence_present(line):`
+  - replace: `if False:`
+- M56 REQ-EVD-011.N15 skill/sdd/scripts/sdd.py
+  - find: `if rel.replace("\\", "/").startswith("/") or re.match(r"^[A-Za-z]:", rel):`
+  - replace: `if False:`
+- M57 REQ-EVD-011.N14 skill/sdd/scripts/sdd.py
+  - find: `if target != root and root not in target.parents:`
+  - replace: `if False:`
+- M58 REQ-EVD-011.N14 skill/sdd/scripts/sdd.py
+  - find: `if design_line(design, "Test report"):`
+  - replace: `if False:`
+- M59 REQ-EVD-011.N19 skill/sdd/scripts/sdd.py
+  - find: `if tracked is not None and tracked.returncode == 0 and tracked.stdout.strip("\0"):`
+  - replace: `if False:`
+- M60 REQ-EVD-011.N20 skill/sdd/scripts/sdd.py
+  - find: `if target.is_dir():`
+  - replace: `if False:`
+- M61 REQ-EVD-011.N21 skill/sdd/scripts/sdd.py
+  - find: `target = (root / rel).resolve()`
+  - replace: `target = root / rel`
+- M62 REQ-EVD-011.N23 skill/sdd/scripts/sdd.py
+  - find: `p.add_argument("step", nargs="*", help="T<n>, component <PREFIX> or full")`
+  - replace: `p.add_argument("step", nargs="*", help="T<n>, component <PREFIX> or full"); p.add_argument("--rerun", action="store_true")`
+- M63 REQ-EVD-011.N23 skill/sdd/scripts/sdd.py
+  - find: `p.add_argument("step", nargs="*", help="T<n>, component <PREFIX> or full")`
+  - replace: `p.add_argument("step", nargs="*", help="T<n>, component <PREFIX> or full"); p.add_argument("--red", action="store_true")`
+- M64 REQ-EVD-011.N23 skill/sdd/scripts/sdd.py
+  - find: `p.add_argument("step", nargs="*", help="T<n>, component <PREFIX> or full")`
+  - replace: `p.add_argument("step", nargs="*", help="T<n>, component <PREFIX> or full"); p.add_argument("--green", action="store_true")`
