@@ -6695,6 +6695,18 @@ class TestStepTests(RunnerBase):
         self.assertEqual(status, "verifying")
 
 
+    def test_REQ_EVD_007_B5_a_gitignore_left_by_1_0_0_is_rewritten_to_star(self):
+        self.repo.write("specs/.sdd/runs/.gitignore", "run-of-*\n")  # written by 1.0.0
+        self.repo.write("specs/.sdd/runs/last-run.log", "earlier output\n")  # tracked by git
+        self.commit()
+        before = self.outside_runs()
+        code, lines = self.step_run("full")
+        self.assert_s1_report(lines, f"test full: {PY} fake.py all")
+        self.assertEqual(code, 1)
+        self.assertEqual((self.runs / ".gitignore").read_text(), "*\n")
+        self.assertEqual((self.runs / "last-run.log").read_text(), "running 3 tests\nFAILED (failures=1)\n")
+        self.assertEqual(self.outside_runs(), before)
+
 class TestReportTests(RunnerBase):
     """REQ-EVD-007 (T2): the report's message lines and test names."""
 
@@ -6777,7 +6789,7 @@ class NoReportTests(RunnerBase):
 
 
 class ExitWarningTests(RunnerBase):
-    """REQ-EVD-007 (T9): a non-zero exit with no failure in the report is a warning and exit 1."""
+    """REQ-EVD-007 (T5): a non-zero exit with no failure in the report is a warning and exit 1."""
 
     def test_REQ_EVD_007_N6_the_command_fails_but_the_report_shows_no_failure(self):
         self.fake(report=junit(("t", "test_a", "passed", None, ""), ("t", "test_b", "passed", None, ""),
@@ -6786,15 +6798,14 @@ class ExitWarningTests(RunnerBase):
         code, lines = self.step_run("full")
         self.assertRegex(lines[1], RESULT)
         self.assertEqual(RESULT.match(lines[1]).groups(), ("3", "0", "0", "0", "3"))
-        self.assertEqual(lines[2:], [NO_BASELINE, "sorted: 0 regression, 0 expected, 0 outside the change",
-                                     "warning: the command exited 2 but the report shows no failure",
+        self.assertEqual(lines[2:], ["warning: the command exited 2 but the report shows no failure",
                                      "log: specs/.sdd/runs/last-run.log"])
         self.assertEqual(code, 1)
         self.fake(report=S1_REPORT, exit=1)  # a failed test explains the exit code: no warning
         self.commit()
         code, lines = self.step_run("full")
         self.assertFalse(any(line.startswith("warning: the command exited") for line in lines))
-        self.assertEqual(code, 0)
+        self.assertEqual(code, 1)  # the failed test gives exit 1
 
 
 def last_run_files(runs, time="2026-11-16T09:00:00Z"):
@@ -6807,21 +6818,22 @@ def last_run_files(runs, time="2026-11-16T09:00:00Z"):
 
 
 class CannotStartTests(RunnerBase):
-    """REQ-EVD-007 (T10): a command that cannot start is an error that records and renames nothing."""
+    """REQ-EVD-007 (T6): a command that cannot start is an error that names it; no log, no .gitignore."""
 
     def test_REQ_EVD_007_N4_a_command_that_cannot_start(self):
         self.design("- Test command: `no-such-runner all`\n- Test report: `out/junit.xml`\n")
-        last_run_files(self.runs)
+        self.repo.write("out/junit.xml", S1_REPORT)  # a report left by an earlier run
         self.commit()
-        before = snapshot(self.runs)
         code, lines = self.step_run("full")
         self.assertEqual(code, 1)
         text = "\n".join(lines)
         self.assertIn("no-such-runner", text)
         self.assertIn("cannot start", text)
         self.assertFalse(any(line.startswith("result:") for line in lines))
-        self.assertEqual(snapshot(self.runs), before)  # not renamed, nothing recorded
-        self.assertEqual(sorted(p.name for p in self.runs.iterdir()), ["last-run.json", "last-run.log"])
+        self.assertFalse(any(line.startswith("log:") for line in lines))
+        self.assertFalse((self.runs / "last-run.log").exists())
+        self.assertFalse((self.runs / ".gitignore").exists())
+        self.assertFalse((self.repo.root / "out/junit.xml").exists())  # deleted before the run
 
 
 class RunOfFilesTests(RunnerBase):

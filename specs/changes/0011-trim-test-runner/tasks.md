@@ -41,23 +41,23 @@ section after the tasks (format: method/format.md):
   - red: pre-existing — 1.0.0 already printed the no-report result for an empty report line and deleted a stale report before the run; the rewrite only drops the run-record check
   - green: Ran 4 tests in 1.3s OK
 
-- [ ] T5 REQ-EVD-007.N6 Test warns when the exit code and the report disagree
+- [x] T5 REQ-EVD-007.N6 Test warns when the exit code and the report disagree
   - tier: light
   - test: tests/test_sdd.py::ExitWarningTests
-  - red:
-  - green:
+  - red: pre-existing — 1.0.0 already printed the exit-code warning and exit 1 when the command exits non-zero and no test failed; the rewrite only drops the sort lines
+  - green: Ran 1 test in 0.5s OK
 
-- [ ] T6 REQ-EVD-007.N4 Test refuses a command that cannot start, writes no log and no .gitignore
+- [x] T6 REQ-EVD-007.N4 Test refuses a command that cannot start, writes no log and no .gitignore
   - tier: light
   - test: tests/test_sdd.py::CannotStartTests
-  - red:
-  - green:
+  - red: pre-existing — 1.0.0 already raised "cannot start" before any log was written and deleted the report first; the rewrite only adds the no-log, no-.gitignore and report-gone checks
+  - green: Ran 1 test in 0.3s OK
 
-- [ ] T7 REQ-EVD-007.B5 Test rewrites a .gitignore left by 1.0.0 to hold only *
+- [x] T7 REQ-EVD-007.B5 Test rewrites a .gitignore left by 1.0.0 to hold only *
   - tier: light
   - test: tests/test_sdd.py::TestStepTests
-  - red:
-  - green:
+  - red: pre-existing (after T1) — T1's write_log rewrites a .gitignore that is not "*" to hold only "*"; 1.0.0 kept an existing run-of-* file
+  - green: Ran 6 tests in 2.2s OK
 
 - [ ] T8 REQ-EVD-007.N8 Test prints the report, then an error, when the log cannot be written
   - tier: mid
