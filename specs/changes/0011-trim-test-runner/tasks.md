@@ -23,23 +23,23 @@ section after the tasks (format: method/format.md):
   - red: AssertionError: Lists differ: ['fai[55 chars]2', 'expected: t.test_REQ_DUR_001_N1_x (REQ-DU[206 chars]log'] != ['fai[55 chars]2', 'log: specs/.sdd/runs/last-run.log'] (5 tests, failures=4: the sort and no-baseline lines are printed)
   - green: Ran 5 tests in 1.6s OK
 
-- [ ] T2 REQ-EVD-007.B1 REQ-EVD-007.B2 REQ-EVD-007.B7 Test report: message lines and test names, exit 1 on a failure
+- [x] T2 REQ-EVD-007.B1 REQ-EVD-007.B2 REQ-EVD-007.B7 Test report: message lines and test names, exit 1 on a failure
   - tier: mid
   - test: tests/test_sdd.py::TestReportTests
-  - red:
-  - green:
+  - red: pre-existing (after T1) — T1 stopped the sort lines and the run record, so these message-line, test-name and exit 1 checks pass; on the 1.0.0 runner all 3 fail (AssertionError: 'expected: t.test_REQ_DUR_001_N1_x (REQ-DUR-001.N1, T1 not done)' != 'log: specs/.sdd/runs/last-run.log'; exit 0 != 1)
+  - green: Ran 3 tests in 0.9s OK
 
-- [ ] T3 REQ-EVD-007.N1 REQ-EVD-007.N3 Test with no readable report: exit code and output tail
+- [x] T3 REQ-EVD-007.N1 REQ-EVD-007.N3 Test with no readable report: exit code and output tail
   - tier: mid
   - test: tests/test_sdd.py::NoReportTests
-  - red:
-  - green:
+  - red: pre-existing — 1.0.0 already printed the no-report result, output tail and exit code for a missing and a malformed report; the rewrite only drops the run-record check
+  - green: Ran 4 tests in 1.3s OK
 
-- [ ] T4 REQ-EVD-007.N2 REQ-EVD-007.N7 Test with an empty report line or a stale report: exit code and output tail
+- [x] T4 REQ-EVD-007.N2 REQ-EVD-007.N7 Test with an empty report line or a stale report: exit code and output tail
   - tier: mid
   - test: tests/test_sdd.py::NoReportTests
-  - red:
-  - green:
+  - red: pre-existing — 1.0.0 already printed the no-report result for an empty report line and deleted a stale report before the run; the rewrite only drops the run-record check
+  - green: Ran 4 tests in 1.3s OK
 
 - [ ] T5 REQ-EVD-007.N6 Test warns when the exit code and the report disagree
   - tier: light

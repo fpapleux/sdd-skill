@@ -6696,7 +6696,7 @@ class TestStepTests(RunnerBase):
 
 
 class TestReportTests(RunnerBase):
-    """REQ-EVD-007 (T7): the report's message lines, test names and the project path."""
+    """REQ-EVD-007 (T2): the report's message lines and test names."""
 
     def failure_lines(self, lines):
         start = next(i for i, line in enumerate(lines) if line.startswith(("failed:", "error:")))
@@ -6710,41 +6710,26 @@ class TestReportTests(RunnerBase):
         start = lines.index("failed: t.test_REQ_DUR_001_N1_x")
         self.assertEqual(lines[start + 1:start + 6], ["  AssertionError: 1 != 2", "  detail 1", "  detail 2",
                                                        "  detail 3", "  detail 4"])
-        self.assertEqual(lines[start + 6].split(":")[0], "expected")
-        self.assertEqual(code, 0)
+        self.assertEqual(lines[start + 6], "log: specs/.sdd/runs/last-run.log")
+        self.assertEqual(code, 1)
 
     def test_REQ_EVD_007_B2_a_test_with_no_classname_is_named_by_its_name(self):
         self.fake(report=junit((None, "test_c", "error", "ImportError: x", "")), exit=0)
         self.commit()
         code, lines = self.step_run("full")
-        self.assertEqual(lines[2:5], ["error: test_c", "  ImportError: x", "outside: test_c"])
-        self.assertEqual(code, 0)
+        self.assertEqual(lines[2:4], ["error: test_c", "  ImportError: x"])
+        self.assertEqual(code, 1)
 
     def test_REQ_EVD_007_B7_a_failure_with_no_message_and_no_text(self):
         self.fake(report=junit(("t", "test_REQ_DUR_001_N1_x", "failed", None, "")), exit=0)
         self.commit()
         code, lines = self.step_run("full")
         self.assertEqual(lines[2:4], ["failed: t.test_REQ_DUR_001_N1_x", "  (no message)"])
-        self.assertEqual(code, 0)
-
-    def test_REQ_EVD_007_B8_the_project_path_is_written_as_a_dot(self):
-        real = self.repo.root.resolve()
-        self.fake(lines=[f"{real}/t.py", f"at {real}", f"{real}-old/t.py"],
-                  report=junit(("t", "test_REQ_DUR_001_N1_x", "failed", f"AssertionError: {real}/t.py", "")),
-                  exit=0)
-        self.commit()
-        code, lines = self.step_run("full")
-        self.assertIn("  AssertionError: ./t.py", lines)
-        log = (self.runs / "last-run.log").read_text()
-        self.assertEqual(log.splitlines(), ["./t.py", "at .", f"{real}-old/t.py"])  # a sibling is untouched
-        blob = "\n".join(lines) + log + (self.runs / "last-run.json").read_text()
-        self.assertNotIn(f"{real}/", blob)
-        self.assertNotIn(f"at {real}", blob)
-        self.assertEqual(code, 0)
+        self.assertEqual(code, 1)
 
 
 class NoReportTests(RunnerBase):
-    """REQ-EVD-007 (T8): with no readable report, the exit code and the output tail."""
+    """REQ-EVD-007 (T3, T4): with no readable report, the exit code and the output tail."""
 
     NO_REPORT = "result: exit {}, no test report: each test's outcome is unknown"
 
@@ -6784,8 +6769,6 @@ class NoReportTests(RunnerBase):
         self.assertEqual(lines, [f"test full: {PY} fake.py all", self.NO_REPORT.format(1), "  boom",
                                  "log: specs/.sdd/runs/last-run.log"])
         self.assertEqual(code, 1)
-        record = self.record()
-        self.assertEqual((record["step"], record["exit"], record["tests"]), ("full", 1, None))
         self.fake(report="<html><body/></html>", lines=("boom",), exit=1)  # well formed, not JUnit
         self.commit()
         code, lines = self.step_run("full")
