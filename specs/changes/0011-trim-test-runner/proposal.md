@@ -4,7 +4,7 @@ title: Trim the test runner to run one step and report failures
 type: feature
 size: standard
 assurance: production
-status: implementing
+status: verifying
 capabilities: evidence=EVD, orchestration=ORC
 created: 2026-11-30
 spec_hash: 35cf5afd891d
