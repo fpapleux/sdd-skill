@@ -6282,6 +6282,13 @@ class TestStepTests(RunnerBase):
         self.assertFalse([line for line in status if "specs/.sdd/runs" in line], status)
         self.assertEqual(self.outside_runs(), before)
 
+    def test_REQ_EVD_007_S1_only_a_list_line_names_the_command(self):
+        self.design(f"Test command: `{PY} fake.py prose`\n" + EVD_DESIGN)  # a prose mention comes first
+        self.commit()
+        code, lines = self.step_run("full")
+        self.assert_s1_report(lines, f"test full: {PY} fake.py all")
+        self.assertEqual(self.fake_runs(), ["all"])
+
     def test_REQ_EVD_007_S2_component_runs_the_component_command(self):
         self.design(EVD_DESIGN + f"- Test component: `{PY} fake.py -k REQ_{{prefix}}_`\n")
         self.commit()
@@ -6483,6 +6490,19 @@ class LogWriteTests(RunnerBase):
         self.assertEqual(self.fake_runs(), ["all"])  # the command ran
         self.assertEqual(self.runs.read_text(), "not a folder\n")  # still the same file
         self.assertEqual(self.outside_runs(), before)
+
+    def test_REQ_EVD_007_N8_a_clean_run_exits_1_when_the_log_cannot_be_written(self):
+        self.repo.write("specs/.sdd/runs", "not a folder\n")
+        self.fake(report=junit(("t", "test_a", "passed", None, "")), lines=("ok",), exit=0)
+        self.commit()
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = sdd.main(["--root", str(self.repo.root), "test", "full"])
+        lines = out.getvalue().splitlines()
+        self.assertEqual(RESULT.match(lines[1]).groups(), ("1", "0", "0", "0", "1"))
+        self.assertFalse(any(line.startswith("log:") for line in lines))
+        self.assertIn("cannot write", err.getvalue())
+        self.assertEqual(code, 1)  # only the write failure makes it 1: no test failed
 
 
 EVD_ONE_DESIGN = EVD_DESIGN + f"- Test one: `{PY} fake.py {{name}}`\n"
