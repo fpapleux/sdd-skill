@@ -18,7 +18,7 @@ reuse of earlier runs, run records and a red and green writer around
 component or `full`, runs those tests and reports which failed and why, so an
 agent no longer runs and judges tests one at a time. `evidence` loses 3
 requirements and its two runner requirements are restated; `orchestration`
-loses 3. The change has 36 scenarios and 14 tasks. The suite is now 601 tests,
+loses 3. The change has 36 scenarios and 15 tasks. The suite is now 601 tests,
 and all 63 planned mutations are caught.
 
 - **Behavior:** `sdd.py test T<n>`, `test component <PREFIX>` and `test full`

@@ -81,6 +81,6 @@ Each prefix appears in requirement IDs and test names.
 - **0006**: an open blocking defect stops the verify gates.
 - **0007**: tests that passed before the run count as regressions.
 - **0008**: the scripted test runner and run plan (1.0.0). Cut back by 0011.
-- **0011**: the test runner cut back to what was asked: `sdd.py test` runs a task, a component or the full suite and reports the failed tests; the run plan, baseline, run reuse and red/green writer are removed (1.1.0).
 - **0009**: a change retires the known gaps it resolves (draft).
 - **0010**: an impact assessment chooses which tests a change runs (draft).
+- **0011**: the test runner cut back to what was asked: `sdd.py test` runs a task, a component or the full suite and reports the failed tests; the run plan, baseline, run reuse and red/green writer are removed (1.1.0).
