@@ -60,8 +60,8 @@ Round 3:
 | REQ-EVD-011.N23 | tests/test_sdd.py::RemovedFormsTests::test_REQ_EVD_011_N23_the_removed_options_are_refused_by_the_parser | pass | yes |
 
 Findings:
-- H1 (text-only, design drift, no behavior impact) design.md Components, the `step_command` entry: "`one`, `full`, `component`, `report` from `design_line`". In the code, `step_command` reads only the line for its step (`Test command`, `Test component` or `Test one`) and returns the printed command and its words; the `Test report` line is read by `cmd_test` (passed to `run_step`) and checked by `refuse_step_lines`. This is the third round on the same Components text (F4, G3): per the Verifier role it is reported to the operator to correct or accept, not looped.
+- H1 (text-only, design drift) design.md Components said `step_command` reads the `Test report` line. Closed: commit f096fe0 (design.md only; `git diff 0cf65cc f096fe0 --stat` shows design.md and verification.md, no code or test file) now says `step_command` reads only the step's own line (`Test one`, `Test component` or `Test command`), `cmd_test` reads `Test report:` and `refuse_step_lines` checks it, which matches sdd.py. The rest of Components was re-read against the code: no other wrong claim. Tests, replay and mutate were not rerun, since no code or test changed.
 
-No scenario test is weak, so no task is added.
+No scenario test is weak, so no task is added. No finding is open.
 
-Verdict: GAPS — 1 text-only finding (H1: design.md says `step_command` reads the `Test report` line; `cmd_test` does); code, tests, replay and mutations clean
+Verdict: PASS

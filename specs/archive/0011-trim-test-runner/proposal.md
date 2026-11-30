@@ -4,7 +4,7 @@ title: Trim the test runner to run one step and report failures
 type: feature
 size: standard
 assurance: production
-status: verifying
+status: archived
 capabilities: evidence=EVD, orchestration=ORC
 created: 2026-11-30
 spec_hash: 35cf5afd891d
@@ -49,3 +49,4 @@ answers here as "- <question> → <answer> (operator, <date>)". -->
 | --- | --- | --- |
 | spec | 2026-11-30 | Operator said "Approve spec" in Claude Code chat, 2026-11-30, after the Critic round 1 was closed |
 | plan | 2026-11-30 | Operator said "Approve plan" in Claude Code chat, 2026-11-30, after the walk-through of the 14 tasks |
+| results | 2026-11-30 | Operator said "Approve results" in Claude Code chat, 2026-11-30, while the third verifier round was still running; recorded once the verifier wrote Verdict: PASS (round 3, 601 tests, replay 15/15, mutate 63/63) |
