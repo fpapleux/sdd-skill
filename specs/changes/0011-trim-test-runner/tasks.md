@@ -71,23 +71,23 @@ section after the tasks (format: method/format.md):
   - red: AssertionError: Lists differ: ['all'] != [] (7 tests, failures=1: N22 "test baseline" ran the command instead of being refused by the step rule; the other 6 passed at once, as 1.0.0 already refuses these)
   - green: Ran 7 tests in 2.1s OK
 
-- [ ] T10 REQ-EVD-011.N23 Test refuses the removed options --red, --green and --rerun at the parser
+- [x] T10 REQ-EVD-011.N23 Test refuses the removed options --red, --green and --rerun at the parser
   - tier: light
   - test: tests/test_sdd.py::RemovedFormsTests
-  - red:
-  - green:
+  - red: AssertionError: 1 != 2 (1 test, failures=4: each of --rerun, --red, --green exited 1 and ran or was refused by the old code, not by the parser with exit 2)
+  - green: Ran 1 test in 0.3s OK
 
-- [ ] T11 REQ-EVD-011.N6 REQ-EVD-011.N7 Test refuses an unknown task or prefix
+- [x] T11 REQ-EVD-011.N6 REQ-EVD-011.N7 Test refuses an unknown task or prefix
   - tier: light
   - test: tests/test_sdd.py::StepKindRefusalTests
-  - red:
-  - green:
+  - red: pre-existing — 1.0.0 already refused a task that is not in the plan and an undeclared prefix, naming the task or the declared prefixes; the rewrite only drops the --red and --green checks
+  - green: Ran 2 tests in 0.8s OK
 
-- [ ] T12 REQ-EVD-011.N10 REQ-EVD-011.N11 REQ-EVD-011.N12 REQ-EVD-011.N16 REQ-EVD-011.N17 Test refuses a bad design line or test line
+- [x] T12 REQ-EVD-011.N10 REQ-EVD-011.N11 REQ-EVD-011.N12 REQ-EVD-011.N16 REQ-EVD-011.N17 Test refuses a bad design line or test line
   - tier: light
   - test: tests/test_sdd.py::StepDesignRefusalTests
-  - red:
-  - green:
+  - red: pre-existing — 1.0.0 already refused a missing or unclosed design line, an empty or placeholder test line and a test line with no "::"; the rewrite only drops the baseline check and the baseline.txt check
+  - green: Ran 5 tests in 2.2s OK
 
 - [ ] T13 REQ-EVD-011.N14 REQ-EVD-011.N15 REQ-EVD-011.N19 REQ-EVD-011.N20 REQ-EVD-011.N21 Test refuses a Test report path that is unsafe
   - tier: mid

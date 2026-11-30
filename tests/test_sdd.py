@@ -7534,7 +7534,7 @@ class StepRefusalTests(RunnerRefusalBase):
 
 
 class StepKindRefusalTests(RunnerRefusalBase):
-    """REQ-EVD-011 (T22): test refuses an unknown task or prefix and misused --red or --green."""
+    """REQ-EVD-011 (T11): test refuses an unknown task or an undeclared component prefix."""
 
     COMPONENT = f"- Test component: `{PY} fake.py -k REQ_{{prefix}}_`\n"
 
@@ -7544,7 +7544,6 @@ class StepKindRefusalTests(RunnerRefusalBase):
 
     def test_REQ_EVD_011_N6_a_task_that_is_not_in_the_plan(self):
         self.assertIn("T9", self.refused("T9"))
-        self.assertIn("T9", self.refused("T9", "--red", "--green"))  # before the flags
 
     def test_REQ_EVD_011_N7_a_prefix_the_change_does_not_declare(self):
         error = self.refused("component", "CLI")
@@ -7553,17 +7552,9 @@ class StepKindRefusalTests(RunnerRefusalBase):
         self.design(EVD_DESIGN)  # the prefix comes before the design line
         self.assertIn("CLI", self.refused("component", "CLI"))
 
-    def test_REQ_EVD_011_N8_red_needs_a_task_step(self):
-        self.assertIn("--red needs a task step", self.refused("full", "--red"))
-        self.assertIn("--green needs a task step", self.refused("component", "DUR", "--green"))
-        self.assertIn("--red needs a task step", self.refused("full", "--red", "--green"))  # before "not both"
-
-    def test_REQ_EVD_011_N9_red_and_green_together(self):
-        self.assertIn("--red and --green can't be given together", self.refused("T1", "--red", "--green"))
-
 
 class StepDesignRefusalTests(RunnerRefusalBase):
-    """REQ-EVD-011 (T23): test refuses a bad design line, test line or baseline.txt."""
+    """REQ-EVD-011 (T12): test refuses a missing, empty or unclosed design line and a bad test line."""
 
     def test_REQ_EVD_011_N10_no_test_component_line(self):
         self.assertIn("Test component:", self.refused("component", "DUR"))
@@ -7576,7 +7567,6 @@ class StepDesignRefusalTests(RunnerRefusalBase):
         self.assertIn("Test command:", error)
         self.assertIn("quote", error)
         self.assertIn("not closed", error)
-        self.assertIn("Test command:", self.refused("baseline"))
         self.design(f"- Test report: `out/junit.xml`\n- Test command:\n")  # a missing line comes first
         self.assertIn("Test command:", self.refused("full"))
 
@@ -7589,8 +7579,6 @@ class StepDesignRefusalTests(RunnerRefusalBase):
         self.design(EVD_ONE_DESIGN)
         self.tasks(plan_tasks(("REQ-DUR-001.N1", False, "tbd")))
         self.assertIn("T1 has no test line", self.refused("T1"))
-        (self.dir / "baseline.txt").write_text("<<<<<<< HEAD\n")  # the test line comes before baseline.txt
-        self.assertIn("T1 has no test line", self.refused("T1"))
         self.design(f"- Test report: `out/junit.xml`\n- Test one:\n")  # the design line comes before the test line
         self.assertIn("Test one:", self.refused("T1"))
 
@@ -7600,12 +7588,6 @@ class StepDesignRefusalTests(RunnerRefusalBase):
         error = self.refused("T1")
         self.assertIn("T1", error)
         self.assertIn('no "::"', error)
-
-    def test_REQ_EVD_011_N18_a_baseline_file_with_no_header(self):
-        (self.dir / "baseline.txt").write_text("<<<<<<< HEAD\nt.test_a\n")
-        error = self.refused("full")
-        self.assertIn("baseline.txt", error)
-        self.assertIn("# baseline <time> <commit>", error)
 
 
 class ReportPathRefusalTests(RunnerRefusalBase):
@@ -7661,6 +7643,22 @@ class ReportPathRefusalTests(RunnerRefusalBase):
         self.design(f"- Test report: `../junit.xml`\n- Test one: `{PY} fake.py {{name}}`\n")
         self.tasks(plan_tasks(("REQ-DUR-001.N1", False, "tbd")))
         self.assertIn("Test report:", self.refused("T1"))
+
+
+class RemovedFormsTests(RunnerRefusalBase):
+    """REQ-EVD-011 (T10): the parser refuses the removed options --red, --green and --rerun."""
+
+    def test_REQ_EVD_011_N23_the_removed_options_are_refused_by_the_parser(self):
+        self.commit()
+        before = snapshot(self.repo.root)
+        for option in ("--rerun", "--red", "--green"):
+            with self.subTest(option=option):
+                code, out = self.repo.run("test", "full", option)
+                self.assertEqual(code, 2)
+                self.assertIn("unrecognized arguments", out)
+                self.assertIn(option, out)
+        self.assertEqual(self.fake_runs(), [])
+        self.assertEqual(snapshot(self.repo.root), before)
 
 
 if __name__ == "__main__":

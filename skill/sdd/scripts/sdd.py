@@ -2993,13 +2993,9 @@ def cmd_test(project: Project, args) -> int:
     refuse_step_form(step)
     if step == "baseline":
         refuse_baseline(path, tasks, design)
-    refuse_step_kind(path, tasks, step, args)
+    refuse_step_kind(path, tasks, step)
     refuse_step_lines(project, tasks, design, step)
     command, argv = step_command(design, tasks, step)
-    kind = "red" if args.red else "green" if args.green else None
-    tasks_file = path.parent / "tasks.md" if path.name == "proposal.md" else path
-    if kind:
-        refuse_evidence(tasks_file, {t["id"]: t for t in tasks}[step], kind)
     record = run_step(project, path.parent.name, step, command, argv,
                       design_line(design, "Test report"), (None, None))
     lines, code = report_lines(record)
@@ -3010,8 +3006,6 @@ def cmd_test(project: Project, args) -> int:
         print(f"error: cannot write {path}: {reason}", file=sys.stderr)
     if step == "baseline":
         write_baseline(path.parent, record)
-    if kind:
-        write_evidence(tasks_file, step, kind, evidence_text(record, {t["id"]: t for t in tasks}[step], kind))
     return code
 
 
@@ -3111,18 +3105,14 @@ def refuse_step_form(step: str):
         raise SddError(f'"{step}" is not a step test takes: use T<n>, component <PREFIX> or full')
 
 
-def refuse_step_kind(path: Path, tasks: list, step: str, args):
-    """An unknown task or prefix, and --red or --green misused: before anything is run."""
+def refuse_step_kind(path: Path, tasks: list, step: str):
+    """An unknown task or prefix: before anything is run."""
     if re.match(r"^T\d+$", step) and step not in {t["id"] for t in tasks}:
         raise SddError(f"{step} is not a task of the plan")
     if step.startswith("component "):
         declared = list(parse_capabilities(read_front_matter(path.read_text()).get("capabilities", "")))
         if step[10:] not in declared:
             raise SddError(f"{step[10:]} is not a prefix of this change: it declares {', '.join(declared) or 'none'}")
-    if (args.red or args.green) and not re.match(r"^T\d+$", step):
-        raise SddError(f"{'--red' if args.red else '--green'} needs a task step (T<n>)")
-    if args.red and args.green:
-        raise SddError("--red and --green can't be given together")
 
 
 def refuse_report_path(project: Project, rel: str):
@@ -3572,9 +3562,6 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("test", help="run a test step of the change and report its exceptions")
     p.add_argument("step", nargs="*", help="T<n>, component <PREFIX>, full or baseline")
     p.add_argument("--change")
-    p.add_argument("--red", action="store_true", help="write the task's red line from the run")
-    p.add_argument("--green", action="store_true", help="write the task's green line from the run")
-    p.add_argument("--rerun", action="store_true", help="run the step even when the last run could be reused")
     p.set_defaults(func=cmd_test)
 
     p = sub.add_parser("sort-failures", help="sort failing tests into regressions, expected failures and the rest")
