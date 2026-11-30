@@ -1,0 +1,103 @@
+<!-- Planner: one task per scenario (group triangulating happy/boundary
+examples of one rule), each negative right after its happy path.
+
+- [ ] T1 REQ-CHK-001.S1 Guest pays for a cart
+  - tier: mid
+  - test:
+  - red:
+  - green:
+
+When the constitution asks for a mutation check, add a "## Mutations"
+section after the tasks (format: method/format.md):
+- M1 REQ-CHK-001.N1 src/cart.py
+  - find: `if not items:`
+  - replace: `if False:`
+-->
+
+## Tasks
+
+- [x] T1 REQ-EVD-007.S1 REQ-EVD-007.S2 REQ-EVD-007.S3 REQ-EVD-007.B3 REQ-EVD-007.B4 Test runs a step, writes the log and reports its failures; no sorting, no run record, exit 1 on a failure
+  - tier: strong
+  - also: tests/junit_run.py and `build/` in .gitignore stay as in 1.0.0
+  - test: tests/test_sdd.py::TestStepTests
+  - red: AssertionError: Lists differ: ['fai[55 chars]2', 'expected: t.test_REQ_DUR_001_N1_x (REQ-DU[206 chars]log'] != ['fai[55 chars]2', 'log: specs/.sdd/runs/last-run.log'] (5 tests, failures=4: the sort and no-baseline lines are printed)
+  - green: Ran 5 tests in 1.6s OK
+
+- [ ] T2 REQ-EVD-007.B1 REQ-EVD-007.B2 REQ-EVD-007.B7 Test report: message lines and test names, exit 1 on a failure
+  - tier: mid
+  - test: tests/test_sdd.py::TestReportTests
+  - red:
+  - green:
+
+- [ ] T3 REQ-EVD-007.N1 REQ-EVD-007.N3 Test with no readable report: exit code and output tail
+  - tier: mid
+  - test: tests/test_sdd.py::NoReportTests
+  - red:
+  - green:
+
+- [ ] T4 REQ-EVD-007.N2 REQ-EVD-007.N7 Test with an empty report line or a stale report: exit code and output tail
+  - tier: mid
+  - test: tests/test_sdd.py::NoReportTests
+  - red:
+  - green:
+
+- [ ] T5 REQ-EVD-007.N6 Test warns when the exit code and the report disagree
+  - tier: light
+  - test: tests/test_sdd.py::ExitWarningTests
+  - red:
+  - green:
+
+- [ ] T6 REQ-EVD-007.N4 Test refuses a command that cannot start, writes no log and no .gitignore
+  - tier: light
+  - test: tests/test_sdd.py::CannotStartTests
+  - red:
+  - green:
+
+- [ ] T7 REQ-EVD-007.B5 Test rewrites a .gitignore left by 1.0.0 to hold only *
+  - tier: light
+  - test: tests/test_sdd.py::TestStepTests
+  - red:
+  - green:
+
+- [ ] T8 REQ-EVD-007.N8 Test prints the report, then an error, when the log cannot be written
+  - tier: mid
+  - test: tests/test_sdd.py::LogWriteTests
+  - red:
+  - green:
+
+- [ ] T9 REQ-EVD-011.N1 REQ-EVD-011.N2 REQ-EVD-011.N3 REQ-EVD-011.N4 REQ-EVD-011.N5 REQ-EVD-011.N13 REQ-EVD-011.N22 Test refuses no specs/, no change, a bad status or step (including baseline), in order
+  - tier: mid
+  - test: tests/test_sdd.py::StepRefusalTests
+  - red:
+  - green:
+
+- [ ] T10 REQ-EVD-011.N23 Test refuses the removed options --red, --green and --rerun at the parser
+  - tier: light
+  - test: tests/test_sdd.py::RemovedFormsTests
+  - red:
+  - green:
+
+- [ ] T11 REQ-EVD-011.N6 REQ-EVD-011.N7 Test refuses an unknown task or prefix
+  - tier: light
+  - test: tests/test_sdd.py::StepKindRefusalTests
+  - red:
+  - green:
+
+- [ ] T12 REQ-EVD-011.N10 REQ-EVD-011.N11 REQ-EVD-011.N12 REQ-EVD-011.N16 REQ-EVD-011.N17 Test refuses a bad design line or test line
+  - tier: light
+  - test: tests/test_sdd.py::StepDesignRefusalTests
+  - red:
+  - green:
+
+- [ ] T13 REQ-EVD-011.N14 REQ-EVD-011.N15 REQ-EVD-011.N19 REQ-EVD-011.N20 REQ-EVD-011.N21 Test refuses a Test report path that is unsafe
+  - tier: mid
+  - test: tests/test_sdd.py::ReportPathRefusalTests
+  - red:
+  - green:
+
+- [ ] T14 REQ-EVD-007.S1 Remove what this change drops from 1.0.0: `run-plan`, the baseline, run reuse, the run records, the red and green writer, the passed-before step, and their tests (no new behavior)
+  - tier: mid
+  - also: skill/sdd/method: `phases/implement.md`, `phases/verify.md`, `roles/implementer.md`, `roles/verifier.md`, `format.md`, `overview.md` and `SKILL.md` lose the run-plan, baseline, --red, --green, --rerun and passed-before text, run each step with `SDD test T<n>`, `SDD test component <PREFIX>` and `SDD test full`, write red and green lines by hand, write failed names one per line for `sort-failures`, and say that an exit 1 means a test failed; the usage line for `run-plan` in the sdd.py docstring goes
+  - test: tests/test_sdd.py::TestStepTests
+  - red:
+  - green:

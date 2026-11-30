@@ -2919,39 +2919,46 @@ def run_step(project: Project, change_id: str, step: str, command: str, argv: li
               "commit": commit, "digest": digest, "exit": proc.returncode, "seconds": seconds,
               "tests": tests,
               "tail": output.splitlines()[-20:]}
-    store = RunStore(project)
-    store.save(store.load(), record, output)
+    write_log(project, output)
     return record
 
 
-def report_lines(record: dict, refs: list, tasks: list, baseline, reused=False) -> tuple:
-    """The report of a run record, and the exit code: 1 when a regression is sorted."""
-    again = f" (reused from {record['time']})" if reused else ""
+def write_log(project: Project, log: str):
+    """specs/.sdd/runs/last-run.log, replacing the previous one, and a .gitignore holding only *."""
+    folder = project.specs / ".sdd" / "runs"
+    folder.mkdir(parents=True, exist_ok=True)
+    write_atomic(folder / "last-run.log", log)
+    ignore = folder / ".gitignore"
+    try:
+        current = ignore.read_text(encoding="utf-8")
+    except OSError:
+        current = None
+    if current != "*\n":
+        write_atomic(ignore, "*\n")
+
+
+def report_lines(record: dict) -> tuple:
+    """The report of a run, and the exit code: 1 when a test failed or errored, or the command
+    failed with no failure in the report."""
     if record["tests"] is None:
         return [f"test {record['step']}: {record['command']}",
-                f"result: exit {record['exit']}, no test report: each test's outcome is unknown{again}",
+                f"result: exit {record['exit']}, no test report: each test's outcome is unknown",
                 *[f"  {line}" for line in record["tail"]],
                 "log: specs/.sdd/runs/last-run.log"], 1 if record["exit"] != 0 else 0
     tests = record["tests"] or []
     count = {kind: sum(t["outcome"] == kind for t in tests) for kind in ("passed", "failed", "error", "skipped")}
     lines = [f"test {record['step']}: {record['command']}",
              f"result: {count['passed']} passed, {count['failed']} failed, {count['error']} errors, "
-             f"{count['skipped']} skipped ({len(tests)} tests) in {record['seconds']:.1f}s{again}"]
+             f"{count['skipped']} skipped ({len(tests)} tests) in {record['seconds']:.1f}s"]
     bad = [t for t in tests if t["outcome"] in ("failed", "error")]
     for test in bad:
         lines.append(f"{test['outcome']}: {test['name']}")
         lines += [f"  {line}" for line in test["lines"]] or ["  (no message)"]
-    names = list(dict.fromkeys(t["name"] for t in bad))
-    sort, counts = sort_lines(names, set(baseline[2]) if baseline else set(), refs, tasks)
-    lines += sort
-    if baseline is None and record["step"] != "baseline":
-        lines.append(NO_BASELINE_WARNING)
-    lines.append(sorted_line(counts))
     silent = record["exit"] != 0 and not bad
     if silent:
         lines.append(f"warning: the command exited {record['exit']} but the report shows no failure")
     lines.append("log: specs/.sdd/runs/last-run.log")
-    return lines, 1 if counts["regression"] or silent else 0
+    return lines, 1 if bad or silent else 0
 
 
 def reusable(last: dict, change_id: str, step: str, command: str, keys: tuple) -> bool:
@@ -2966,7 +2973,6 @@ def reusable(last: dict, change_id: str, step: str, command: str, keys: tuple) -
 def cmd_test(project: Project, args) -> int:
     project.require_init()
     path = project.current(args.change)
-    folder = path.parent
     refs, tasks = change_plan(path)
     design = design_text(path)
     step = " ".join(args.step)
@@ -2977,18 +2983,13 @@ def cmd_test(project: Project, args) -> int:
     refuse_step_kind(path, tasks, step, args)
     refuse_step_lines(project, tasks, design, step)
     command, argv = step_command(design, tasks, step)
-    baseline = read_baseline(folder)
     kind = "red" if args.red else "green" if args.green else None
     tasks_file = path.parent / "tasks.md" if path.name == "proposal.md" else path
     if kind:
         refuse_evidence(tasks_file, {t["id"]: t for t in tasks}[step], kind)
-    keys = run_digest(project)
-    last = None if args.rerun else RunStore(project).load()
-    reused = isinstance(last, dict) and reusable(last, path.parent.name, step,
-                                                project_path_hider(project)(command), keys)
-    record = last if reused else run_step(project, path.parent.name, step, command, argv,
-                                          design_line(design, "Test report"), keys)
-    lines, code = report_lines(record, refs, tasks, baseline, reused)
+    record = run_step(project, path.parent.name, step, command, argv,
+                      design_line(design, "Test report"), (None, None))
+    lines, code = report_lines(record)
     for line in lines:
         print(line)
     if step == "baseline":

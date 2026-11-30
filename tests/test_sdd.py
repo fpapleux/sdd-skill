@@ -6631,37 +6631,28 @@ S1_SORT = ["expected: t.test_REQ_DUR_001_N1_x (REQ-DUR-001.N1, T1 not done)", NO
 
 
 class TestStepTests(RunnerBase):
-    """REQ-EVD-007 (T6): test runs a step, records the last run and prints its report."""
+    """REQ-EVD-007 (T1): test runs a step, writes the log and prints its report."""
 
     def assert_s1_report(self, lines, first):
         self.assertEqual(lines[0], first)
         self.assertRegex(lines[1], RESULT)
         self.assertEqual(RESULT.match(lines[1]).groups(), ("1", "1", "0", "1", "3"))
         self.assertEqual(lines[2:], ["failed: t.test_REQ_DUR_001_N1_x", "  AssertionError: 1 != 2",
-                                     *S1_SORT, "log: specs/.sdd/runs/last-run.log"])
+                                     "log: specs/.sdd/runs/last-run.log"])
 
-    def test_REQ_EVD_007_S1_full_runs_the_suite_records_it_and_reports_its_failures(self):
-        commit = self.commit()
+    def test_REQ_EVD_007_S1_full_runs_the_suite_writes_the_log_and_reports_its_failures(self):
+        self.commit()
         before = self.outside_runs()
         code, lines = self.step_run("full")
         self.assert_s1_report(lines, f"test full: {PY} fake.py all")
         self.assertFalse(any(line.startswith("warning: the command exited") for line in lines))
-        self.assertEqual(code, 0)
+        self.assertEqual(code, 1)
         self.assertEqual(self.fake_runs(), ["all"])
         self.assertEqual((self.runs / "last-run.log").read_text(), "running 3 tests\nFAILED (failures=1)\n")
-        record = self.record()
-        self.assertEqual({k: record[k] for k in ("time", "change", "step", "command", "commit", "exit")},
-                         {"time": "2026-11-17T10:00:00Z", "change": "0001-x", "step": "full",
-                          "command": f"{PY} fake.py all", "commit": commit, "exit": 1})
-        self.assertEqual([(t["name"], t["outcome"]) for t in record["tests"]],
-                         [("t.test_a", "passed"), ("t.test_REQ_DUR_001_N1_x", "failed"),
-                          ("t.test_b", "skipped")])
-        self.assertIn("digest", record)
-        self.assertIsInstance(record["seconds"], (int, float))
-        self.assertEqual((self.runs / ".gitignore").read_text(), "run-of-*\n")
+        self.assertEqual((self.runs / ".gitignore").read_text(), "*\n")
+        self.assertEqual(sorted(p.name for p in self.runs.iterdir()), [".gitignore", "last-run.log"])
         status = git(self.repo.root, "status", "--porcelain", "--untracked-files=all").splitlines()
-        self.assertIn("?? specs/.sdd/runs/last-run.json", status)
-        self.assertIn("?? specs/.sdd/runs/last-run.log", status)
+        self.assertFalse([line for line in status if "specs/.sdd/runs" in line], status)
         self.assertEqual(self.outside_runs(), before)
 
     def test_REQ_EVD_007_S2_component_runs_the_component_command(self):
@@ -6669,9 +6660,8 @@ class TestStepTests(RunnerBase):
         self.commit()
         code, lines = self.step_run("component", "DUR")
         self.assert_s1_report(lines, f"test component DUR: {PY} fake.py -k REQ_DUR_")
-        self.assertEqual(code, 0)
+        self.assertEqual(code, 1)
         self.assertEqual(self.fake_runs(), ["-k REQ_DUR_"])
-        self.assertEqual(self.record()["step"], "component DUR")
 
     def test_REQ_EVD_007_S3_a_task_step_runs_the_task_test(self):
         self.design(EVD_DESIGN + f"- Test one: `{PY} fake.py {{name}}`\n")
@@ -6679,18 +6669,9 @@ class TestStepTests(RunnerBase):
         tasks_before = (self.dir / "tasks.md").read_text()
         code, lines = self.step_run("T1")
         self.assert_s1_report(lines, f"test T1: {PY} fake.py test_REQ_DUR_001_N1_x")
-        self.assertEqual(code, 0)
-        self.assertEqual(self.fake_runs(), ["test_REQ_DUR_001_N1_x"])
-        self.assertEqual(self.record()["step"], "T1")
-        self.assertEqual((self.dir / "tasks.md").read_text(), tasks_before)
-
-    def test_REQ_EVD_007_S4_a_failure_of_a_ticked_task_is_a_regression(self):
-        self.tasks(plan_tasks(("REQ-DUR-001.N1", True, "t.py::test_REQ_DUR_001_N1_x")))
-        self.commit()
-        code, lines = self.step_run("full")
-        self.assertIn("regression: t.test_REQ_DUR_001_N1_x (REQ-DUR-001.N1, T1 done)", lines)
-        self.assertIn("sorted: 1 regression, 0 expected, 0 outside the change", lines)
         self.assertEqual(code, 1)
+        self.assertEqual(self.fake_runs(), ["test_REQ_DUR_001_N1_x"])
+        self.assertEqual((self.dir / "tasks.md").read_text(), tasks_before)
 
     def test_REQ_EVD_007_B3_a_report_with_no_testcase(self):
         self.fake(report=junit(), lines=("ran 0 tests",), exit=0)
@@ -6698,15 +6679,17 @@ class TestStepTests(RunnerBase):
         code, lines = self.step_run("full")
         self.assertRegex(lines[1], RESULT)
         self.assertEqual(RESULT.match(lines[1]).groups(), ("0", "0", "0", "0", "0"))
-        self.assertIn("sorted: 0 regression, 0 expected, 0 outside the change", lines)
         self.assertFalse(any(line.startswith(("failed:", "error:", "warning: the command")) for line in lines))
         self.assertEqual(code, 0)
 
     def test_REQ_EVD_007_B4_verifying_runs_and_keeps_the_status(self):
         self.set_status("verifying")
+        self.fake(report=junit(("t", "test_a", "passed", None, "")), lines=("ok",), exit=0)
         self.commit()
         code, lines = self.step_run("full")
-        self.assert_s1_report(lines, f"test full: {PY} fake.py all")
+        self.assertRegex(lines[1], RESULT)
+        self.assertEqual(RESULT.match(lines[1]).groups(), ("1", "0", "0", "0", "1"))
+        self.assertEqual(lines[2:], ["log: specs/.sdd/runs/last-run.log"])
         self.assertEqual(code, 0)
         status = sdd.read_front_matter((self.dir / "proposal.md").read_text()).get("status")
         self.assertEqual(status, "verifying")
