@@ -6448,6 +6448,7 @@ class CannotStartTests(RunnerBase):
     def test_REQ_EVD_007_N4_a_command_that_cannot_start(self):
         self.design("- Test command: `no-such-runner all`\n- Test report: `out/junit.xml`\n")
         self.repo.write("out/junit.xml", S1_REPORT)  # a report left by an earlier run
+        self.repo.write("specs/.sdd/runs/last-run.log", "earlier output\n")  # a log from an earlier run
         self.commit()
         code, lines = self.step_run("full")
         self.assertEqual(code, 1)
@@ -6456,7 +6457,7 @@ class CannotStartTests(RunnerBase):
         self.assertIn("cannot start", text)
         self.assertFalse(any(line.startswith("result:") for line in lines))
         self.assertFalse(any(line.startswith("log:") for line in lines))
-        self.assertFalse((self.runs / "last-run.log").exists())
+        self.assertEqual((self.runs / "last-run.log").read_text(), "earlier output\n")  # unchanged
         self.assertFalse((self.runs / ".gitignore").exists())
         self.assertFalse((self.repo.root / "out/junit.xml").exists())  # deleted before the run
 

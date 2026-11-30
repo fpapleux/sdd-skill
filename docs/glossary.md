@@ -1,7 +1,7 @@
 # Glossary
 
-Plain meanings for the terms this repository uses. Alphabetical within each
-section.
+Plain meanings for the terms this repository uses. The method and role terms
+are alphabetical; the changes are in number order.
 
 ## The method
 
@@ -24,8 +24,9 @@ section.
 - **Red / green**: the failing run of a test before the code is written, and
   the passing run after.
 - **Regression**: a test that passed before the change and now fails.
-- **Replay**: rerunning the change's tests against the revision before the
-  change, to confirm they failed then.
+- **Replay**: running each finished task's test at the revision before the
+  change and now. A task marked `pre-existing` must pass at that revision; one
+  marked `(after T<n>)` is checked now only; any other must fail there.
 - **Requirement (REQ-XXX-nnn)**: one statement of required behavior, tagged
   with its capability's prefix and a number.
 - **Scenario (S, N, B)**: a worked example under a requirement: S happy path,
@@ -57,8 +58,8 @@ Each prefix appears in requirement IDs and test names.
   spec and carries its known gaps to the right capability.
 - **DEF (defects)**: the defect log, and how an open blocking defect stops the
   verify gates.
-- **EVD (evidence)**: the test runner and its records: the `test` command,
-  replay, mutation runs and sorting failures.
+- **EVD (evidence)**: the test runner and the checks of a change's tests: the
+  `test` command, replay, mutation runs and sorting failures.
 - **ORC (orchestration)**: running a change through its steps: model tiers,
   `next` and `status`.
 

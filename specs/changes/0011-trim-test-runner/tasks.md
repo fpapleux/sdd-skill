@@ -102,6 +102,12 @@ section after the tasks (format: method/format.md):
   - red: pre-existing (after T13) — removal only: the tests of the kept scenarios (T1 to T13) pass before and after, so there is no failing run; they guard what is kept
   - green: Ran 599 tests in 49.6s OK (the whole suite; TestStepTests alone: Ran 6 tests OK)
 
+- [x] T15 REQ-EVD-007.N4 Test leaves a last-run.log from an earlier run unchanged when the command cannot start (Verifier F1: the test sets up no earlier log, so "last-run.log is unchanged" is not asserted)
+  - tier: light
+  - test: tests/test_sdd.py::CannotStartTests
+  - red: pre-existing — the code already leaves an earlier last-run.log untouched when the command cannot start; the test only lacked the earlier log, which the strengthened test now sets up and asserts unchanged
+  - green: Ran 1 test in 0.4s OK
+
 ## Mutations
 
 - M1 REQ-EVD-007.S2 skill/sdd/scripts/sdd.py
