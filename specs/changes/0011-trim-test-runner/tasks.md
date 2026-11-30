@@ -101,3 +101,195 @@ section after the tasks (format: method/format.md):
   - test: tests/test_sdd.py::TestStepTests
   - red: pre-existing (after T13) — removal only: the tests of the kept scenarios (T1 to T13) pass before and after, so there is no failing run; they guard what is kept
   - green: Ran 599 tests in 49.6s OK (the whole suite; TestStepTests alone: Ran 6 tests OK)
+
+## Mutations
+
+- M1 REQ-EVD-007.S2 skill/sdd/scripts/sdd.py
+  - find: `command = component_command(design_line(design, "Test component"), component.group(1))`
+  - replace: `command = design_line(design, "Test component")`
+- M2 REQ-EVD-007.S2 skill/sdd/scripts/sdd.py
+  - find: `return template.replace("{prefix}", prefix)`
+  - replace: `return template`
+- M3 REQ-EVD-007.S3 skill/sdd/scripts/sdd.py
+  - find: `return shlex.join(argv), argv`
+  - replace: `return shlex.join(argv), argv[:-1]`
+- M4 REQ-EVD-007.S1 skill/sdd/scripts/sdd.py
+  - find: `cwd=project.root, stdout=subprocess.PIPE`
+  - replace: `cwd=project.specs, stdout=subprocess.PIPE`
+- M5 REQ-EVD-007.S1 skill/sdd/scripts/sdd.py
+  - find: `outcome = JUNIT_OUTCOMES[child.tag]`
+  - replace: `outcome = "failed"`
+- M6 REQ-EVD-007.S1 skill/sdd/scripts/sdd.py
+  - find: `lines = [line.rstrip() for line in text.splitlines() if line.strip()][:5]`
+  - replace: `lines = []`
+- M7 REQ-EVD-007.S1 skill/sdd/scripts/sdd.py
+  - find: `for case in root.iter("testcase"):`
+  - replace: `for case in root.findall("testcase"):`
+- M8 REQ-EVD-007.B3 skill/sdd/scripts/sdd.py
+  - find: `{count['skipped']} skipped ({len(tests)} tests)`
+  - replace: `{count['skipped']} skipped ({count['passed']} tests)`
+- M9 REQ-EVD-007.S1 skill/sdd/scripts/sdd.py
+  - find: `{count['failed']} failed, {count['error']} errors`
+  - replace: `{count['error']} failed, {count['failed']} errors`
+- M10 REQ-EVD-007.S1 skill/sdd/scripts/sdd.py
+  - find: `bad = [t for t in tests if t["outcome"] in ("failed", "error")]`
+  - replace: `bad = [t for t in tests if t["outcome"] in ("failed", "skipped")]`
+- M11 REQ-EVD-007.S1 skill/sdd/scripts/sdd.py
+  - find: `write_atomic(ignore, "*\n")`
+  - replace: `pass`
+- M12 REQ-EVD-007.S1 skill/sdd/scripts/sdd.py
+  - find: `write_atomic(folder / "last-run.log", log)`
+  - replace: `write_atomic(folder / "last-run.log", "")`
+- M13 REQ-EVD-007.S1 skill/sdd/scripts/sdd.py
+  - find: `match = re.search(rf"^\s*[-*]\s*{re.escape(key)}`
+  - replace: `match = re.search(rf"^\s*[-*]?\s*{re.escape(key)}`
+- M14 REQ-EVD-007.S1 skill/sdd/scripts/sdd.py
+  - find: `{record['seconds']:.1f}s`
+  - replace: `{record['seconds']:.2f}s`
+- M15 REQ-EVD-007.S2 skill/sdd/scripts/sdd.py
+  - find: `"step": step, "command": command,`
+  - replace: `"step": "full", "command": command,`
+- M16 REQ-EVD-007.S1 skill/sdd/scripts/sdd.py
+  - find: `lines = [f"test {record['step']}: {record['command']}",`
+  - replace: `lines = [f"test {record['step']}:",`
+- M17 REQ-EVD-007.B1 skill/sdd/scripts/sdd.py
+  - find: `if line.strip()][:5]`
+  - replace: `if line.strip()][:6]`
+- M18 REQ-EVD-007.B2 skill/sdd/scripts/sdd.py
+  - find: `if classname else case.get("name")`
+  - replace: `if True else case.get("name")`
+- M19 REQ-EVD-007.B7 skill/sdd/scripts/sdd.py
+  - find: `or ["  (no message)"]`
+  - replace: `or []`
+- M20 REQ-EVD-007.S1 skill/sdd/scripts/sdd.py
+  - find: `lines += log_line(record)`
+  - replace: `lines += []`
+- M21 REQ-EVD-007.B5 skill/sdd/scripts/sdd.py
+  - find: `if current != "*\n":`
+  - replace: `if current is None:`
+- M22 REQ-EVD-007.B5 skill/sdd/scripts/sdd.py
+  - find: `write_atomic(ignore, "*\n")`
+  - replace: `write_atomic(ignore, (current or "") + "*\n")`
+- M23 REQ-EVD-007.N1 skill/sdd/scripts/sdd.py
+  - find: `if record["tests"] is None:`
+  - replace: `if False:`
+- M24 REQ-EVD-007.N1 skill/sdd/scripts/sdd.py
+  - find: `1 if record["exit"] != 0 or record["write_error"] else 0`
+  - replace: `0`
+- M25 REQ-EVD-007.N1 skill/sdd/scripts/sdd.py
+  - find: `output.splitlines()[-20:]`
+  - replace: `output.splitlines()[-19:]`
+- M26 REQ-EVD-007.N2 skill/sdd/scripts/sdd.py
+  - find: `(project.root / report).unlink()`
+  - replace: `pass`
+- M27 REQ-EVD-007.N3 skill/sdd/scripts/sdd.py
+  - find: `except (OSError, ET.ParseError):`
+  - replace: `except OSError:`
+- M28 REQ-EVD-007.N3 skill/sdd/scripts/sdd.py
+  - find: `if root.tag not in ("testsuites", "testsuite"):`
+  - replace: `if False:`
+- M29 REQ-EVD-007.N7 skill/sdd/scripts/sdd.py
+  - find: `    if report:`
+  - replace: `    if True:`
+- M30 REQ-EVD-007.N6 skill/sdd/scripts/sdd.py
+  - find: `silent = record["exit"] != 0 and not bad`
+  - replace: `silent = record["exit"] != 0`
+- M31 REQ-EVD-007.N6 skill/sdd/scripts/sdd.py
+  - find: `return lines, 1 if bad or silent or record["write_error"] else 0`
+  - replace: `return lines, 1 if bad or record["write_error"] else 0`
+- M32 REQ-EVD-007.N6 skill/sdd/scripts/sdd.py
+  - find: `the command exited {record['exit']} but`
+  - replace: `the command exited 0 but`
+- M33 REQ-EVD-007.N4 skill/sdd/scripts/sdd.py
+  - find: `cannot start "{argv[0]}"`
+  - replace: `cannot run "{argv[0]}"`
+- M34 REQ-EVD-007.N4 skill/sdd/scripts/sdd.py
+  - find: `cannot start "{argv[0]}"`
+  - replace: `cannot start ""`
+- M35 REQ-EVD-007.N4 skill/sdd/scripts/sdd.py
+  - find: `raise SddError(f'cannot start "{argv[0]}": {exc.strerror or exc}')`
+  - replace: `raise`
+- M36 REQ-EVD-007.N8 skill/sdd/scripts/sdd.py
+  - find: `return failing, exc.strerror or str(exc)`
+  - replace: `raise`
+- M37 REQ-EVD-007.N8 skill/sdd/scripts/sdd.py
+  - find: `failing = "specs/.sdd/runs"`
+  - replace: `failing = "log"`
+- M38 REQ-EVD-007.N8 skill/sdd/scripts/sdd.py
+  - find: `return [] if record["write_error"] else ["log: specs/.sdd/runs/last-run.log"]`
+  - replace: `return ["log: specs/.sdd/runs/last-run.log"]`
+- M39 REQ-EVD-007.N8 skill/sdd/scripts/sdd.py
+  - find: `or silent or record["write_error"] else 0`
+  - replace: `or silent else 0`
+- M40 REQ-EVD-007.N8 skill/sdd/scripts/sdd.py
+  - find: `if record["write_error"]:`
+  - replace: `if False:`
+- M41 REQ-EVD-007.N8 skill/sdd/scripts/sdd.py
+  - find: `print(f"error: cannot write {path}: {reason}", file=sys.stderr)`
+  - replace: `print(f"error: cannot write {path}: {reason}")`
+- M42 REQ-EVD-011.N4 skill/sdd/scripts/sdd.py
+  - find: `if status not in TEST_STATUSES:`
+  - replace: `if False:`
+- M43 REQ-EVD-011.N4 skill/sdd/scripts/sdd.py
+  - find: `TEST_STATUSES = ("planned", "implementing", "verifying")`
+  - replace: `TEST_STATUSES = ("planned", "implementing", "verifying", "draft")`
+- M45 REQ-EVD-011.N5 skill/sdd/scripts/sdd.py
+  - find: `    refuse_step_form(step)`
+  - replace: `    step = "full" if step == "everything" else step`
+- M46 REQ-EVD-011.N22 skill/sdd/scripts/sdd.py
+  - find: `    refuse_step_form(step)`
+  - replace: `    step = "full" if step == "baseline" else step`
+- M47 REQ-EVD-011.N13 skill/sdd/scripts/sdd.py
+  - find: `    refuse_status(path)`
+  - replace: `    pass`
+- M48 REQ-EVD-011.N13 skill/sdd/scripts/sdd.py
+  - find: `    refuse_status(path)`
+  - replace: `    refuse_step_form(step); refuse_status(path)`
+- M49 REQ-EVD-011.N6 skill/sdd/scripts/sdd.py
+  - find: `if re.match(r"^T\d+$", step) and step not in {t["id"] for t in tasks}:`
+  - replace: `if False:`
+- M50 REQ-EVD-011.N7 skill/sdd/scripts/sdd.py
+  - find: `if step[10:] not in declared:`
+  - replace: `if False:`
+- M51 REQ-EVD-011.N10 skill/sdd/scripts/sdd.py
+  - find: `if not given:`
+  - replace: `if False:`
+- M52 REQ-EVD-011.N11 skill/sdd/scripts/sdd.py
+  - find: `        shlex.split(given)`
+  - replace: `        pass`
+- M53 REQ-EVD-011.N12 skill/sdd/scripts/sdd.py
+  - find: `        if kind == "none":`
+  - replace: `        if False:`
+- M54 REQ-EVD-011.N16 skill/sdd/scripts/sdd.py
+  - find: `        if kind == "no-colons":`
+  - replace: `        if False:`
+- M55 REQ-EVD-011.N17 skill/sdd/scripts/sdd.py
+  - find: `if not evidence_present(line):`
+  - replace: `if False:`
+- M56 REQ-EVD-011.N15 skill/sdd/scripts/sdd.py
+  - find: `if rel.replace("\\", "/").startswith("/") or re.match(r"^[A-Za-z]:", rel):`
+  - replace: `if False:`
+- M57 REQ-EVD-011.N14 skill/sdd/scripts/sdd.py
+  - find: `if target != root and root not in target.parents:`
+  - replace: `if False:`
+- M58 REQ-EVD-011.N14 skill/sdd/scripts/sdd.py
+  - find: `if design_line(design, "Test report"):`
+  - replace: `if False:`
+- M59 REQ-EVD-011.N19 skill/sdd/scripts/sdd.py
+  - find: `if tracked is not None and tracked.returncode == 0 and tracked.stdout.strip("\0"):`
+  - replace: `if False:`
+- M60 REQ-EVD-011.N20 skill/sdd/scripts/sdd.py
+  - find: `if target.is_dir():`
+  - replace: `if False:`
+- M61 REQ-EVD-011.N21 skill/sdd/scripts/sdd.py
+  - find: `target = (root / rel).resolve()`
+  - replace: `target = root / rel`
+- M62 REQ-EVD-011.N23 skill/sdd/scripts/sdd.py
+  - find: `p.add_argument("step", nargs="*", help="T<n>, component <PREFIX> or full")`
+  - replace: `p.add_argument("step", nargs="*", help="T<n>, component <PREFIX> or full"); p.add_argument("--rerun", action="store_true")`
+- M63 REQ-EVD-011.N23 skill/sdd/scripts/sdd.py
+  - find: `p.add_argument("step", nargs="*", help="T<n>, component <PREFIX> or full")`
+  - replace: `p.add_argument("step", nargs="*", help="T<n>, component <PREFIX> or full"); p.add_argument("--red", action="store_true")`
+- M64 REQ-EVD-011.N23 skill/sdd/scripts/sdd.py
+  - find: `p.add_argument("step", nargs="*", help="T<n>, component <PREFIX> or full")`
+  - replace: `p.add_argument("step", nargs="*", help="T<n>, component <PREFIX> or full"); p.add_argument("--green", action="store_true")`
