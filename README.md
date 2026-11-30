@@ -30,9 +30,9 @@ the full study in [sdd-skill-study.md](sdd-skill-study.md).
 | **Cheaper models for routine work** | Strong models are kept for hard tasks and review. In change 0005, 65 of 71 tasks ran on cheaper models. |
 | **Plain files, no lock-in** | Specs and state are plain files in git. Work moves between Claude Code and Codex. The script uses only the Python standard library. |
 
-> **Status: version 1.0.0, v1 complete.** The `mini` and `standard` sizes
+> **Status: version 1.1.0, v1 complete.** The `mini` and `standard` sizes
 > work end to end at every assurance level, and a scripted test runner runs
-> and records each test step. SDD is developed with SDD, at `production`
+> a task, a component or the full suite and reports the failed tests. SDD is developed with SDD, at `production`
 > assurance. Next, in v2: impact-targeted testing, retiring resolved known
 > gaps, `harden`, releases, deploy and the rest of `production` assurance. One developer per codebase
 > today. What each version changed is in the [release notes](RELEASE_NOTES.md);
@@ -394,7 +394,7 @@ script checks that it was done, the same way each time.
 | The approved spec is fingerprinted; any edit fails the check until amended. | Every scenario has a task, and a test that names its ID. | `mutate` breaks each rule in a scratch copy and expects a test to fail. |
 | Results need a PASS verdict, or nothing is marked verified. | The script merges each change into the living spec. | `analyze`, `next`, `sort-failures` and `defect` do the mechanical parts of review, so the model spends no tokens on them. |
 
-As of 1.0.0 the script is about 3,600 lines with 18 commands and 677 tests of
+As of 1.1.0 the script is about 3,200 lines with 17 commands and 601 tests of
 its own. In change 0005, `replay` confirmed all 71 tasks and `mutate` caught
 all 59 planned mutations.
 
@@ -450,7 +450,7 @@ python3 ~/.claude/skills/sdd/scripts/sdd.py next-req DUR     # next free require
 
 Other commands: `init`, `new`, `round`, `analyze [--json]`, `next`, `approve`,
 `advance`, `archive`, `use`, `replay --base <rev>`, `mutate`,
-`run-plan`, `test`, `sort-failures <file>` and `defect add|decide|close`. Run `sdd.py --help` for
+`test <T<n>|component <PREFIX>|full>`, `sort-failures <file>` and `defect add|decide|close`. Run `sdd.py --help` for
 details. Exit code `1` means errors were found.
 
 ---
@@ -571,7 +571,8 @@ v1 was built in increments, each one an SDD change from increment 4 on:
 | — | Change 0004: each known gap goes to the capability it concerns | done (0.18) |
 | — | Change 0005: scoped test runs and a defect log | done (0.19) |
 | — | Changes 0006 and 0007: open defects block the verify gates; tests that passed before the run count as regressions | done (0.20) |
-| — | Change 0008: a scripted test runner (each step run and recorded, a report of the exceptions, a baseline once per change) and run plan | done (1.0) |
+| — | Change 0008: a scripted test runner and run plan | done (1.0) |
+| — | Change 0011: the runner cut back to what was asked: `sdd.py test` runs a task, a component or the full suite and reports the failed tests with their reasons; the run plan, baseline, run reuse and red/green writer are removed | done (1.1) |
 | — | Change 0010: an impact assessment chooses the tests a change runs | moved to v2 |
 | — | Change 0009: a change retires the known gaps it resolves | moved to v2 |
 | 6 | Releases and deploy, with delivery profiles and install options | moved to v2 |
