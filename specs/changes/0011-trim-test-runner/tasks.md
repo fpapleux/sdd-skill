@@ -44,7 +44,7 @@ section after the tasks (format: method/format.md):
 - [x] T5 REQ-EVD-007.N6 Test warns when the exit code and the report disagree
   - tier: light
   - test: tests/test_sdd.py::ExitWarningTests
-  - red: pre-existing — 1.0.0 already printed the exit-code warning and exit 1 when the command exits non-zero and no test failed; the rewrite only drops the sort lines
+  - red: pre-existing (after T1) — 1.0.0 printed the exit-code warning but sorted the report and exited 0 (replay confirms the test fails at 1.0.0); T1 removed the sort lines and made the warning exit 1
   - green: Ran 1 test in 0.5s OK
 
 - [x] T6 REQ-EVD-007.N4 Test refuses a command that cannot start, writes no log and no .gitignore
