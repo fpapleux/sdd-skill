@@ -95,9 +95,9 @@ section after the tasks (format: method/format.md):
   - red: pre-existing — 1.0.0 already refused a Test report path that is absolute, outside the project (symlinks followed), a folder or tracked by git, naming "Test report:" and the reason; the rewrite only moves the class onto the one-line refusal helper
   - green: Ran 6 tests in 2.1s OK
 
-- [ ] T14 REQ-EVD-007.S1 Remove what this change drops from 1.0.0: `run-plan`, the baseline, run reuse, the run records, the red and green writer, the passed-before step, and their tests (no new behavior)
+- [x] T14 REQ-EVD-007.S1 Remove what this change drops from 1.0.0: `run-plan`, the baseline, run reuse, the run records, the red and green writer, the passed-before step, and their tests (no new behavior)
   - tier: mid
   - also: skill/sdd/method: `phases/implement.md`, `phases/verify.md`, `roles/implementer.md`, `roles/verifier.md`, `format.md`, `overview.md` and `SKILL.md` lose the run-plan, baseline, --red, --green, --rerun and passed-before text, run each step with `SDD test T<n>`, `SDD test component <PREFIX>` and `SDD test full`, write red and green lines by hand, write failed names one per line for `sort-failures`, and say that an exit 1 means a test failed; the usage line for `run-plan` in the sdd.py docstring goes
   - test: tests/test_sdd.py::TestStepTests
-  - red:
-  - green:
+  - red: pre-existing (after T13) — removal only: the tests of the kept scenarios (T1 to T13) pass before and after, so there is no failing run; they guard what is kept
+  - green: Ran 599 tests in 49.6s OK (the whole suite; TestStepTests alone: Ran 6 tests OK)
