@@ -1,12 +1,76 @@
 # Release notes
 
 What each version published, newest first. Versions follow
-`MAJOR.MINOR.BUILD`: every push raises MINOR, and MAJOR becomes 1 when v1
-is complete. Versions before 0.5.0 are numbered by milestone (v0 = 0.1,
+`MAJOR.MINOR.BUILD`: a small functional change raises MINOR and resets
+BUILD; every build raises BUILD, at least once per push (from 1.2.0; until
+1.1.0 every push raised MINOR). MAJOR became 1 when v1 was complete.
+Versions before 0.5.0 are numbered by milestone (v0 = 0.1,
 v1 increments 1–3 = 0.2–0.4).
 
 **Behavior** marks changes to what the skill or `sdd.py` does. Other entries
 are planning, specs and documentation.
+
+## 1.2.0 — 2026-12-01
+
+The skill ships a UI standard that every SDD user interface is built from, by
+change 0012 (a `standard` change). Operators building a UI kept correcting
+agents over borders, padding, page widths and font sizes, and each agent
+designed a UI its own way. Now a project's UI is set up from one shipped
+Next.js app, screens are built only from its catalog, and the project's look
+is one design profile the operator approves. A new capability, `ui`, has 6
+requirements and 74 scenarios; the change has 63 tasks. The suite is now 665
+tests.
+
+- **Behavior:** `sdd.py ui setup <folder>` writes the shipped app (all shadcn
+  components with Base UI, style `base-nova`, base color `mist` and lucide
+  icons; a layout layer; page templates; `UI-RULES.md`, `CATALOG.md` and the
+  lint configuration; a gallery page), the design profile
+  `<folder>/design/theme.css` and the UI record `specs/ui.json`. It prints
+  `install: cd <folder> && npm install` and never installs packages. It
+  refuses a folder outside the project, inside `specs/`, a file or a
+  non-empty folder, and a second UI. Set-up is all or nothing (REQ-UIK-001).
+- **Behavior:** `sdd.py approve design --evidence "..."` records a row in
+  `specs/design-approvals.md` with a fingerprint of the UI record, the theme,
+  the project's own components and every stock file that differs from what
+  was shipped (REQ-UIK-002).
+- **Behavior:** design drift. `status` prints
+  `design: <folder> · standard <version> · approved`, or the line "the design
+  has unapproved changes" naming each changed item; `check` reports drift as
+  an error, also with no active change, and `next` shows it after a changed
+  constitution (REQ-UIK-003, extends REQ-ORC-004).
+- **Behavior:** while the design has drift, approve spec, plan, results and
+  amend, advance verified and archive refuse. A UI set up but never approved
+  counts as drift. approve design, approve constitution and new still work
+  (REQ-UIK-004).
+- **Behavior:** `sdd.py ui update` brings the shipped files to the installed
+  SDD version: stock files the project never changed are replaced; changed
+  ones, project files at a new shipped path and files no longer shipped are
+  kept and listed under `to review:` in status until the next design
+  approval. It refuses while the design has drift, and is all or nothing
+  (REQ-UIK-005).
+- **Behavior:** `approve` without `--evidence` now exits 1 with "approval
+  needs --evidence", for every gate; before, it was an argument error (exit
+  2).
+- Projects without a UI see no design line and no new refusal (REQ-UIK-006).
+- Method: `init` and `propose` ask whether the project has a UI; the new
+  `method/ui.md` covers turning the operator's colors, fonts, logo and
+  screenshots into the theme, building screens only from the catalog and the
+  rules, the gallery and the design approval, design changes through a
+  change, drift, and `ui update`. `format.md` describes the three UI records.
+- Release: `tools/ui_release.py` (in this repository, not shipped) refreshes
+  the shipped components from upstream shadcn, records the upstream commit,
+  rewrites `skill/sdd/ui/manifest.json` and checks it on a fresh clone. The
+  release checklist is in the README.
+- Upgrade from 1.1.0: nothing changes for a project without a UI. Agents on
+  the 1.1.0 method text that omit `--evidence` get exit 1 instead of 2.
+- Not handled, accepted: the gallery is not checked by `sdd.py`, so a design
+  approval doesn't prove the operator saw it; a forged design approval row is
+  not detected; a project that already has a hand-made UI is not detected or
+  upgraded (change 0018).
+- Planned UI changes: screen specs checked against the catalog (0013),
+  frameworks other than Next.js (0014), domain template packs (0015), visual
+  tests of screens (0016), importing a design from a design tool (0017), and
+  existing projects' UIs (0018).
 
 ## 1.1.0 — 2026-11-30
 

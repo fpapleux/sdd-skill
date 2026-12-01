@@ -3,7 +3,7 @@ name: sdd
 description: Spec-driven development. Turns the operator's intent into a reviewed spec (EARS requirements with Given/When/Then scenarios and IDs), then derives test-first tasks, code and verification from it, and keeps a living spec in specs/. Use when the user invokes sdd (/sdd in Claude Code, $sdd in Codex) with a phase such as init, quick, propose, specify, clarify, design, tasks, analyze, approve, implement, amend, bug, verify, archive, status or next, or asks to work spec-first in a repository that has a specs/ folder.
 license: MIT
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # SDD — spec-driven development
@@ -39,7 +39,7 @@ prefix the operator used.
 | `design` | `standard` only: how it will be built (`design.md`) | `method/phases/design.md` |
 | `tasks` | Plan test-first tasks, then ask for approval | `method/phases/tasks.md` |
 | `analyze` | Read-only cross-artifact check before the plan gate; routes each error to its phase | `method/phases/analyze.md` |
-| `approve` | Record the operator's approval of the pending gate (constitution, spec, plan, results, amendment) | `method/phases/approve.md` |
+| `approve` | Record the operator's approval of the pending gate (constitution, spec, plan, results, amendment) or of the UI design (`approve design`) | `method/phases/approve.md` |
 | `implement [T-id\|T<a>-T<b>\|next\|all]` | Red → green → refactor, task by task, running each step with `SDD test`; a range runs to its end on one authorization | `method/phases/implement.md` |
 | `amend "<reason>"` | Change the approved spec mid-work, with the operator's approval | `method/phases/amend.md` |
 | `bug "<symptom>"` | Defect change: reproduce, trace to the spec, regression test first | `method/phases/bug.md` |
@@ -49,6 +49,12 @@ prefix the operator used.
 | `next` | Run the remaining steps in order, stopping at the next gate | `method/phases/next.md` |
 
 If the phase is unknown, show this table and stop.
+
+**UI.** A project with a user interface builds it from the UI standard
+shipped with the skill: `SDD ui setup <folder>` once, `SDD ui update` after a
+new SDD version, and `SDD approve design` after the operator has seen the
+gallery. Before building or changing any screen, theme or component, read
+`method/ui.md`.
 
 **Not built yet:** the `full` size, and the phases `baseline` and `harden`.
 If the operator asks for one, say so and offer the closest available path.
@@ -75,6 +81,10 @@ For example, a large feature can be split into several `mini` changes.
 - **Test-first, always.** For each task: write the failing test, run it,
   record the red output, write the minimal code, run it, record the green
   output, then refactor.
+- **Never change the design silently.** In a project with a UI, the theme,
+  the stock components and the project's own components change only through
+  a change and a new `SDD approve design`. Unapproved design changes make
+  every gate refuse.
 - **Don't hand-edit what the script owns.** Status, approvals, change IDs,
   requirement IDs and `specs/capabilities/` all go through `SDD`. Use
   `SDD check` to count and validate; don't do it by eye.

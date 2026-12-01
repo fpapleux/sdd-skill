@@ -1,0 +1,573 @@
+<!-- Planner: one task per scenario (group triangulating examples), each negative right after its happy path. -->
+
+## Tasks
+
+- [x] T1 REQ-UIK-001.S1 REQ-UIK-001.B1 Set-up writes every shipped file, the profile and the UI record, and prints the install command
+  - tier: strong
+  - also: scaffolding folded in: UI_DIR, load_standard, the manifest, the fake-standard fixture (mock.patch.object(sdd, "UI_DIR")) and the shipped skill/sdd/ui/ content (components, layout layer, templates, rules, lint config, catalog, gallery, profile/theme.css, .gitattributes) with tools/ui_release.py; that content is design work verified by review plus lint and build of a sample app (constitution rule 1), and one test here checks the real skill/sdd/ui/manifest.json against its files
+  - test: tests/test_sdd.py::UiSetupTests.test_REQ_UIK_001_S1_B1_sets_up_every_shipped_file
+  - red: AssertionError: 2 != 0 : usage: sdd.py [-h] [--root ROOT] (1 test, failures=1: there is no ui setup command)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T2 REQ-UIK-001.S2 Set-up creates no package folder and runs no command
+  - tier: light
+  - test: tests/test_sdd.py::UiSetupRefusalTests.test_REQ_UIK_001_S2_installs_nothing_and_runs_nothing
+  - red: pre-existing (after T1) — set-up only copies files with shutil, so no command runs and no package folder appears
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T3 REQ-UIK-001.N1 Refuse a missing folder
+  - tier: light
+  - test: tests/test_sdd.py::UiSetupRefusalTests.test_REQ_UIK_001_N1_a_folder_is_required
+  - red: TypeError: unsupported operand type(s) for /: 'PosixPath' and 'NoneType' (1 test, errors=1: set-up crashes on a missing folder instead of refusing it)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T4 REQ-UIK-001.N2 Refuse a folder outside the project
+  - tier: mid
+  - test: tests/test_sdd.py::UiSetupRefusalTests.test_REQ_UIK_001_N2_folder_must_be_inside_the_project
+  - red: AssertionError: 0 != 1 : ui setup: standard 1.2.0 in ../tmpj1iwn4lf-web (1 test, failures=1: set-up writes the app outside the project)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T5 REQ-UIK-001.N8 Refuse a folder inside specs/
+  - tier: light
+  - test: tests/test_sdd.py::UiSetupRefusalTests.test_REQ_UIK_001_N8_folder_must_be_outside_specs
+  - red: AssertionError: 0 != 1 : ui setup: standard 1.2.0 in specs/web (1 test, failures=1: set-up writes the app inside specs/)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T6 REQ-UIK-001.N7 Refuse a folder that is a file
+  - tier: light
+  - test: tests/test_sdd.py::UiSetupRefusalTests.test_REQ_UIK_001_N7_a_file_is_not_a_folder
+  - red: NotADirectoryError: [Errno 20] Not a directory: '.../specs/.sdd/ui-staging/app' -> '.../web' (1 test, errors=1: set-up crashes on a file named web instead of refusing it)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T7 REQ-UIK-001.N3 Refuse a folder that is not empty
+  - tier: light
+  - test: tests/test_sdd.py::UiSetupRefusalTests.test_REQ_UIK_001_N3_a_folder_that_is_not_empty
+  - red: OSError: [Errno 66] Directory not empty: '.../web' (1 test, errors=1: set-up crashes on a folder holding notes.txt instead of refusing it)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T8 REQ-UIK-001.N4 Refuse a second UI
+  - tier: light
+  - test: tests/test_sdd.py::UiSetupRefusalTests.test_REQ_UIK_001_N4_a_second_ui_is_refused
+  - red: AssertionError: 0 != 1 : ui setup: standard 1.2.0 in app (1 test, failures=1: a second UI is set up over the first record)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T9 REQ-UIK-001.N5 Refuse set-up when not initialized
+  - tier: light
+  - test: tests/test_sdd.py::UiSetupRefusalTests.test_REQ_UIK_001_N5_not_initialized
+  - red: AssertionError: 0 != 1 : ui setup: standard 1.2.0 in web (1 test, failures=1: set-up runs in a folder with no specs/)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T10 REQ-UIK-001.N6 Refuse when a manifest file is not shipped
+  - tier: mid
+  - test: tests/test_sdd.py::UiSetupRefusalTests.test_REQ_UIK_001_N6_a_manifest_file_the_standard_does_not_ship
+  - red: FileNotFoundError: [Errno 2] No such file or directory: '.../ui/app/components/ui/dialog.tsx' (1 test, errors=1: set-up crashes part way on the unshipped file instead of refusing first)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T11 REQ-UIK-001.N9 Refuse when a shipped file does not match its fingerprint
+  - tier: mid
+  - test: tests/test_sdd.py::UiSetupRefusalTests.test_REQ_UIK_001_N9_a_shipped_file_that_does_not_match_the_manifest
+  - red: AssertionError: 0 != 1 : ui setup: standard 1.2.0 in web (1 test, failures=1: a button that does not match its manifest fingerprint is copied)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T12 REQ-UIK-001.N10 Set-up is all or nothing when a write fails
+  - tier: strong
+  - also: staging folder, journal and os.replace/copy-helper patching to raise OSError on the 5th call
+  - test: tests/test_sdd.py::UiSetupRefusalTests.test_REQ_UIK_001_N10_set_up_is_all_or_nothing
+  - red: OSError: [Errno 28] No space left on device (1 test, errors=1: the 5th write's failure escapes and leaves the staged app behind)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T13 REQ-UIK-002.S1 REQ-UIK-002.B1 REQ-UIK-002.B2 Approve the design: row with evidence and fingerprint, record of changed shipped files
+  - tier: strong
+  - also: scaffolding folded in: the design fingerprint, approvals file with DESIGN_ROW, approved.json, Project.ui_state (fingerprint and approval parts), cmd_approve design branch, the `ui_state`-based no-drift line in status
+  - test: tests/test_sdd.py::DesignApproveTests.test_REQ_UIK_002_S1_B1_B2_approve_records_row_fingerprint_and_changed_files
+  - red: AssertionError: 2 != 0 : usage: sdd.py approve [-h] --evidence EVIDENCE [--change CHANGE] (1 test, failures=1: approve has no design gate)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T14 REQ-UIK-002.S2 Re-approval after a change adds a re-approval row
+  - tier: mid
+  - test: tests/test_sdd.py::DesignApproveTests.test_REQ_UIK_002_S2_re_approval_after_a_change
+  - red: AssertionError: False is not true : | design | 2026-12-01 | operator: approved again · fingerprint 80463cdec3a9 | (1 test, failures=1: the second approval is not marked as a re-approval)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T15 REQ-UIK-002.N1 Refuse approve with no evidence (exit 1, every gate)
+  - tier: light
+  - also: changes existing code: --evidence moves from required=True (exit 2) to default "" so cmd_approve refuses with exit 1; existing tests that expect exit 2 are updated and listed in the implement report
+  - test: tests/test_sdd.py::DesignApproveTests.test_REQ_UIK_002_N1_no_evidence_is_refused_with_exit_1_at_every_gate
+  - red: AssertionError: 2 != 1 : usage: sdd.py approve [-h] --evidence EVIDENCE [--change CHANGE] (1 test, failures=1: a missing --evidence is an argparse error, exit 2)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T16 REQ-UIK-002.N2 Refuse when nothing changed since approval
+  - tier: mid
+  - test: tests/test_sdd.py::DesignApproveTests.test_REQ_UIK_002_N2_nothing_changed_since_approval
+  - red: AssertionError: 0 != 1 : design re-approval recorded · fingerprint 5800685b1488 (1 test, failures=1: an unchanged design is approved again)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T17 REQ-UIK-002.N3 Refuse when no UI is set up
+  - tier: light
+  - test: tests/test_sdd.py::DesignApproveTests.test_REQ_UIK_002_N3_no_ui_is_set_up
+  - red: TypeError: 'NoneType' object is not subscriptable (1 test, errors=1: approve design crashes with no UI instead of refusing)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T18 REQ-UIK-002.N4 Refuse when the design profile is missing
+  - tier: light
+  - test: tests/test_sdd.py::DesignApproveTests.test_REQ_UIK_002_N4_the_design_profile_is_missing
+  - red: FileNotFoundError: [Errno 2] No such file or directory: '.../web/design/.approved.json.yikcdn85' (1 test, errors=1: approve design crashes on a deleted profile instead of naming it)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T19 REQ-UIK-002.N5 Refuse when the UI record is missing
+  - tier: light
+  - test: tests/test_sdd.py::DesignApproveTests.test_REQ_UIK_002_N5_the_ui_record_is_missing
+  - red: TypeError: 'NoneType' object is not subscriptable (1 test, errors=1: approve design crashes on rows with a deleted UI record instead of naming it)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T20 REQ-UIK-003.S1 Status reports drift naming the theme, and status --json design_drift
+  - tier: strong
+  - also: scaffolding folded in: ui_state items and problem, cmd_status design line, the cmd_status --json keys
+  - test: tests/test_sdd.py::DesignDriftTests.test_REQ_UIK_003_S1_status_names_the_theme_and_json_has_design_drift
+  - red: AssertionError: 0 != 1 : project assurance: internal (constitution not approved) (1 test, failures=1: status prints no drift line for a changed theme)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T21 REQ-UIK-003.S2 Check reports drift as an error naming the theme
+  - tier: mid
+  - also: cmd_check design findings, also with no active change
+  - test: tests/test_sdd.py::DesignDriftTests.test_REQ_UIK_003_S2_check_reports_drift_as_an_error_naming_the_theme
+  - red: AssertionError: 0 != 1 : check 0001-demo (stage: plan, assurance: internal) (1 test, failures=1: check passes with the theme changed since approval)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T22 REQ-UIK-003.S3 Restoring the theme clears the drift
+  - tier: light
+  - test: tests/test_sdd.py::DesignDriftTests.test_REQ_UIK_003_S3_restoring_the_theme_clears_the_drift
+  - red: pre-existing (after T20) — drift compares the current byte fingerprint with the approval row, so restored bytes match again
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T23 REQ-UIK-003.N1 Status names an added project component
+  - tier: mid
+  - test: tests/test_sdd.py::DesignDriftTests.test_REQ_UIK_003_N1_status_names_an_added_project_component
+  - red: pre-existing (after T20) — drift_items names every file missing from the approved hashes as added
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T24 REQ-UIK-003.N5 Status names a changed project component
+  - tier: light
+  - test: tests/test_sdd.py::DesignDriftTests.test_REQ_UIK_003_N5_status_names_a_changed_project_component
+  - red: pre-existing (after T20) — drift_items names a file whose hash differs from its approved hash as changed
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T25 REQ-UIK-003.N6 Status names a removed project component
+  - tier: light
+  - test: tests/test_sdd.py::DesignDriftTests.test_REQ_UIK_003_N6_status_names_a_removed_project_component
+  - red: pre-existing (after T20) — drift_items names an approved file no longer present as removed
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T26 REQ-UIK-003.N9 Check names a project component added anywhere in the folder
+  - tier: light
+  - test: tests/test_sdd.py::DesignDriftTests.test_REQ_UIK_003_N9_check_names_a_component_added_anywhere_in_the_folder
+  - red: pre-existing (after T21) — the fingerprint walks the whole folder recursively and check reports drift with no active change
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T27 REQ-UIK-003.N2 Check names a changed shipped file
+  - tier: light
+  - test: tests/test_sdd.py::DesignDriftTests.test_REQ_UIK_003_N2_check_names_a_changed_shipped_file
+  - red: pre-existing (after T20) — a shipped file differing from its base is fingerprinted and named changed
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T28 REQ-UIK-003.N3 Check names a removed shipped file
+  - tier: light
+  - test: tests/test_sdd.py::DesignDriftTests.test_REQ_UIK_003_N3_check_names_a_removed_shipped_file
+  - red: pre-existing (after T20) — a missing shipped file gets the removed tag and is named removed
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T29 REQ-UIK-003.B1 A one-character edit to a shipped file is drift
+  - tier: light
+  - test: tests/test_sdd.py::DesignDriftTests.test_REQ_UIK_003_B1_a_one_character_edit_to_a_shipped_file_is_drift
+  - red: pre-existing (after T20) — the fingerprint covers exact bytes, so one added character changes it
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T30 REQ-UIK-003.N7 A rewritten base in the UI record is drift naming the record
+  - tier: mid
+  - test: tests/test_sdd.py::DesignDriftTests.test_REQ_UIK_003_N7_a_rewritten_base_names_the_ui_record_and_the_file
+  - red: pre-existing (after T20) — approval stores every shipped file's hash and the record's own hash, so both are named
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T31 REQ-UIK-003.N4 Check says the design profile is missing
+  - tier: light
+  - test: tests/test_sdd.py::DesignDriftTests.test_REQ_UIK_003_N4_check_says_the_design_profile_is_missing
+  - red: pre-existing (after T20) — ui_state sets the missing-profile problem and status and check print it as drift
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T32 REQ-UIK-003.N8 Check says the UI record is missing when approval rows exist
+  - tier: mid
+  - test: tests/test_sdd.py::DesignDriftTests.test_REQ_UIK_003_N8_check_says_the_ui_record_is_missing
+  - red: AssertionError: 0 != 1 : check design (no active change) (1 test, failures=1: approval rows with a deleted UI record pass check)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T33 REQ-UIK-003.N10 An unreadable UI record is drift, with no traceback
+  - tier: mid
+  - test: tests/test_sdd.py::DesignDriftTests.test_REQ_UIK_003_N10_an_unreadable_ui_record_is_drift
+  - red: JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1) (1 test, errors=1: status crashes on an unreadable UI record instead of reporting drift)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T34 REQ-UIK-003.N11 An unreadable approvals file is an error naming it, with no traceback
+  - tier: mid
+  - test: tests/test_sdd.py::DesignDriftTests.test_REQ_UIK_003_N11_an_unreadable_approvals_file_is_an_error
+  - red: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte (1 test, errors=1: check crashes on a non-UTF-8 approvals file instead of naming it)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T35 REQ-UIK-003.B3 REQ-UIK-003.B2 Junk, lock, packages, build output and edited pages never count
+  - tier: mid
+  - test: tests/test_sdd.py::DesignDriftTests.test_REQ_UIK_003_B3_B2_junk_lock_packages_build_output_and_pages_never_count
+  - red: AssertionError: 'the design has unapproved changes' unexpectedly found in '...web/.DS_Store added, web/components/.x.tsx.swp added, ...' (1 test, failures=1: OS and editor junk counts as added project components)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T36 REQ-UIK-003.S4 Next prints only the design line while the design has drift
+  - tier: mid
+  - also: changes existing code: REQ-ORC-004 early_lines extension, after the constitution line
+  - test: tests/test_sdd.py::DesignDriftTests.test_REQ_UIK_003_S4_next_prints_only_the_design_line
+  - red: AssertionError: Lists differ: ['gate: the operator approves the plan (sdd approve plan)'] != ['the design has unapproved changes: review[34 chars]ign'] (1 test, failures=1: next ignores design drift)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T37 REQ-UIK-004.S1 REQ-UIK-004.S2 REQ-UIK-004.S3 Gates pass with an approved design, after approval, and after a first approval
+  - tier: mid
+  - also: scaffolding folded in: the design line in analyze() beside CONSTITUTION_ERROR; guard scenarios that may already pass; if the test is green at once, record as red the run with the drift check forced to report drift (then restore it), and add its mutation entry
+  - test: tests/test_sdd.py::DesignGateTests.test_REQ_UIK_004_S1_S2_S3_gates_pass_with_an_approved_design
+  - red: AssertionError: ('approve', 'plan', '--evidence', 'ok') failed (1) (1 test, failures=1: run with the drift check forced to report drift, then restored)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T38 REQ-UIK-004.N1 Approve plan refuses with drift
+  - tier: strong
+  - test: tests/test_sdd.py::DesignGateTests.test_REQ_UIK_004_N1_approve_plan_refuses_with_drift
+  - red: pre-existing (after T37) — analyze() reports the design drift as an error, so approve plan refuses and writes nothing
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T39 REQ-UIK-004.N2 Approve results refuses with drift
+  - tier: light
+  - test: tests/test_sdd.py::DesignGateTests.test_REQ_UIK_004_N2_approve_results_refuses_with_drift
+  - red: pre-existing (after T37) — analyze() at the verify stage reports the drift, so approve results refuses before any row
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T40 REQ-UIK-004.N3 Archive refuses with drift
+  - tier: light
+  - test: tests/test_sdd.py::DesignGateTests.test_REQ_UIK_004_N3_archive_refuses_with_drift
+  - red: pre-existing (after T37) — archive runs the verify analyze(), which reports the drift, so nothing moves
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T41 REQ-UIK-004.N5 A never-approved UI refuses the gates
+  - tier: light
+  - test: tests/test_sdd.py::DesignGateTests.test_REQ_UIK_004_N5_a_never_approved_ui_refuses_the_gates
+  - red: pre-existing (after T37) — a never-approved UI has drift in ui_state, which analyze() reports, so approve plan refuses
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T42 REQ-UIK-004.N7 Both reasons are given when the constitution also changed
+  - tier: mid
+  - test: tests/test_sdd.py::DesignGateTests.test_REQ_UIK_004_N7_both_reasons_when_the_constitution_also_changed
+  - red: pre-existing (after T37) — analyze() adds the constitution error and the design error as two separate lines
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T43 REQ-UIK-004.N4 A missing design profile refuses the gates
+  - tier: light
+  - test: tests/test_sdd.py::DesignGateTests.test_REQ_UIK_004_N4_a_missing_design_profile_refuses_the_gates
+  - red: pre-existing (after T37) — ui_state sets the missing-profile problem as drift and analyze() prints it, so approve plan refuses
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T44 REQ-UIK-004.N6 A missing UI record with approval rows refuses the gates
+  - tier: light
+  - test: tests/test_sdd.py::DesignGateTests.test_REQ_UIK_004_N6_a_missing_ui_record_with_approval_rows_refuses_the_gates
+  - red: pre-existing (after T37) — ui_state marks rows without a UI record as drift and analyze() prints it, so approve plan refuses
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T45 REQ-UIK-004.N8 An unreadable UI record refuses the gates, with no traceback
+  - tier: light
+  - test: tests/test_sdd.py::DesignGateTests.test_REQ_UIK_004_N8_an_unreadable_ui_record_refuses_the_gates_with_no_traceback
+  - red: pre-existing (after T37) — ui_state catches the unreadable record as a problem and analyze() prints it, so approve plan refuses
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T46 REQ-UIK-004.B1 REQ-UIK-004.B2 new and approve constitution are not blocked
+  - tier: light
+  - test: tests/test_sdd.py::DesignGateTests.test_REQ_UIK_004_B1_B2_new_and_approve_constitution_are_not_blocked
+  - red: pre-existing (after T37) — new and approve constitution never call analyze(), so drift does not block them
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T47 REQ-UIK-005.S1 REQ-UIK-005.B1 REQ-UIK-005.B2 Update replaces unchanged files, keeps and flags changed ones
+  - tier: strong
+  - also: scaffolding folded in: version compare as integer tuples, cmd_ui_update, the update staging with journal and backups, the review list in status
+  - test: tests/test_sdd.py::UiUpdateTests.test_REQ_UIK_005_S1_B1_B2_update_replaces_unchanged_files_keeps_and_flags_changed_ones
+  - red: AssertionError: 2 != 0 : usage: sdd.py ui [-h] {setup} ... (1 test, failures=1: there is no ui update command)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.5s
+- [x] T48 REQ-UIK-005.S2 Approving the design clears the review list
+  - tier: light
+  - test: tests/test_sdd.py::UiUpdateTests.test_REQ_UIK_005_S2_approving_the_design_clears_the_review_list
+  - red: pre-existing (after T47) — approve design already empties the review list, and status prints it only when not empty
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.8s
+- [x] T49 REQ-UIK-005.S3 Update keeps a file the new version no longer ships
+  - tier: mid
+  - test: tests/test_sdd.py::UiUpdateTests.test_REQ_UIK_005_S3_update_keeps_a_file_the_new_version_no_longer_ships
+  - red: AssertionError: 'web/components/ui/carousel.tsx' not found in 'ui update: standard 1.2.0 -> 1.3.0 in web ...' (1 test, failures=1: the carousel no longer shipped is neither kept nor listed)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T50 REQ-UIK-005.S4 Update keeps a project file at a new shipped path and flags the clash
+  - tier: mid
+  - test: tests/test_sdd.py::UiUpdateTests.test_REQ_UIK_005_S4_update_keeps_a_project_file_at_a_new_shipped_path_and_flags_the_clash
+  - red: AssertionError: 'export function Rating() { return null }\n' != "export function Rating() { return 'mine' }\n" (1 test, failures=1: the shipped rating overwrites the project's file)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T51 REQ-UIK-005.S5 Update does not re-add an approved deletion
+  - tier: mid
+  - test: tests/test_sdd.py::UiUpdateTests.test_REQ_UIK_005_S5_update_does_not_re_add_an_approved_deletion
+  - red: AssertionError: {'components/ui/table.tsx': 'changed'} != {'components/ui/table.tsx': 'deleted'} (1 test, failures=1: the approved deletion is flagged as a change, not as deleted)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T52 REQ-UIK-005.B4 A kept removed-upstream file is watched as a project component
+  - tier: light
+  - test: tests/test_sdd.py::UiUpdateTests.test_REQ_UIK_005_B4_a_kept_removed_upstream_file_is_watched_as_a_project_component
+  - red: pre-existing (after T49) — the update lists the carousel as kept, and design_entries already fingerprints kept files as project components
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T53 REQ-UIK-005.N1 Same version and manifest is already up to date
+  - tier: light
+  - test: tests/test_sdd.py::UiUpdateTests.test_REQ_UIK_005_N1_same_version_and_manifest_is_already_up_to_date
+  - red: AssertionError: 'already up to date' not found in 'ui update: standard 1.3.0 -> 1.3.0 in web ... wrote specs/ui.json' (1 test, failures=1: the same standard is installed again and the UI record rewritten)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T54 REQ-UIK-005.B5 Same version with a changed manifest is an update
+  - tier: light
+  - test: tests/test_sdd.py::UiUpdateTests.test_REQ_UIK_005_B5_same_version_with_a_changed_manifest_is_an_update
+  - red: AssertionError: 'already up to date' unexpectedly found in 'ui update: already up to date (standard 1.3.0)\n' (1 test, failures=1: a changed manifest at the same version is called up to date)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T55 REQ-UIK-005.N2 Refuse an installed standard older than the project's
+  - tier: light
+  - test: tests/test_sdd.py::UiUpdateTests.test_REQ_UIK_005_N2_refuse_an_installed_standard_older_than_the_projects
+  - red: AssertionError: 0 != 1 : ui update: standard 1.3.0 -> 1.2.0 in web (1 test, failures=1: an older installed standard downgrades the UI)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T56 REQ-UIK-005.N3 Refuse update when no UI is set up
+  - tier: light
+  - test: tests/test_sdd.py::UiUpdateTests.test_REQ_UIK_005_N3_refuse_update_when_no_ui_is_set_up
+  - red: TypeError: 'NoneType' object is not subscriptable (1 test, errors=1: update crashes with no UI instead of refusing)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T57 REQ-UIK-005.N5 Refuse update while the design has unapproved changes
+  - tier: light
+  - test: tests/test_sdd.py::UiUpdateTests.test_REQ_UIK_005_N5_refuse_update_while_the_design_has_unapproved_changes
+  - red: AssertionError: 0 != 1 : ui update: standard 1.2.0 -> 1.3.0 in web (1 test, failures=1: update runs over an unapproved dialog edit)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T58 REQ-UIK-005.B3 Refuse update with drift even at the current version
+  - tier: light
+  - test: tests/test_sdd.py::UiUpdateTests.test_REQ_UIK_005_B3_refuse_update_with_drift_even_at_the_current_version
+  - red: pre-existing (after T57) — the drift refusal runs before the version and up-to-date checks, so a current version is refused too
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T59 REQ-UIK-005.N6 Refuse update when the design profile is missing
+  - tier: light
+  - test: tests/test_sdd.py::UiUpdateTests.test_REQ_UIK_005_N6_refuse_update_when_the_design_profile_is_missing
+  - red: pre-existing (after T57) — ui_state sets the missing profile as a drift problem, which the drift refusal prints
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T60 REQ-UIK-005.N4 Refuse update when a manifest file is not shipped
+  - tier: light
+  - test: tests/test_sdd.py::UiUpdateTests.test_REQ_UIK_005_N4_refuse_update_when_a_manifest_file_is_not_shipped
+  - red: pre-existing (after T47) — ui update calls load_standard, which refuses a manifest file the standard does not ship
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T61 REQ-UIK-005.N7 Update is all or nothing when a write fails
+  - tier: strong
+  - test: tests/test_sdd.py::UiUpdateTests.test_REQ_UIK_005_N7_update_is_all_or_nothing_when_a_write_fails
+  - red: OSError: [Errno 28] No space left on device (1 test, errors=1: a failing write crashes the update instead of refusing and undoing it)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T62 REQ-UIK-006.S1 REQ-UIK-006.S2 REQ-UIK-006.B1 A project without a UI sees no design line and no refusal
+  - tier: light
+  - also: guard scenarios that may already pass; if the test is green at once, record as red the run with the drift check forced to report drift (then restore it), and add its mutation entry
+  - test: tests/test_sdd.py::NoUiTests.test_REQ_UIK_006_S1_S2_B1_a_project_without_a_ui_sees_no_design_line_and_no_refusal
+  - red: AssertionError: 'design' unexpectedly found in {... 'design_drift': True, 'design': {... 'problem': 'forced' ...}} (1 test, failures=1: run with the drift check forced to report drift for a project with no UI, then restored)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T63 REQ-UIK-006.N1 Check reports nothing about a design without a UI
+  - tier: light
+  - test: tests/test_sdd.py::NoUiTests.test_REQ_UIK_006_N1_check_reports_nothing_about_a_design_without_a_ui
+  - red: pre-existing — ui_state reads nothing and reports no drift without a UI record or design row, so check prints no design finding
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T64 REQ-UIK-001.B1 REQ-UIK-002.B1 REQ-UIK-002.B2 REQ-UIK-003.B2 REQ-UIK-004.S2 REQ-UIK-004.S3 REQ-UIK-004.B2 REQ-UIK-005.B1 REQ-UIK-005.B2 REQ-UIK-006.S2 REQ-UIK-006.B1 Name every grouped scenario in the test that proves it (Verifier F1: `check --stage verify` fails, "no test names this scenario", because a grouped test name such as test_REQ_UIK_001_S1_B1_… does not match REQ-UIK-001.B1; put each full ID, e.g. "REQ-UIK-001.B1", in the test's name or docstring; no behavior change)
+  - tier: light
+  - test: tests/test_sdd.py::DesignGateTests.test_REQ_UIK_004_S1_S2_S3_gates_pass_with_an_approved_design
+  - red: `sdd check --stage verify`: 11 errors "REQ-UIK-001.B1 ... REQ-UIK-006.B1: no test names this scenario"
+  - green: `sdd check --stage verify`: 0 "no test names this scenario" errors (docstrings name each ID in the 7 grouped tests)
+- [x] T65 REQ-UIK-005.N7 After a failed write, rerunning the same 1.3.0 update exits 0 and applies it (Verifier F2: the test never asserts "the second run exits 0" for the update that failed; its only exit-0 rerun runs against the 1.2.0 standard, "already up to date")
+  - tier: light
+  - test: tests/test_sdd.py::UiUpdateTests.test_REQ_UIK_005_N7_rerunning_the_failed_update_exits_0_and_applies_it
+  - red: pre-existing (after T61) — the rerun after a failed write already applied the 1.3.0 update; the old test never asserted it, so the new test pins it
+  - green: OK (1 test)
+- [x] T66 REQ-UIK-003.N10 A UI record that is valid JSON but malformed counts as unreadable drift (Verifier F4, settled as part of N10's "unreadable record is drift, never a traceback": wrong field types such as "review": ["x"] or "kept": 5, and a folder that is absolute or resolves outside the project, are reported as an unreadable UI record; status exits 0, check exits 1, no traceback, nothing outside the project is read, nothing rewritten)
+  - tier: mid
+  - test: tests/test_sdd.py::DesignDriftTests.test_REQ_UIK_003_N10_a_malformed_ui_record_is_unreadable_drift
+  - red: AssertionError: the folder was walked / Traceback from status (1 test, failures=8 subtests: malformed records are read, not reported unreadable)
+  - green: OK (1 test)
+
+## Mutations
+
+<!-- New rules (every UIK rule): the Implementer adds one entry each once its task is green (planner.md). Changed rules, written now against the development copy: -->
+- M1 REQ-UIK-002.N1 skill/sdd/scripts/sdd.py
+  - find: `if not evidence:`
+  - replace: `if False:`
+- M2 REQ-UIK-001.S1 skill/sdd/scripts/sdd.py
+  - find: `"bases": files, "kept": {}, "review": {}})`
+  - replace: `"bases": {}, "kept": {}, "review": {}})`
+- M3 REQ-UIK-001.S1 skill/sdd/scripts/sdd.py
+  - find: `    print(f"install: cd {shown} && npm install")`
+  - replace: `    print("install: npm install")`
+- M4 REQ-UIK-001.S2 skill/sdd/scripts/sdd.py
+  - find: `    print(f"install: cd {shown} && npm install")`
+  - replace: `    subprocess.run(["true"]); print(f"install: cd {shown} && npm install")`
+- M5 REQ-UIK-001.N1 skill/sdd/scripts/sdd.py
+  - find: `    if not folder:`
+  - replace: `    if False:`
+- M6 REQ-UIK-001.N2 skill/sdd/scripts/sdd.py
+  - find: `    if Path(folder).is_absolute() or not inside(target, project.root):`
+  - replace: `    if False:`
+- M7 REQ-UIK-001.N8 skill/sdd/scripts/sdd.py
+  - find: `    if inside(target, project.specs):`
+  - replace: `    if False:`
+- M8 REQ-UIK-001.N7 skill/sdd/scripts/sdd.py
+  - find: `    if target.exists() and not target.is_dir():`
+  - replace: `    if False:`
+- M9 REQ-UIK-001.N3 skill/sdd/scripts/sdd.py
+  - find: `    if target.is_dir() and any(target.iterdir()):`
+  - replace: `    if False:`
+- M10 REQ-UIK-001.N4 skill/sdd/scripts/sdd.py
+  - find: `    if ui_record_path(project).exists():`
+  - replace: `    if False:`
+- M11 REQ-UIK-001.N5 skill/sdd/scripts/sdd.py
+  - find: `    project.require_init()  # set-up's first refusal: not initialized`
+  - replace: `    pass`
+- M12 REQ-UIK-001.N6 skill/sdd/scripts/sdd.py
+  - find: `        if not (UI_DIR / "app" / rel).is_file():`
+  - replace: `        if False:`
+- M13 REQ-UIK-001.N9 skill/sdd/scripts/sdd.py
+  - find: `        if file_sha256(UI_DIR / "app" / rel) != files[rel]:`
+  - replace: `        if False:`
+- M14 REQ-UIK-001.N10 skill/sdd/scripts/sdd.py
+  - find: `        undo = [lambda: moved and shutil.rmtree(target),`
+  - replace: `        undo = [lambda: None,`
+- M15 REQ-UIK-001.N10 skill/sdd/scripts/sdd.py
+  - find: `                lambda: was_empty and not target.exists() and target.mkdir(),`
+  - replace: `                lambda: None,`
+- M16 REQ-UIK-002.S1 skill/sdd/scripts/sdd.py
+  - find: `    append_approval(path, "design (re-approval)" if again else "design", f"{evidence} · fingerprint {fingerprint}")`
+  - replace: `    append_approval(path, "design (re-approval)" if again else "design", f"{evidence}")`
+- M17 REQ-UIK-002.S1 skill/sdd/scripts/sdd.py
+  - find: `    if args.gate == "design":  # before project.current(): it needs no active change`
+  - replace: `    if False:`
+- M18 REQ-UIK-002.S1 skill/sdd/scripts/sdd.py
+  - find: `    for path in sorted(entries):`
+  - replace: `    for path in entries:`
+- M19 REQ-UIK-002.S1 skill/sdd/scripts/sdd.py
+  - find: `    if design["has_ui"] and not design["drift"]:`
+  - replace: `    if False:`
+- M20 REQ-UIK-002.B2 skill/sdd/scripts/sdd.py
+  - find: `    changed = shipped_changes(project, record)`
+  - replace: `    changed = []`
+- M21 REQ-UIK-002.S2 skill/sdd/scripts/sdd.py
+  - find: `    again = state["reference"] is not None`
+  - replace: `    again = False`
+- M22 REQ-UIK-002.N1 skill/sdd/scripts/sdd.py
+  - find: `    p.add_argument("--evidence", default="")`
+  - replace: `    p.add_argument("--evidence", required=True)`
+- M23 REQ-UIK-002.N2 skill/sdd/scripts/sdd.py
+  - find: `    if state["reference"] and not state["drift"]:`
+  - replace: `    if False:`
+- M24 REQ-UIK-002.N3 skill/sdd/scripts/sdd.py
+  - find: `    if not state["has_ui"] and not state["rows"]:  # REQ-UIK-002.N3`
+  - replace: `    if False:`
+- M25 REQ-UIK-002.N4 skill/sdd/scripts/sdd.py
+  - find: `        if not (self.root / theme).is_file():`
+  - replace: `        if False:`
+- M26 REQ-UIK-002.N5 skill/sdd/scripts/sdd.py
+  - find: `                state["problem"] = "the UI record is missing (specs/ui.json)"`
+  - replace: `                pass`
+- M27 REQ-UIK-003.S1 skill/sdd/scripts/sdd.py
+  - find: `        print(design_drift_line(design))`
+  - replace: `        pass`
+- M28 REQ-UIK-003.S1 skill/sdd/scripts/sdd.py
+  - find: `        data["design_drift"] = design["drift"]`
+  - replace: `        data["design_drift"] = False`
+- M29 REQ-UIK-003.S1 skill/sdd/scripts/sdd.py
+  - find: `            state["items"] = drift_items(self, record, state["reference"])`
+  - replace: `            pass`
+- M30 REQ-UIK-003.S2 skill/sdd/scripts/sdd.py
+  - find: `    if design["drift"]:  # REQ-UIK-004: every gate refuses through analyze()`
+  - replace: `    if False:`
+- M31 REQ-UIK-003.S3 skill/sdd/scripts/sdd.py
+  - find: `        state["drift"] = state["fingerprint"] != state["reference"]`
+  - replace: `        state["drift"] = True`
+- M32 REQ-UIK-003.N1 skill/sdd/scripts/sdd.py
+  - find: `        kind = "added" if old == "removed" else "removed" if new == "removed" else "changed"`
+  - replace: `        kind = "changed"`
+- M33 REQ-UIK-003.N5 skill/sdd/scripts/sdd.py
+  - find: `        kind = "added" if old == "removed" else "removed" if new == "removed" else "changed"`
+  - replace: `        kind = "added"`
+- M34 REQ-UIK-003.N6 skill/sdd/scripts/sdd.py
+  - find: `        kind = "added" if old == "removed" else "removed" if new == "removed" else "changed"`
+  - replace: `        kind = "added" if old == "removed" else "changed"`
+- M35 REQ-UIK-003.N9 skill/sdd/scripts/sdd.py
+  - find: `        return check_design_only(design, drift, args.json)  # REQ-UIK-003: no active change`
+  - replace: `        pass`
+- M36 REQ-UIK-003.N9 skill/sdd/scripts/sdd.py
+  - find: `        found += [here / name for name in sorted(files) if (here / name).is_file()]`
+  - replace: `        found += [here / name for name in sorted(files) if here == web]`
+- M37 REQ-UIK-003.N2 skill/sdd/scripts/sdd.py
+  - find: `            if not (web / rel).is_file() or file_sha256(web / rel) != record["bases"][rel]]`
+  - replace: `            if not (web / rel).is_file()]`
+- M38 REQ-UIK-003.B1 skill/sdd/scripts/sdd.py
+  - find: `            if not (web / rel).is_file() or file_sha256(web / rel) != record["bases"][rel]]`
+  - replace: `            if not (web / rel).is_file() or False]`
+- M39 REQ-UIK-003.N3 skill/sdd/scripts/sdd.py
+  - find: `        items[f"{folder}/{rel}"] = file_sha256(path) if path.is_file() else "removed"`
+  - replace: `        items[f"{folder}/{rel}"] = file_sha256(path) if path.is_file() else record["bases"][rel]`
+- M40 REQ-UIK-003.N7 skill/sdd/scripts/sdd.py
+  - find: `    names = [] if approved.get("specs/ui.json") == record_hash(record) else [record_item]`
+  - replace: `    names = []`
+- M41 REQ-UIK-003.N7 skill/sdd/scripts/sdd.py
+  - find: `        items[f"{folder}/{rel}"] = file_sha256(path) if path.is_file() else "removed"`
+  - replace: `        pass`
+- M42 REQ-UIK-003.N4 skill/sdd/scripts/sdd.py
+  - find: `    named = state["problem"] or ", ".join(state["items"])`
+  - replace: `    named = ", ".join(state["items"])`
+- M43 REQ-UIK-003.N8 skill/sdd/scripts/sdd.py
+  - find: `                state["drift"] = True`
+  - replace: `                pass`
+- M44 REQ-UIK-003.N10 skill/sdd/scripts/sdd.py
+  - find: `            state["problem"] = f"the UI record can't be read (specs/ui.json): {exc}"`
+  - replace: `            raise`
+- M45 REQ-UIK-003.N11 skill/sdd/scripts/sdd.py
+  - find: `            state["problem"] = f"the design approvals file can't be read (specs/design-approvals.md): {exc}"`
+  - replace: `            raise`
+- M46 REQ-UIK-003.B3 skill/sdd/scripts/sdd.py
+  - find: `            or bool(UI_JUNK.fullmatch(name)))`
+  - replace: `            or False)`
+- M47 REQ-UIK-003.B2 skill/sdd/scripts/sdd.py
+  - find: `    return (name in UI_LOCK_FILES or name.endswith(".tsbuildinfo") or rel == "next-env.d.ts"`
+  - replace: `    return (name.endswith(".tsbuildinfo") or rel == "next-env.d.ts"`
+- M48 REQ-UIK-003.B2 skill/sdd/scripts/sdd.py
+  - find: `    if parts[0] == "app" and name.split(".")[0] == "page" and "." in name and rel not in shipped:`
+  - replace: `    if False:`
+- M49 REQ-UIK-003.B2 skill/sdd/scripts/sdd.py
+  - find: `        dirs[:] = sorted(d for d in dirs if d not in UI_SKIP_DIRS and not (here == web and d == "out"))`
+  - replace: `        dirs[:] = sorted(dirs)`
+- M50 REQ-UIK-003.S4 skill/sdd/scripts/sdd.py
+  - find: `    if project.ui_state()["drift"]:  # REQ-UIK-003, after the constitution's line`
+  - replace: `    if False:`
+- M51 REQ-UIK-004.S1 skill/sdd/scripts/sdd.py
+  - find: `    if design["drift"]:  # REQ-UIK-004: every gate refuses through analyze()`
+  - replace: `    if True:`
+- M52 REQ-UIK-004.N1 skill/sdd/scripts/sdd.py
+  - find: `    if design["drift"]:  # REQ-UIK-004: every gate refuses through analyze()`
+  - replace: `    if False:`
+- M53 REQ-UIK-005.S1 skill/sdd/scripts/sdd.py
+  - find: `                review[rel] = "changed"`
+  - replace: `                pass`
+- M54 REQ-UIK-005.S1 skill/sdd/scripts/sdd.py
+  - find: `    if design["review"]:  # REQ-UIK-005: until the next design approval`
+  - replace: `    if False:`
+- M55 REQ-UIK-005.B1 skill/sdd/scripts/sdd.py
+  - find: `            elif files[rel] == bases[rel]:`
+  - replace: `            elif True:`
+- M56 REQ-UIK-005.B2 skill/sdd/scripts/sdd.py
+  - find: `            elif file_sha256(path) != bases[rel]:`
+  - replace: `            elif False:`
+- M57 REQ-UIK-005.S2 skill/sdd/scripts/sdd.py
+  - find: `    record = dict(record, review={}, approved=design_items(project, record))`
+  - replace: `    record = dict(record, approved=design_items(project, record))`
+- M58 REQ-UIK-005.S3 skill/sdd/scripts/sdd.py
+  - find: `            kept[rel] = review[rel] = "removed upstream"`
+  - replace: `            review[rel] = "removed upstream"`
+- M59 REQ-UIK-005.S4 skill/sdd/scripts/sdd.py
+  - find: `        elif path.exists() or rel in kept:  # the project's file at a newly shipped path, or one kept`
+  - replace: `        elif False:`
+- M60 REQ-UIK-005.S5 skill/sdd/scripts/sdd.py
+  - find: `                review[rel] = "deleted"`
+  - replace: `                review[rel] = "changed"`
+- M61 REQ-UIK-005.B4 skill/sdd/scripts/sdd.py
+  - find: `    shipped = set(record["bases"]) - kept`
+  - replace: `    shipped = set(record["bases"]) | kept`
+- M62 REQ-UIK-005.N1 skill/sdd/scripts/sdd.py
+  - find: `    if version == record["version"] and files == record["bases"]:  # both, or it is an update`
+  - replace: `    if False:`
+- M63 REQ-UIK-005.B5 skill/sdd/scripts/sdd.py
+  - find: `    if version == record["version"] and files == record["bases"]:  # both, or it is an update`
+  - replace: `    if version == record["version"]:`
+- M64 REQ-UIK-005.N2 skill/sdd/scripts/sdd.py
+  - find: `    if version_key(version) < version_key(record["version"]):`
+  - replace: `    if False:`
+- M65 REQ-UIK-005.N2 skill/sdd/scripts/sdd.py
+  - find: `    if version_key(version) < version_key(record["version"]):`
+  - replace: `    if version < record["version"]:`
+- M66 REQ-UIK-005.N3 skill/sdd/scripts/sdd.py
+  - find: `    if not state["has_ui"] and not state["rows"]:  # REQ-UIK-005.N3, before the drift check`
+  - replace: `    if False:`
+- M67 REQ-UIK-005.N5 skill/sdd/scripts/sdd.py
+  - find: `    if state["drift"]:  # REQ-UIK-005: the drift check runs first, even at the current version`
+  - replace: `    if False:`
+- M68 REQ-UIK-005.B3 skill/sdd/scripts/sdd.py
+  - find: `    if state["drift"]:  # REQ-UIK-005: the drift check runs first, even at the current version`
+  - replace: `    if state["drift"] and state["problem"]:`
+- M69 REQ-UIK-005.N6 skill/sdd/scripts/sdd.py
+  - find: `    if state["drift"]:  # REQ-UIK-005: the drift check runs first, even at the current version`
+  - replace: `    if state["drift"] and not state["problem"]:`
+- M70 REQ-UIK-005.N7 skill/sdd/scripts/sdd.py
+  - find: `            undo_staging(project)`
+  - replace: `            pass`
+- M71 REQ-UIK-005.N7 skill/sdd/scripts/sdd.py
+  - find: `    undo_staging(project)  # a leftover of a killed run, before anything is read`
+  - replace: `    pass`
+- M72 REQ-UIK-005.N7 skill/sdd/scripts/sdd.py
+  - find: `        done = record.is_file() and record.read_text(encoding="utf-8") == journal["record"]`
+  - replace: `        done = False`
+- M73 REQ-UIK-006.S1 skill/sdd/scripts/sdd.py
+  - find: `        if not state["has_ui"]:`
+  - replace: `        if not state["has_ui"] and not state.update(drift=True, problem="forced"):`
+- M74 REQ-UIK-003.N10 skill/sdd/scripts/sdd.py
+  - find: `            if not ui_record_shaped(record) or not ui_folder_inside(self, record["folder"]):`
+  - replace: `            if not isinstance(record, dict) or not isinstance(record.get("folder"), str) or not ui_folder_inside(self, record["folder"]):`
+- M75 REQ-UIK-003.N10 skill/sdd/scripts/sdd.py
+  - find: `    return bool(folder) and not Path(folder).is_absolute() and inside(project.root / folder, project.root)`
+  - replace: `    return bool(folder) and inside(project.root / folder, project.root)`

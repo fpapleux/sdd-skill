@@ -383,3 +383,25 @@ README or a code comment doesn't count.
 - The size cap excludes Clarifications, Tasks (including test/red/green evidence), Verification, Amendments, Approvals and comments; spec and design still count. Task coverage and evidence checks still apply.
 - After plan approval, the front matter carries `spec_hash`, the lock. Never
   edit it.
+
+## UI records (projects with a UI)
+
+A project that ran `SDD ui setup <folder>` has three more records. All three
+are written by `SDD`; don't edit them by hand. How to work with them is in
+`method/ui.md`.
+
+- **`specs/ui.json`, the UI record.** The UI folder, the standard version,
+  each shipped file's fingerprint as written (its base), the files kept by an
+  update, the files to review, and the hashes at the last design approval. A
+  project has a UI when this file exists. It is part of the design
+  fingerprint, so an edit to it is drift.
+- **`<folder>/design/`, the design profile.** `theme.css` holds the theme;
+  a missing `theme.css` means the profile is missing, which is drift.
+  `approved.json` lists the shipped files that differed from their base at
+  the last design approval. The project's own components go in
+  `design/components/`.
+- **`specs/design-approvals.md`, the design approvals.** An `## Approvals`
+  table, `| Gate | Date | Evidence |`, written by `SDD approve design`. Each
+  row is `design` (the first) or `design (re-approval)`, and its evidence
+  ends with `· fingerprint <12 hex digits>`. The newest row is the reference
+  for drift.

@@ -1,0 +1,14 @@
+# dependencies
+/node_modules
+
+# build output
+/.next/
+/out/
+/build
+*.tsbuildinfo
+next-env.d.ts
+
+# local files
+.env*.local
+.DS_Store
+npm-debug.log*

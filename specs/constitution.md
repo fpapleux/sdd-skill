@@ -1,6 +1,8 @@
 ---
 assurance: production
 approved: yes
+fingerprint: 32bdb57b8844
+approved_level: production
 ---
 
 # Constitution
@@ -42,9 +44,16 @@ platforms, naming. Keep this file under one page. -->
 1. **What gets specified.** Requirements describe the observable behavior of
    `sdd.py`: CLI output, exit codes and the files it writes. Changes to
    `SKILL.md`, `method/` and `templates/` are design work, verified by review
-   and a dogfood run until evals exist.
+   and a dogfood run until evals exist. So is the content of the UI standard
+   (its components, layout, templates, rules, lint configuration, catalog and
+   gallery), which is also verified by building and linting a sample app
+   made from it.
 2. **Stack.** `sdd.py` uses the Python 3.8+ standard library only, with no
    third-party dependencies. Test command: `python3 -m unittest tests.test_sdd`.
+   The UI standard is TypeScript for Next.js, shipped as files that `sdd.py`
+   copies; its dependencies are declared in the app it sets up. `sdd.py`
+   never runs Node or installs packages. The standard's own checks (build
+   and lint of the sample app) need Node and run before each release.
 3. **Portability.** `SKILL.md` frontmatter is limited to name, description,
    license and metadata. No host-specific prompt preprocessing; all state in
    files; it must work in Claude Code and Codex.
@@ -61,15 +70,20 @@ platforms, naming. Keep this file under one page. -->
    decides when to merge.
 9. **Versioning.** `MAJOR.MINOR.BUILD`, recorded in `SKILL.md`
    (`metadata.version`).
-   - Every push raises MINOR and resets BUILD to 0.
-   - Every release-candidate build (the release process) raises BUILD.
-   - MAJOR becomes 1 when v1 is complete.
+   - A small functional change raises MINOR and resets BUILD to 0. Each
+     MINOR is tagged on GitHub (`v<MAJOR>.<MINOR>.0`).
+   - Every build raises BUILD, pushed or not. Every push raises it at
+     least once, so no two pushes carry the same version.
+   - MAJOR became 1 when v1 was complete.
 
-   History: v0 = 0.1, and v1 increments 1–3 = 0.2–0.4. The first push under
-   this rule is 0.5.0.
+   History: v0 = 0.1, and v1 increments 1–3 = 0.2–0.4. From 0.5.0 to
+   1.1.0 every push raised MINOR. 1.2.0 is the first MINOR under this
+   rule.
 
 ## Approvals
 | Gate | Date | Evidence |
 | --- | --- | --- |
 | constitution | 2026-10-09 | Operator in Claude Code chat, 2026-10-09: "/sdd approve" (constitution at production with project rules 1–8 as proposed) |
 | constitution (re-approval) | 2026-10-12 | Operator in Claude Code chat, 2026-10-12: "/sdd approve" (re-approval after adding project rule 9, versioning, in b90d74f) |
+| constitution (re-approval) | 2026-11-30 | Operator in Claude Code chat, 2026-11-30: "Approve constitution" (after review of the amended rules 1 and 2 covering the UI standard) · fingerprint 39f43ebe6281 · level production |
+| constitution (re-approval) | 2026-12-01 | Operator in Claude Code chat, 2026-12-01: "Approve constitution" (after review of amended rule 9, versioning: MINOR per small functional change, tagged on GitHub; BUILD on every build and at least once per push) · fingerprint 32bdb57b8844 · level production |

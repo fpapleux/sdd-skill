@@ -1,12 +1,14 @@
 """Tests for skill/sdd/scripts/sdd.py (stdlib only: python3 -m unittest)."""
 
 import contextlib
+import hashlib
 import importlib.util
 import io
 import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -6692,6 +6694,1219 @@ class RemovedFormsTests(RunnerRefusalBase):
                 self.assertIn("unrecognized arguments", out)
                 self.assertIn(option, out)
         self.assertEqual(self.fake_runs(), [])
+        self.assertEqual(snapshot(self.repo.root), before)
+
+
+# ---------------------------------------------------------------- ui setup (REQ-UIK-001)
+
+FAKE_APP = {
+    "UI-RULES.md": "# Rules\n",
+    "app/page.tsx": "export default function Page() { return null }\n",
+    "components/ui/button.tsx": "export function Button() { return null }\n",
+    "components/ui/carousel.tsx": "export function Carousel() { return null }\n",
+    "components/ui/dialog.tsx": "export function Dialog() { return null }\n",
+    "components/ui/table.tsx": "export function Table() { return null }\n",
+    "package.json": '{"name": "app"}\n',
+}
+FAKE_THEME = ":root { --primary: oklch(0.5 0.2 260); --radius: 0.5rem; }\n"
+
+
+def fake_standard(folder, version="1.2.0", files=None, theme=FAKE_THEME):
+    """A tiny shipped UI standard: manifest.json, app/<files>, profile/theme.css."""
+    files = FAKE_APP if files is None else files
+    folder = Path(folder)
+    for rel, content in files.items():
+        path = folder / "app" / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+    (folder / "profile").mkdir(parents=True, exist_ok=True)
+    (folder / "profile" / "theme.css").write_text(theme)
+    manifest = {"version": version, "upstream": {"repository": "x", "commit": "0"},
+                "files": {rel: hashlib.sha256(c.encode()).hexdigest() for rel, c in files.items()}}
+    (folder / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+    return folder
+
+
+class UiBase(Base):
+    """An initialized project with the fake standard installed as sdd.UI_DIR."""
+
+    def setUp(self):
+        super().setUp()
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.ui = fake_standard(Path(tmp.name) / "ui")
+        patcher = mock.patch.object(sdd, "UI_DIR", self.ui)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def record(self):
+        return json.loads((self.repo.root / "specs" / "ui.json").read_text())
+
+    def refused(self, *args, error):
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("ui", "setup", *args)
+        self.assertEqual(code, 1, out)
+        self.assertIn("error: ", out)
+        self.assertIn(error, out)
+        self.assertNotIn("Traceback", out)
+        self.assertEqual(snapshot(self.repo.root), before)
+        return out
+
+
+class UiSetupTests(UiBase):
+    """REQ-UIK-001: ui setup writes the shipped app, the design profile and the UI record."""
+
+    def assert_set_up(self, out, folder="web"):
+        web = self.repo.root / folder
+        for rel, content in FAKE_APP.items():
+            self.assertEqual((web / rel).read_text(), content, rel)
+            self.assertIn(f"{folder}/{rel}", out)
+        self.assertEqual((web / "design" / "theme.css").read_text(), FAKE_THEME)
+        self.assertIn(f"{folder}/design/theme.css", out)
+        record = self.record()
+        self.assertEqual(record["folder"], folder)
+        self.assertEqual(record["version"], "1.2.0")
+        self.assertEqual(record["bases"], json.loads((self.ui / "manifest.json").read_text())["files"])
+        self.assertEqual(record["kept"], {})
+        self.assertEqual(record["review"], {})
+        self.assertNotIn("approved", record)
+        text = (self.repo.root / "specs" / "ui.json").read_text()
+        self.assertEqual(text, json.dumps(record, indent=2, sort_keys=True) + "\n")
+        self.assertIn("specs/ui.json", out)
+        self.assertIn(f"install: cd {folder} && npm install", out)
+        self.assertFalse((self.repo.root / "specs" / ".sdd" / "ui-staging").exists())
+
+    def test_REQ_UIK_001_S1_B1_sets_up_every_shipped_file(self):
+        """REQ-UIK-001.S1 and REQ-UIK-001.B1."""
+        self.init()
+        code, out = self.repo.run("ui", "setup", "web")  # S1: no folder yet
+        self.assertEqual(code, 0, out)
+        self.assert_set_up(out)
+        (self.repo.root / "specs" / "ui.json").unlink()
+        (self.repo.root / "site").mkdir()  # B1: an empty folder
+        code, out = self.repo.run("ui", "setup", "site")
+        self.assertEqual(code, 0, out)
+        self.assert_set_up(out, "site")
+
+    def test_REQ_UIK_001_S1_the_real_standard_matches_its_manifest(self):
+        real = Path(sdd.__file__).resolve().parent.parent / "ui"
+        with mock.patch.object(sdd, "UI_DIR", real):
+            version, files = sdd.load_standard()
+        self.assertRegex(version, r"^\d+\.\d+\.\d+$")
+        on_disk = {p.relative_to(real / "app").as_posix() for p in (real / "app").rglob("*") if p.is_file()}
+        self.assertEqual(set(files), on_disk)
+        self.assertTrue((real / "profile" / "theme.css").is_file())
+
+
+class UiSetupRefusalTests(UiBase):
+    """REQ-UIK-001: ui setup refuses, writing nothing, in the contract's order."""
+
+    def no_record(self):
+        self.assertFalse((self.repo.root / "specs" / "ui.json").exists())
+
+    def test_REQ_UIK_001_S2_installs_nothing_and_runs_nothing(self):
+        self.init()
+        calls = []
+        def forbidden(*args, **kwargs):
+            calls.append(args)
+            raise AssertionError("set-up ran a command")
+        with mock.patch.object(subprocess, "Popen", forbidden), \
+                mock.patch.object(subprocess, "run", forbidden), \
+                mock.patch.object(os, "system", forbidden):
+            code, out = self.repo.run("ui", "setup", "web")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(calls, [])
+        self.assertFalse((self.repo.root / "web" / "node_modules").exists())
+        self.assertEqual(sorted(p.name for p in (self.repo.root / "web").iterdir()),
+                         ["UI-RULES.md", "app", "components", "design", "package.json"])
+
+    def test_REQ_UIK_001_N1_a_folder_is_required(self):
+        self.init()
+        self.refused(error="a folder is required")
+        self.refused("", error="a folder is required")
+        self.no_record()
+
+    def test_REQ_UIK_001_N2_folder_must_be_inside_the_project(self):
+        self.init()
+        outside = self.repo.root.parent / (self.repo.root.name + "-web")
+        self.addCleanup(lambda: outside.exists() and shutil.rmtree(outside))
+        self.refused(f"../{outside.name}", error="folder must be inside the project")
+        self.assertFalse(outside.exists())
+        self.refused(str(self.repo.root / "web"), error="folder must be inside the project")
+        self.assertFalse((self.repo.root / "web").exists())
+        outside.mkdir()
+        os.symlink(outside, self.repo.root / "link")
+        self.refused("link/web", error="folder must be inside the project")
+        self.assertEqual(list(outside.iterdir()), [])
+        self.no_record()
+
+    def test_REQ_UIK_001_N8_folder_must_be_outside_specs(self):
+        self.init()
+        self.refused("specs/web", error="folder must be outside specs/")
+        self.refused("specs", error="folder must be outside specs/")
+        self.refused("./specs/web/../web", error="folder must be outside specs/")
+        if (self.repo.root / "SPECS").exists():  # a case-insensitive disk
+            self.refused("SPECS/web", error="folder must be outside specs/")
+        self.assertFalse((self.repo.root / "specs" / "web").exists())
+        self.no_record()
+
+    def test_REQ_UIK_001_N7_a_file_is_not_a_folder(self):
+        self.init()
+        self.repo.write("web", "a file\n")
+        self.refused("web", error="web is not a folder")
+        self.assertEqual((self.repo.root / "web").read_text(), "a file\n")
+        self.no_record()
+
+    def test_REQ_UIK_001_N3_a_folder_that_is_not_empty(self):
+        self.init()
+        self.repo.write("web/notes.txt", "mine\n")
+        self.refused("web", error="web is not empty")
+        self.assertEqual([p.name for p in (self.repo.root / "web").iterdir()], ["notes.txt"])
+        self.no_record()
+
+    def test_REQ_UIK_001_N4_a_second_ui_is_refused(self):
+        self.init()
+        self.repo.ok("ui", "setup", "web")
+        record = (self.repo.root / "specs" / "ui.json").read_bytes()
+        self.refused("app", error="this project already has a UI")
+        self.assertFalse((self.repo.root / "app").exists())
+        self.assertEqual((self.repo.root / "specs" / "ui.json").read_bytes(), record)
+
+    def test_REQ_UIK_001_N5_not_initialized(self):
+        self.refused("web", error="not initialized")
+        self.assertFalse((self.repo.root / "web").exists())
+        self.assertFalse((self.repo.root / "specs").exists())
+
+    def test_REQ_UIK_001_N6_a_manifest_file_the_standard_does_not_ship(self):
+        self.init()
+        (self.ui / "app" / "components" / "ui" / "dialog.tsx").unlink()
+        out = self.refused("web", error="components/ui/dialog.tsx")
+        self.assertIn("missing", out)
+        self.assertFalse((self.repo.root / "web").exists())
+        self.no_record()
+
+    def test_REQ_UIK_001_N9_a_shipped_file_that_does_not_match_the_manifest(self):
+        self.init()
+        (self.ui / "app" / "components" / "ui" / "button.tsx").write_text("export const Button = 1\n")
+        out = self.refused("web", error="components/ui/button.tsx does not match the manifest")
+        self.assertFalse((self.repo.root / "web").exists())
+        self.no_record()
+
+    def test_REQ_UIK_001_N10_set_up_is_all_or_nothing(self):
+        self.init()
+        real_copy, calls = sdd.copy_file, []
+        def fail_fifth(source, target):
+            calls.append(target)
+            if len(calls) == 5:
+                raise OSError(28, "No space left on device")
+            real_copy(source, target)
+        with mock.patch.object(sdd, "copy_file", fail_fifth):
+            out = self.refused("web", error="web/components/ui/dialog.tsx")
+        self.assertFalse((self.repo.root / "web").exists())
+        self.no_record()
+        self.assertFalse((self.repo.root / "specs" / ".sdd" / "ui-staging").exists())
+        # the move onto an empty folder fails, then the UI record's write fails
+        (self.repo.root / "web").mkdir()
+        real_replace = os.replace
+        for failing in (1, 2):
+            count = []
+            def fail_nth(src, dst):
+                count.append(dst)
+                if len(count) == failing:
+                    raise OSError(13, "Permission denied")
+                real_replace(src, dst)
+            with mock.patch.object(sdd.os, "replace", fail_nth):
+                out = self.refused("web", error="could not write")
+            self.assertIn("web" if failing == 1 else "specs/ui.json", out)
+            self.assertTrue((self.repo.root / "web").is_dir())
+            self.assertEqual(list((self.repo.root / "web").iterdir()), [])
+            self.no_record()
+        code, out = self.repo.run("ui", "setup", "web")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.record()["folder"], "web")
+
+
+# ---------------------------------------------------------------- approve design (REQ-UIK-002)
+
+DESIGN_ROW_TEST = re.compile(r"· fingerprint ([0-9a-f]{12})\s*$")
+
+
+def expected_design_fingerprint(root):
+    """The design fingerprint per the design.md contract, computed independently of sdd.py."""
+    root = Path(root)
+    record = json.loads((root / "specs" / "ui.json").read_text())
+    folder = record["folder"]
+    web = root / folder
+    shipped = set(record["bases"]) - set(record["kept"])
+    entries = {"specs/ui.json": (root / "specs" / "ui.json").read_bytes()}
+    for path in web.rglob("*"):
+        rel = path.relative_to(web).as_posix()
+        if path.is_file() and rel not in shipped and rel != "design/approved.json":
+            entries[f"{folder}/{rel}"] = path.read_bytes()
+    for rel in shipped:
+        path = web / rel
+        if not path.is_file():
+            entries[f"{folder}/{rel}"] = None
+        elif hashlib.sha256(path.read_bytes()).hexdigest() != record["bases"][rel]:
+            entries[f"{folder}/{rel}"] = path.read_bytes()
+    digest = hashlib.sha256()
+    for path in sorted(entries):
+        data = entries[path]
+        digest.update(path.encode() + b"\0" + (b"r\0" if data is None else b"f%d\0" % len(data) + data))
+    return digest.hexdigest()[:12]
+
+
+class DesignBase(UiBase):
+    """A project with the fake standard set up in web/."""
+
+    def set_up_ui(self):
+        self.init()
+        self.repo.ok("ui", "setup", "web")
+
+    def fresh(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+        self.set_up_ui()
+
+    @property
+    def web(self):
+        return self.repo.root / "web"
+
+    def edit(self, rel, extra="// edited\n"):
+        path = self.web / rel
+        path.write_text(path.read_text() + extra)
+
+    def set_theme(self, old, new):
+        theme = self.web / "design" / "theme.css"
+        theme.write_text(theme.read_text().replace(old, new))
+
+    def design_rows(self):
+        path = self.repo.root / "specs" / "design-approvals.md"
+        return [line for line in path.read_text().splitlines()
+                if line.startswith("| design")] if path.exists() else []
+
+    def approved_record(self):
+        return json.loads((self.web / "design" / "approved.json").read_text())
+
+
+class DesignApproveTests(DesignBase):
+    """REQ-UIK-002: approve design records a row, the changed-files record and clears the review list."""
+
+    def assert_approved(self, out, changed):
+        rows = self.design_rows()
+        self.assertEqual(len(rows), 1, rows)
+        match = DESIGN_ROW_TEST.search(rows[0].rstrip("|").rstrip())
+        self.assertTrue(match, rows[0])
+        self.assertEqual(match.group(1), expected_design_fingerprint(self.repo.root))
+        self.assertTrue(rows[0].startswith("| design | "), rows[0])
+        self.assertEqual(self.approved_record(), {"changed": changed})
+        record = self.record()
+        self.assertEqual(record["review"], {})
+        self.assertIn("approved", record)
+        status = self.repo.ok("status")
+        self.assertIn("design: web · standard 1.2.0 · approved", status)
+        self.assertNotIn("unapproved", status)
+        return match.group(1)
+
+    def test_REQ_UIK_002_S1_B1_B2_approve_records_row_fingerprint_and_changed_files(self):
+        """REQ-UIK-002.S1, REQ-UIK-002.B1 and REQ-UIK-002.B2."""
+        self.set_up_ui()  # S1: the theme's primary color changed and the stock button edited
+        self.set_theme("oklch(0.5 0.2 260)", "oklch(0.6 0.1 30)")
+        self.edit("components/ui/button.tsx")
+        code, out = self.repo.run("approve", "design", "--evidence", "operator: approved")
+        self.assertEqual(code, 0, out)
+        self.assertIn("operator: approved · fingerprint ", self.design_rows()[0])
+        self.assert_approved(out, ["components/ui/button.tsx"])
+        self.fresh()  # B1: just set up, nothing edited
+        code, out = self.repo.run("approve", "design", "--evidence", "operator: approved")
+        self.assertEqual(code, 0, out)
+        self.assert_approved(out, [])
+        self.fresh()  # B2: three edited stock components
+        for rel in ("components/ui/table.tsx", "components/ui/button.tsx", "components/ui/dialog.tsx"):
+            self.edit(rel)
+        code, out = self.repo.run("approve", "design", "--evidence", "operator: approved")
+        self.assertEqual(code, 0, out)
+        self.assert_approved(out, ["components/ui/button.tsx", "components/ui/dialog.tsx",
+                                   "components/ui/table.tsx"])
+
+
+    def test_REQ_UIK_002_S2_re_approval_after_a_change(self):
+        self.set_up_ui()
+        self.repo.ok("approve", "design", "--evidence", "operator: approved")
+        first = DESIGN_ROW_TEST.search(self.design_rows()[0].rstrip("|").rstrip()).group(1)
+        self.set_theme("--radius: 0.5rem", "--radius: 1rem")
+        code, out = self.repo.run("approve", "design", "--evidence", "operator: approved again")
+        self.assertEqual(code, 0, out)
+        rows = self.design_rows()
+        self.assertEqual(len(rows), 2, rows)
+        self.assertTrue(rows[1].startswith("| design (re-approval) | "), rows[1])
+        self.assertIn("operator: approved again · fingerprint ", rows[1])
+        second = DESIGN_ROW_TEST.search(rows[1].rstrip("|").rstrip()).group(1)
+        self.assertNotEqual(second, first)
+        self.assertEqual(second, expected_design_fingerprint(self.repo.root))
+        status = self.repo.ok("status")
+        self.assertIn("design: web · standard 1.2.0 · approved", status)
+        self.assertNotIn("unapproved", status)
+
+
+    def test_REQ_UIK_002_N1_no_evidence_is_refused_with_exit_1_at_every_gate(self):
+        self.set_up_ui()
+        self.set_theme("oklch(0.5 0.2 260)", "oklch(0.6 0.1 30)")  # a UI with drift
+        before = snapshot(self.repo.root)
+        for gate in ("design", "constitution", "spec", "plan", "results", "amend"):
+            for extra in ([], ["--evidence", "  "]):
+                with self.subTest(gate=gate, extra=extra):
+                    code, out = self.repo.run("approve", gate, *extra)
+                    self.assertEqual(code, 1, out)
+                    self.assertIn("error: approval needs --evidence", out)
+                    self.assertNotIn("Traceback", out)
+        self.assertEqual(self.design_rows(), [])
+        self.assertFalse((self.web / "design" / "approved.json").exists())
+        self.assertEqual(snapshot(self.repo.root), before)
+
+
+    def refused_design(self, error):
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("approve", "design", "--evidence", "operator: approved")
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"error: {error}", out)
+        self.assertNotIn("Traceback", out)
+        self.assertEqual(snapshot(self.repo.root), before)
+        return out
+
+    def test_REQ_UIK_002_N2_nothing_changed_since_approval(self):
+        self.set_up_ui()
+        self.edit("components/ui/button.tsx")
+        self.repo.ok("approve", "design", "--evidence", "operator: approved")
+        rows = self.design_rows()
+        self.refused_design("nothing changed since approval")
+        self.assertEqual(self.design_rows(), rows)
+
+
+    def test_REQ_UIK_002_N3_no_ui_is_set_up(self):
+        self.init()
+        self.refused_design("no UI is set up")
+        self.assertFalse((self.repo.root / "specs" / "ui.json").exists())
+        self.assertFalse((self.repo.root / "specs" / "design-approvals.md").exists())
+
+
+    def test_REQ_UIK_002_N4_the_design_profile_is_missing(self):
+        self.set_up_ui()
+        shutil.rmtree(self.web / "design")
+        out = self.refused_design("the design profile is missing")
+        self.assertIn("web/design", out)
+        self.assertEqual(self.design_rows(), [])
+        self.assertFalse((self.repo.root / "specs" / "design-approvals.md").exists())
+
+
+    def test_REQ_UIK_002_N5_the_ui_record_is_missing(self):
+        self.set_up_ui()
+        self.repo.ok("approve", "design", "--evidence", "operator: approved")
+        self.edit("components/ui/button.tsx")
+        (self.repo.root / "specs" / "ui.json").unlink()
+        rows = self.design_rows()
+        self.refused_design("the UI record is missing (specs/ui.json)")
+        self.assertEqual(self.design_rows(), rows)
+        self.assertFalse((self.repo.root / "specs" / "ui.json").exists())
+
+
+
+DRIFT = "the design has unapproved changes"
+
+
+class DesignDriftTests(DesignBase):
+    """REQ-UIK-003: status, check and next report design drift and name each drifted item."""
+
+    def approved(self):
+        self.set_up_ui()
+        self.repo.ok("approve", "design", "--evidence", "operator: approved")
+
+    def drift_line(self, out):
+        lines = [line for line in out.splitlines() if DRIFT in line]
+        self.assertEqual(len(lines), 1, out)
+        return lines[0]
+
+    def status_drift(self, *names):
+        """status reports the drift naming each of names, exits 0 and rewrites nothing."""
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("status")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("Traceback", out)
+        line = self.drift_line(out)
+        for name in names:
+            self.assertIn(name, line)
+        self.assertNotIn("· approved", out)
+        self.assertEqual(snapshot(self.repo.root), before)
+        return line
+
+    def test_REQ_UIK_003_S1_status_names_the_theme_and_json_has_design_drift(self):
+        self.approved()
+        self.set_theme("oklch(0.5 0.2 260)", "oklch(0.6 0.1 30)")
+        line = self.status_drift("theme")
+        self.assertNotIn("button", line)
+        self.assertNotIn("ui.json", line)
+        code, out = self.repo.run("status", "--json")
+        self.assertEqual(code, 0, out)
+        self.assertIs(json.loads(out)["design_drift"], True)
+
+
+    def change_ready(self):
+        self.repo.ok("new", "demo", "--title", "Demo", "--capability", "duration=DUR")
+        cid = sorted(p.name for p in (self.repo.root / "specs/changes").iterdir() if p.is_dir())[-1]
+        self.repo.fill(cid)
+        return cid
+
+    def check_drift(self, *names):
+        """check reports the drift as an error naming each of names, exits 1 and rewrites nothing."""
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("check")
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Traceback", out)
+        line = self.drift_line(out)
+        for name in names:
+            self.assertIn(name, line)
+        self.assertEqual(snapshot(self.repo.root), before)
+        return out, line
+
+    def test_REQ_UIK_003_S2_check_reports_drift_as_an_error_naming_the_theme(self):
+        self.approved()
+        self.change_ready()
+        self.assertEqual(self.repo.run("check")[0], 0)
+        self.set_theme("oklch(0.5 0.2 260)", "oklch(0.6 0.1 30)")
+        out, line = self.check_drift("theme")
+        self.assertIn("errors (1):", out)
+        self.assertIn("result: FAIL", out)
+
+
+    def no_drift(self):
+        """status shows the approved design line and no drift note, exit 0, nothing rewritten."""
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("status")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn(DRIFT, out)
+        self.assertIn("design: web · standard 1.2.0 · approved", out)
+        self.assertIs(json.loads(self.repo.run("status", "--json")[1])["design_drift"], False)
+        self.assertEqual(snapshot(self.repo.root), before)
+
+    def test_REQ_UIK_003_S3_restoring_the_theme_clears_the_drift(self):
+        self.approved()
+        self.set_theme("oklch(0.5 0.2 260)", "oklch(0.6 0.1 30)")
+        self.status_drift("theme")
+        self.set_theme("oklch(0.6 0.1 30)", "oklch(0.5 0.2 260)")
+        self.no_drift()
+
+
+    CARD = "components/ProductCard.tsx"
+
+    def test_REQ_UIK_003_N1_status_names_an_added_project_component(self):
+        self.approved()
+        self.repo.write(f"web/{self.CARD}", "export function ProductCard() { return null }\n")
+        line = self.status_drift("ProductCard", f"web/{self.CARD} added")
+        self.assertNotIn("theme", line)
+
+    def approved_with_card(self):
+        self.set_up_ui()
+        self.repo.write(f"web/{self.CARD}", "export function ProductCard() { return null }\n")
+        self.repo.ok("approve", "design", "--evidence", "operator: approved")
+        self.no_drift()
+
+    def test_REQ_UIK_003_N5_status_names_a_changed_project_component(self):
+        self.approved_with_card()
+        self.edit(self.CARD)
+        line = self.status_drift("ProductCard", f"web/{self.CARD} changed")
+        self.assertNotIn("added", line)
+
+    def test_REQ_UIK_003_N6_status_names_a_removed_project_component(self):
+        self.approved_with_card()
+        (self.web / self.CARD).unlink()
+        line = self.status_drift("ProductCard", f"web/{self.CARD} removed")
+        self.assertNotIn("changed", line)
+
+
+    def test_REQ_UIK_003_N9_check_names_a_component_added_anywhere_in_the_folder(self):
+        self.approved()
+        self.repo.write("web/components/cart/cart-line.tsx", "export function CartLine() { return null }\n")
+        out, line = self.check_drift("web/components/cart/cart-line.tsx added")
+        self.assertIn("error", out)
+        self.assertNotIn("theme", line)
+
+    def test_REQ_UIK_003_N2_check_names_a_changed_shipped_file(self):
+        self.approved()
+        self.edit("components/ui/dialog.tsx")
+        out, line = self.check_drift("web/components/ui/dialog.tsx changed")
+        self.assertNotIn("button", line)
+
+    def test_REQ_UIK_003_N3_check_names_a_removed_shipped_file(self):
+        self.approved()
+        (self.web / "components/ui/table.tsx").unlink()
+        out, line = self.check_drift("web/components/ui/table.tsx removed")
+        self.assertNotIn("dialog", line)
+
+    def test_REQ_UIK_003_B1_a_one_character_edit_to_a_shipped_file_is_drift(self):
+        self.approved()
+        self.edit("components/ui/button.tsx", extra=" ")
+        out, line = self.check_drift("web/components/ui/button.tsx changed")
+        self.assertNotIn("dialog", line)
+
+
+    def test_REQ_UIK_003_N7_a_rewritten_base_names_the_ui_record_and_the_file(self):
+        self.approved()
+        self.edit("components/ui/button.tsx")
+        path = self.repo.root / "specs" / "ui.json"
+        record = self.record()
+        record["bases"]["components/ui/button.tsx"] = hashlib.sha256(
+            (self.web / "components/ui/button.tsx").read_bytes()).hexdigest()
+        path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
+        out, line = self.check_drift("specs/ui.json", "web/components/ui/button.tsx changed")
+        self.assertIn("UI record", line)
+        self.assertNotIn("dialog", line)
+
+
+    def test_REQ_UIK_003_N4_check_says_the_design_profile_is_missing(self):
+        self.approved()
+        shutil.rmtree(self.web / "design")
+        self.check_drift("the design profile is missing", "web/design")
+
+    def test_REQ_UIK_003_N8_check_says_the_ui_record_is_missing(self):
+        self.approved()
+        (self.repo.root / "specs" / "ui.json").unlink()
+        self.check_drift("the UI record is missing (specs/ui.json)")
+
+    def test_REQ_UIK_003_N10_an_unreadable_ui_record_is_drift(self):
+        self.approved()
+        (self.repo.root / "specs" / "ui.json").write_text("{not json")
+        line = self.status_drift("specs/ui.json", "can't be read")
+        self.assertIn("UI record", line)
+
+    def test_REQ_UIK_003_N10_a_malformed_ui_record_is_unreadable_drift(self):
+        self.approved()
+        path = self.repo.root / "specs" / "ui.json"
+        good = json.loads(path.read_text())
+        outside = self.repo.root.parent / "outside-ui"
+        bads = [dict(good, review=["x"]), dict(good, kept=5), dict(good, bases="x"),
+                dict(good, folder=5), dict(good, version=3), dict(good, approved="x"),
+                dict(good, folder="/"), dict(good, folder=str(self.repo.root / good["folder"])), dict(good, folder=str(outside)), dict(good, folder="../../x"),
+                dict(good, folder="web/../../x")]
+        for bad in bads:
+            with self.subTest(bad={k: v for k, v in bad.items() if good.get(k) != v}):
+                path.write_text(json.dumps(bad))
+                def no_walk(*args, **kwargs):
+                    raise AssertionError("the folder was walked")
+                with mock.patch.object(sdd, "design_entries", no_walk):
+                    line = self.status_drift("specs/ui.json", "can't be read")
+                    self.assertIn("UI record", line)
+                    self.check_drift("specs/ui.json", "can't be read")
+
+    def test_REQ_UIK_003_N11_an_unreadable_approvals_file_is_an_error(self):
+        self.approved()
+        (self.repo.root / "specs" / "design-approvals.md").write_bytes(b"\xff\xfe\x00bad")
+        self.check_drift("specs/design-approvals.md", "can't be read")
+
+
+    def test_REQ_UIK_003_B3_B2_junk_lock_packages_build_output_and_pages_never_count(self):
+        """REQ-UIK-003.B3 and REQ-UIK-003.B2."""
+        self.approved()  # B3: OS and editor junk
+        for rel in (".DS_Store", "components/x.tsx~", "components/.x.tsx.swp", "components/Thumbs.db",
+                    "components/x.tsx.bak", "components/x.tsx.orig"):
+            self.repo.write(f"web/{rel}", "junk\n")
+        self.no_drift()
+        self.fresh()  # B2: a lock and a project page exist at approval
+        self.repo.write("web/package-lock.json", '{"lockfileVersion": 3}\n')
+        self.repo.write("web/app/shop/page.tsx", "export default function Shop() { return null }\n")
+        self.repo.ok("approve", "design", "--evidence", "operator: approved")
+        self.no_drift()
+        self.repo.write("web/package-lock.json", '{"lockfileVersion": 3, "packages": {}}\n')
+        self.edit("app/shop/page.tsx")
+        for rel in ("node_modules/react/index.js", ".next/build-manifest.json", "out/index.html",
+                    "tsconfig.tsbuildinfo", "next-env.d.ts", "pnpm-lock.yaml", "yarn.lock", "bun.lockb",
+                    "app/blog/[slug]/page.mdx", ".git/HEAD"):
+            self.repo.write(f"web/{rel}", "x\n")
+        self.no_drift()
+
+
+    def test_REQ_UIK_003_S4_next_prints_only_the_design_line(self):
+        self.approved()
+        self.change_ready()
+        self.set_theme("oklch(0.5 0.2 260)", "oklch(0.6 0.1 30)")
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("next")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.splitlines(), [f"{DRIFT}: review the gallery, then sdd approve design"])
+        self.assertEqual(snapshot(self.repo.root), before)
+
+
+class DesignGateTests(DesignBase):
+    """REQ-UIK-004: unapproved design drift refuses every gate; approve design, approve constitution and new pass."""
+
+    def approved(self):
+        self.set_up_ui()
+        self.approve_design()
+
+    def approve_design(self):
+        self.repo.ok("approve", "design", "--evidence", "operator: approved")
+
+    def drift(self):
+        self.set_theme("oklch(0.5 0.2 260)", "oklch(0.6 0.1 30)")
+
+    def mini_ready(self):
+        """A mini draft ready for plan approval; returns its spec.md."""
+        self.repo.ok("new", "demo", "--title", "Demo", "--capability", "duration=DUR")
+        cid = sorted(p.name for p in (self.repo.root / "specs/changes").iterdir() if p.is_dir())[-1]
+        self.repo.fill(cid)
+        return self.repo.spec(cid)
+
+    def status_of(self, path):
+        return re.search(r"^status: (\S+)", path.read_text(), re.M).group(1)
+
+    def refused(self, *args, says=(DRIFT,)):
+        """The gate exits 1 with each of says in its output, no traceback, and changes no file."""
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run(*args)
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("Traceback", out)
+        for text in says:
+            self.assertIn(text, out)
+        self.assertEqual(snapshot(self.repo.root), before)
+        return out
+
+    def plan_refused(self, spec, says=(DRIFT,)):
+        """approve plan refuses: the change stays draft, no plan row, spec.md unchanged."""
+        out = self.refused("approve", "plan", "--evidence", "ok", says=says)
+        self.assertEqual(self.status_of(spec), "draft")
+        self.assertNotIn("| plan |", spec.read_text())
+        return out
+
+    def plan_passes(self, spec):
+        self.repo.ok("approve", "plan", "--evidence", "ok")
+        self.assertEqual(self.status_of(spec), "planned")
+        self.assertIn("| plan |", spec.read_text())
+
+    def test_REQ_UIK_004_S1_S2_S3_gates_pass_with_an_approved_design(self):
+        """REQ-UIK-004.S1, REQ-UIK-004.S2 and REQ-UIK-004.S3."""
+        self.approved()  # S1: an approved design with no drift
+        self.plan_passes(self.mini_ready())
+        self.fresh()  # S2: design drift, then the design approved
+        self.approve_design()
+        spec = self.mini_ready()
+        self.drift()
+        self.approve_design()
+        self.plan_passes(spec)
+        self.fresh()  # S3: a never-approved UI, the design approved, then approve plan
+        spec = self.mini_ready()
+        self.approve_design()
+        self.plan_passes(spec)
+
+
+    def test_REQ_UIK_004_N1_approve_plan_refuses_with_drift(self):
+        self.approved()
+        spec = self.mini_ready()
+        self.drift()
+        out = self.plan_refused(spec)
+        self.assertIn("theme", out)
+
+
+    def standard_verifying(self):
+        """A standard change in verifying, verify check OK, "Verdict: PASS"; returns its folder."""
+        self.repo.ok("new", "x", "--title", "X", "--size", "standard", "--capability", "duration=DUR")
+        folder = sorted(p for p in (self.repo.root / "specs/changes").iterdir() if p.is_dir())[-1]
+        set_file_section(folder / "spec-delta.md", "Requirements", VALID_REQS)
+        set_file_section(folder / "spec-delta.md", "Known gaps", "- None\n")
+        set_file_section(folder / "clarifications.md", "Clarifications", ROUND_DONE)
+        self.repo.ok("approve", "spec", "--evidence", "ok")
+        set_file_section(folder / "design.md", "Test strategy", "- Test command: `python3 -m unittest`\n")
+        self.repo.ok("advance", "designed")
+        set_file_section(folder / "tasks.md", "Tasks", STD_DONE_TASKS)
+        self.repo.ok("approve", "plan", "--evidence", "ok")
+        self.repo.ok("advance", "implementing")
+        self.repo.ok("advance", "verifying")
+        self.repo.write("tests/test_dur.py", "REQ_DUR_001_S1 REQ_DUR_001_N1")
+        set_file_section(folder / "verification.md", "Verification", "Verdict: PASS\n")
+        self.repo.ok("check", "--stage", "verify")
+        return folder
+
+    def test_REQ_UIK_004_N2_approve_results_refuses_with_drift(self):
+        self.approved()
+        folder = self.standard_verifying()
+        self.drift()
+        self.refused("approve", "results", "--evidence", "ok")
+        proposal = (folder / "proposal.md").read_text()
+        self.assertIn("status: verifying", proposal)
+        self.assertNotIn("| results |", proposal)
+
+    def test_REQ_UIK_004_N3_archive_refuses_with_drift(self):
+        self.approved()
+        cid = self.mini_ready().parent.name
+        self.repo.fill(cid, design_and_tasks=DONE_TASKS)
+        self.repo.write("tests/test_dur.py", "REQ_DUR_001_S1 REQ_DUR_001_N1")
+        self.repo.ok("approve", "plan", "--evidence", "ok")
+        self.repo.ok("advance", "implementing")
+        self.repo.ok("advance", "verifying")
+        self.repo.ok("advance", "verified")
+        self.drift()
+        self.refused("archive")
+        self.assertTrue((self.repo.root / "specs/changes" / cid).is_dir())
+        self.assertFalse((self.repo.root / "specs/archive" / cid).exists())
+        self.assertFalse((self.repo.root / "specs/capabilities/duration").exists())
+
+    def test_REQ_UIK_004_N5_a_never_approved_ui_refuses_the_gates(self):
+        self.set_up_ui()
+        out = self.plan_refused(self.mini_ready())
+        self.assertIn("never approved", out)
+
+    def test_REQ_UIK_004_N7_both_reasons_when_the_constitution_also_changed(self):
+        self.approved()
+        self.repo.ok("approve", "constitution", "--evidence", "Operator: ok")
+        spec = self.mini_ready()
+        self.drift()
+        constitution = self.repo.root / "specs/constitution.md"
+        constitution.write_text(constitution.read_text().replace("## Approvals", "10. Anything goes.\n\n## Approvals", 1))
+        self.plan_refused(spec, says=(DRIFT, "the constitution changed since approval"))
+
+    def test_REQ_UIK_004_N4_a_missing_design_profile_refuses_the_gates(self):
+        self.approved()
+        spec = self.mini_ready()
+        shutil.rmtree(self.web / "design")
+        self.assertTrue((self.repo.root / "specs/ui.json").is_file())
+        self.plan_refused(spec, says=(DRIFT, "the design profile is missing"))
+
+    def test_REQ_UIK_004_N6_a_missing_ui_record_with_approval_rows_refuses_the_gates(self):
+        self.approved()
+        spec = self.mini_ready()
+        (self.repo.root / "specs/ui.json").unlink()
+        self.assertTrue(self.design_rows())
+        self.plan_refused(spec, says=(DRIFT, "the UI record is missing"))
+
+    def test_REQ_UIK_004_N8_an_unreadable_ui_record_refuses_the_gates_with_no_traceback(self):
+        self.approved()
+        spec = self.mini_ready()
+        (self.repo.root / "specs/ui.json").write_text("{not json")
+        self.plan_refused(spec, says=(DRIFT, "the UI record can't be read (specs/ui.json)"))
+
+    def test_REQ_UIK_004_B1_B2_new_and_approve_constitution_are_not_blocked(self):
+        """REQ-UIK-004.B1 and REQ-UIK-004.B2."""
+        self.approved()  # B1: design drift and an active draft, then new demo
+        self.mini_ready()
+        self.drift()
+        changes = self.repo.root / "specs/changes"
+        before = {p.name for p in changes.iterdir() if p.is_dir()}
+        code, out = self.repo.run("new", "demo", "--title", "Demo again", "--capability", "duration=DUR")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len({p.name for p in changes.iterdir() if p.is_dir()} - before), 1)
+        constitution = self.repo.root / "specs/constitution.md"  # B2: drift and an edited constitution
+        constitution.write_text(constitution.read_text().replace("## Approvals", "10. Anything goes.\n\n## Approvals", 1))
+        rows = constitution.read_text().count("| constitution")
+        code, out = self.repo.run("approve", "constitution", "--evidence", "Operator: ok")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(constitution.read_text().count("| constitution"), rows + 1)
+        self.assertIn(DRIFT, self.repo.run("status")[1])  # the design drift is still there
+
+
+
+# ---------------------------------------------------------------- ui update (REQ-UIK-005)
+
+NEW_BUTTON = "export function Button() { return 'v1.3' }\n"
+NEW_DIALOG = "export function Dialog() { return 'v1.3' }\n"
+APP_13 = dict(FAKE_APP, **{"components/ui/button.tsx": NEW_BUTTON, "components/ui/dialog.tsx": NEW_DIALOG})
+STOCK = ("components/ui/button.tsx", "components/ui/carousel.tsx", "components/ui/dialog.tsx",
+         "components/ui/table.tsx")
+
+
+class UiUpdateTests(DesignBase):
+    """REQ-UIK-005: ui update brings the shipped files to the installed standard, keeping the project's edits."""
+
+    def set_up_ui(self):
+        sdd.UI_DIR = self.ui  # the 1.2.0 standard; UiBase's patcher restores the real one
+        super().set_up_ui()
+
+    def approved(self):
+        self.set_up_ui()
+        self.approve_design()
+
+    def approve_design(self):
+        self.repo.ok("approve", "design", "--evidence", "operator: approved")
+
+    def install(self, version="1.3.0", files=None):
+        """Install another shipped standard as sdd.UI_DIR."""
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        sdd.UI_DIR = fake_standard(Path(tmp.name) / "ui", version, APP_13 if files is None else files)
+        return json.loads((sdd.UI_DIR / "manifest.json").read_text())["files"]
+
+    def update(self):
+        code, out = self.repo.run("ui", "update")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("Traceback", out)
+        self.assertFalse((self.repo.root / "specs" / ".sdd" / "ui-staging").exists())
+        return out
+
+    def to_review(self):
+        out = self.repo.ok("status")
+        return [line for line in out.splitlines() if line.startswith("to review:")], out
+
+    def test_REQ_UIK_005_S1_B1_B2_update_replaces_unchanged_files_keeps_and_flags_changed_ones(self):
+        """REQ-UIK-005.S1, REQ-UIK-005.B1 and REQ-UIK-005.B2."""
+        self.set_up_ui()  # S1: the stock button changed, then approved
+        self.edit("components/ui/button.tsx")
+        edited = (self.web / "components/ui/button.tsx").read_text()
+        self.approve_design()
+        files = self.install()
+        out = self.update()
+        self.assertEqual((self.web / "components/ui/dialog.tsx").read_text(), NEW_DIALOG)
+        self.assertEqual((self.web / "components/ui/button.tsx").read_text(), edited)
+        self.assertIn("web/components/ui/dialog.tsx", out)
+        self.assertIn("web/components/ui/button.tsx", out)
+        record = self.record()
+        self.assertEqual(record["version"], "1.3.0")
+        self.assertEqual(record["bases"], files)
+        self.assertEqual(record["review"], {"components/ui/button.tsx": "changed"})
+        review, status = self.to_review()
+        self.assertEqual(len(review), 1, status)
+        self.assertIn("web/components/ui/button.tsx", review[0])
+        self.assertNotIn("dialog", review[0])
+        drift = [line for line in status.splitlines() if DRIFT in line]
+        self.assertEqual(len(drift), 1, status)
+        self.assertIn("the UI record (specs/ui.json)", drift[0])
+        self.fresh()  # B1: no shipped file changed
+        self.approve_design()
+        files = self.install()
+        self.update()
+        for rel, content in APP_13.items():
+            self.assertEqual((self.web / rel).read_text(), content, rel)
+        self.assertEqual(self.record()["review"], {})
+        self.assertEqual(self.record()["bases"], files)
+        self.assertEqual(self.to_review()[0], [])
+        self.fresh()  # B2: every stock component changed
+        for rel in STOCK:
+            self.edit(rel)
+        edited = {rel: (self.web / rel).read_text() for rel in STOCK}
+        self.approve_design()
+        self.install()
+        self.update()
+        for rel in STOCK:
+            self.assertEqual((self.web / rel).read_text(), edited[rel], rel)
+        self.assertEqual(self.record()["review"], {rel: "changed" for rel in STOCK})
+        review = self.to_review()[0]
+        self.assertEqual(len(review), 1)
+        for rel in STOCK:
+            self.assertIn(f"web/{rel}", review[0])
+
+
+    def test_REQ_UIK_005_S2_approving_the_design_clears_the_review_list(self):
+        self.set_up_ui()
+        self.edit("components/ui/button.tsx")
+        self.approve_design()
+        self.install()
+        self.update()
+        self.assertTrue(self.to_review()[0])
+        self.approve_design()
+        review, status = self.to_review()
+        self.assertEqual(review, [], status)
+        self.assertNotIn(DRIFT, status)
+        self.assertIn("design: web · standard 1.3.0 · approved", status)
+        self.assertEqual(self.record()["review"], {})
+
+
+    def updated_without_carousel(self):
+        """An approved 1.2.0 UI updated to a 1.3.0 that no longer ships the carousel."""
+        self.approved()
+        self.install(files={k: v for k, v in APP_13.items() if k != "components/ui/carousel.tsx"})
+        return self.update()
+
+    def test_REQ_UIK_005_S3_update_keeps_a_file_the_new_version_no_longer_ships(self):
+        stock = FAKE_APP["components/ui/carousel.tsx"]
+        out = self.updated_without_carousel()
+        self.assertEqual((self.web / "components/ui/carousel.tsx").read_text(), stock)
+        self.assertIn("web/components/ui/carousel.tsx", out)
+        record = self.record()
+        self.assertEqual(record["kept"], {"components/ui/carousel.tsx": "removed upstream"})
+        self.assertEqual(record["review"], {"components/ui/carousel.tsx": "removed upstream"})
+        self.assertNotIn("components/ui/carousel.tsx", record["bases"])
+        review, status = self.to_review()
+        self.assertEqual(len(review), 1, status)
+        self.assertIn("web/components/ui/carousel.tsx (removed upstream)", review[0])
+
+
+    RATING = "components/ui/rating.tsx"
+
+    def test_REQ_UIK_005_S4_update_keeps_a_project_file_at_a_new_shipped_path_and_flags_the_clash(self):
+        self.set_up_ui()
+        mine = "export function Rating() { return 'mine' }\n"
+        self.repo.write(f"web/{self.RATING}", mine)
+        self.approve_design()
+        files = self.install(files=dict(APP_13, **{self.RATING: "export function Rating() { return null }\n"}))
+        out = self.update()
+        self.assertEqual((self.web / self.RATING).read_text(), mine)
+        self.assertIn(f"web/{self.RATING}", out)
+        self.assertIn("clash", out)
+        record = self.record()
+        self.assertEqual(record["kept"], {self.RATING: "clash"})
+        self.assertEqual(record["review"], {self.RATING: "clash"})
+        self.assertEqual(record["bases"], files)
+        self.assertEqual((self.web / "components/ui/dialog.tsx").read_text(), NEW_DIALOG)
+        self.assertEqual((self.web / "components/ui/button.tsx").read_text(), NEW_BUTTON)
+        review, status = self.to_review()
+        self.assertEqual(len(review), 1, status)
+        self.assertIn(f"web/{self.RATING} (clash)", review[0])
+        self.assertEqual(review[0].count(self.RATING), 1)
+
+
+    def test_REQ_UIK_005_S5_update_does_not_re_add_an_approved_deletion(self):
+        self.set_up_ui()
+        (self.web / "components/ui/table.tsx").unlink()
+        self.approve_design()
+        files = self.install(files=dict(APP_13, **{"components/ui/table.tsx": "export const Table = 2\n"}))
+        out = self.update()
+        self.assertFalse((self.web / "components/ui/table.tsx").exists())
+        self.assertIn("web/components/ui/table.tsx", out)
+        record = self.record()
+        self.assertEqual(record["review"], {"components/ui/table.tsx": "deleted"})
+        self.assertEqual(record["bases"], files)
+        review, status = self.to_review()
+        self.assertEqual(len(review), 1, status)
+        self.assertIn("web/components/ui/table.tsx (deleted)", review[0])
+
+
+    def test_REQ_UIK_005_B4_a_kept_removed_upstream_file_is_watched_as_a_project_component(self):
+        self.updated_without_carousel()
+        self.approve_design()
+        self.edit("components/ui/carousel.tsx")
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("status")
+        self.assertEqual(code, 0, out)
+        drift = [line for line in out.splitlines() if DRIFT in line]
+        self.assertEqual(len(drift), 1, out)
+        self.assertIn("web/components/ui/carousel.tsx changed", drift[0])
+        self.assertEqual(drift[0].count("carousel"), 1)
+        self.assertEqual(snapshot(self.repo.root), before)
+
+
+    def at_1_3_0(self):
+        """An approved UI set up from 1.3.0."""
+        self.install()
+        self.ui = sdd.UI_DIR
+        self.approved()
+
+    def refused_update(self, *says):
+        """ui update exits 1 with each of says, no traceback, and writes nothing."""
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("ui", "update")
+        self.assertEqual(code, 1, out)
+        self.assertIn("error: ", out)
+        self.assertNotIn("Traceback", out)
+        for text in says:
+            self.assertIn(text, out)
+        self.assertEqual(snapshot(self.repo.root), before)
+        return out
+
+    def test_REQ_UIK_005_N1_same_version_and_manifest_is_already_up_to_date(self):
+        self.at_1_3_0()
+        before = snapshot(self.repo.root)
+        out = self.update()
+        self.assertIn("already up to date", out)
+        self.assertNotIn("wrote", out)
+        self.assertEqual(snapshot(self.repo.root), before)
+
+
+    def test_REQ_UIK_005_B5_same_version_with_a_changed_manifest_is_an_update(self):
+        self.at_1_3_0()
+        dialog = "export function Dialog() { return 'v1.3 rebuilt' }\n"
+        files = self.install(files=dict(APP_13, **{"components/ui/dialog.tsx": dialog}))
+        out = self.update()
+        self.assertNotIn("already up to date", out)
+        self.assertEqual((self.web / "components/ui/dialog.tsx").read_text(), dialog)
+        record = self.record()
+        self.assertEqual(record["version"], "1.3.0")
+        self.assertEqual(record["bases"]["components/ui/dialog.tsx"], hashlib.sha256(dialog.encode()).hexdigest())
+        self.assertEqual(record["bases"], files)
+
+
+    def test_REQ_UIK_005_N2_refuse_an_installed_standard_older_than_the_projects(self):
+        self.at_1_3_0()
+        self.install("1.2.0", FAKE_APP)
+        self.refused_update("installed standard 1.2.0 is older than 1.3.0")
+        self.assertEqual(self.record()["version"], "1.3.0")
+        self.install("1.10.0")  # versions compare as numbers, not text
+        self.ui = sdd.UI_DIR
+        self.fresh()
+        self.approve_design()
+        self.install("1.9.0")
+        self.refused_update("installed standard 1.9.0 is older than 1.10.0")
+        self.assertEqual(self.record()["version"], "1.10.0")
+
+
+    def test_REQ_UIK_005_N3_refuse_update_when_no_ui_is_set_up(self):
+        self.init()
+        self.install()
+        self.refused_update("no UI is set up")
+        self.assertFalse((self.repo.root / "specs" / "ui.json").exists())
+
+
+    def test_REQ_UIK_005_N5_refuse_update_while_the_design_has_unapproved_changes(self):
+        self.approved()
+        self.edit("components/ui/dialog.tsx")
+        self.install()
+        self.refused_update(DRIFT, "web/components/ui/dialog.tsx changed")
+        self.assertEqual(self.record()["version"], "1.2.0")
+
+
+    def test_REQ_UIK_005_B3_refuse_update_with_drift_even_at_the_current_version(self):
+        self.at_1_3_0()
+        self.set_theme("oklch(0.5 0.2 260)", "oklch(0.6 0.1 30)")
+        out = self.refused_update(DRIFT, "theme")
+        self.assertNotIn("up to date", out)
+
+    def test_REQ_UIK_005_N6_refuse_update_when_the_design_profile_is_missing(self):
+        self.approved()
+        shutil.rmtree(self.web / "design")
+        self.install()
+        self.refused_update(DRIFT, "the design profile is missing", "web/design")
+        self.assertEqual(self.record()["version"], "1.2.0")
+
+
+    def test_REQ_UIK_005_N4_refuse_update_when_a_manifest_file_is_not_shipped(self):
+        self.approved()
+        self.install()
+        (sdd.UI_DIR / "app" / "components/ui/dialog.tsx").unlink()
+        out = self.refused_update("components/ui/dialog.tsx", "missing")
+        self.assertEqual(self.record()["version"], "1.2.0")
+
+
+    def test_REQ_UIK_005_N7_rerunning_the_failed_update_exits_0_and_applies_it(self):
+        self.approved()
+        self.install(files=dict(APP_13, **{self.RATING: "export function Rating() { return null }\n"}))
+        real_copy, calls = sdd.copy_file, []
+        def fail_third(source, target):
+            calls.append(target)
+            if len(calls) == 3:
+                raise OSError(28, "No space left on device")
+            real_copy(source, target)
+        with mock.patch.object(sdd, "copy_file", fail_third):
+            self.refused_update("could not write")
+        self.assertEqual(self.record()["version"], "1.2.0")
+        out = self.update()  # the same 1.3.0 update, nothing failing now: exit 0 and applied
+        self.assertNotIn("already up to date", out)
+        self.assertEqual(self.record()["version"], "1.3.0")
+        self.assertEqual((self.web / "components/ui/dialog.tsx").read_text(), NEW_DIALOG)
+        self.assertEqual((self.web / self.RATING).read_text(), "export function Rating() { return null }\n")
+
+    def test_REQ_UIK_005_N7_update_is_all_or_nothing_when_a_write_fails(self):
+        self.approved()
+        self.install(files=dict(APP_13, **{self.RATING: "export function Rating() { return null }\n"}))
+        staging = self.repo.root / "specs" / ".sdd" / "ui-staging"
+        real_copy, calls = sdd.copy_file, []
+        def fail_third(source, target):  # button, dialog, then rating
+            calls.append(target)
+            if len(calls) == 3:
+                raise OSError(28, "No space left on device")
+            real_copy(source, target)
+        with mock.patch.object(sdd, "copy_file", fail_third):
+            out = self.refused_update("could not write", f"web/{self.RATING}")
+        self.assertFalse(staging.exists())
+        self.assertEqual(self.record()["version"], "1.2.0")
+        # the swap fails at the 3rd file, then the UI record's write fails: both are undone
+        real_replace = os.replace
+        for failing, named in ((self.web / self.RATING, f"web/{self.RATING}"),
+                               (self.repo.root / "specs" / "ui.json", "specs/ui.json")):
+            def fail_at(src, dst, failing=failing):
+                if Path(dst).resolve() == failing.resolve():
+                    raise OSError(13, "Permission denied")
+                real_replace(src, dst)
+            with self.subTest(failing=named), mock.patch.object(sdd.os, "replace", fail_at):
+                self.refused_update("could not write", named)
+            self.assertFalse(staging.exists())
+        # a killed run leaves its staging folder: the next update undoes it first
+        before = snapshot(self.repo.root)
+        def killed(src, dst):
+            if Path(dst).resolve() == (self.web / self.RATING).resolve():
+                raise KeyboardInterrupt
+            real_replace(src, dst)
+        with mock.patch.object(sdd.os, "replace", killed), self.assertRaises(KeyboardInterrupt):
+            self.repo.run("ui", "update")
+        self.assertTrue((staging / "journal.json").is_file())
+        self.assertEqual((self.web / "components/ui/dialog.tsx").read_text(), NEW_DIALOG)
+        sdd.UI_DIR = self.ui  # 1.2.0 again: the leftover is undone, then the same version is up to date
+        out = self.update()
+        self.assertIn("already up to date", out)
+        self.assertEqual(snapshot(self.repo.root), before)
+        self.install(files=dict(APP_13, **{self.RATING: "export function Rating() { return null }\n"}))
+        real_clear = sdd.clear_staging
+        def killed_after_the_record(project):
+            if (staging / "journal.json").is_file() and self.record()["version"] == "1.3.0":
+                raise KeyboardInterrupt  # stopped after the UI record was written
+            real_clear(project)
+        with mock.patch.object(sdd, "clear_staging", killed_after_the_record), \
+                self.assertRaises(KeyboardInterrupt):
+            self.repo.run("ui", "update")
+        self.assertTrue((staging / "journal.json").is_file())
+        code, out = self.repo.run("ui", "update")  # complete, so not undone: it awaits approval
+        self.assertEqual(code, 1, out)
+        self.assertIn(DRIFT, out)
+        self.assertFalse(staging.exists())
+        self.assertEqual(self.record()["version"], "1.3.0")
+        self.assertEqual((self.web / "components/ui/dialog.tsx").read_text(), NEW_DIALOG)
+        self.assertEqual((self.web / self.RATING).read_text(), "export function Rating() { return null }\n")
+
+
+
+# ---------------------------------------------------------------- no UI (REQ-UIK-006)
+
+class NoUiTests(Base):
+    """REQ-UIK-006: a project with no UI record and no design row behaves as before."""
+
+    def mini_ready(self):
+        self.repo.ok("new", "demo", "--title", "Demo", "--capability", "duration=DUR")
+        cid = sorted(p.name for p in (self.repo.root / "specs/changes").iterdir() if p.is_dir())[-1]
+        self.repo.fill(cid)
+        return self.repo.spec(cid)
+
+    def no_design(self, out):
+        """No design finding: no drift, no design line, nothing about a UI record, profile or approval
+        (the plan's own design notes may still be mentioned)."""
+        self.assertNotIn(DRIFT, out)
+        self.assertNotRegex(out, r"(?mi)^design:|design profile|design approval|approve design|ui\.json"
+                                 r"|UI record|no UI|to review:")
+        self.assertNotIn("Traceback", out)
+
+    def test_REQ_UIK_006_S1_S2_B1_a_project_without_a_ui_sees_no_design_line_and_no_refusal(self):
+        """REQ-UIK-006.S1, REQ-UIK-006.S2 and REQ-UIK-006.B1."""
+        self.init()  # S2: status
+        code, out = self.repo.run("status", "--json")
+        self.assertEqual(code, 0, out)
+        data = json.loads(out)
+        self.assertNotIn("design", data)
+        self.assertFalse(data.get("design_drift", False))
+        code, out = self.repo.run("status")
+        self.assertEqual(code, 0, out)
+        self.no_design(out)
+        spec = self.mini_ready()  # S1: approve plan
+        code, out = self.repo.run("approve", "plan", "--evidence", "ok")
+        self.assertEqual(code, 0, out)
+        self.no_design(out)
+        self.assertRegex(spec.read_text(), r"(?m)^status: planned")
+        self.repo = Repo()  # B1: a hand-made Next.js app in web/, no UI record
+        self.addCleanup(self.repo.close)
+        self.init()
+        self.repo.write("web/package.json", '{"name": "shop", "dependencies": {"next": "15.0.0"}}\n')
+        self.repo.write("web/app/page.tsx", "export default function Page() { return null }\n")
+        self.repo.write("web/components/ui/button.tsx", "export function Button() { return null }\n")
+        self.mini_ready()
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("check")
+        self.assertEqual(code, 0, out)
+        self.no_design(out)
+        self.assertEqual(snapshot(self.repo.root), before)
+
+
+    def test_REQ_UIK_006_N1_check_reports_nothing_about_a_design_without_a_ui(self):
+        self.init()
+        self.mini_ready()
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("check")
+        self.assertEqual(code, 0, out)
+        self.no_design(out)
+        code, out = self.repo.run("check", "--json")
+        self.assertEqual(code, 0, out)
+        self.assertFalse([e for e in json.loads(out)["errors"] if "design" in e.lower()])
         self.assertEqual(snapshot(self.repo.root), before)
 
 

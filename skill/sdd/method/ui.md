@@ -1,0 +1,123 @@
+# Working on a UI
+
+SDD ships a UI standard: a Next.js app with every shadcn component
+pre-configured (Base UI, style `base-nova`, base color `mist`, lucide icons),
+a layout layer, page templates, the rules and lint that enforce them, and a
+catalog. Every screen is built from it, so each UI in a project looks like
+the rest. The operator states which components go where; nobody designs the
+interface from scratch.
+
+## Set up
+
+Ask the operator whether the project has a UI (at `init`, or at the first
+`propose` that adds one). If yes, agree on a folder (for example `web`) and
+run `SDD ui setup <folder>`. It writes the app, the design profile
+`<folder>/design/theme.css` and the UI record `specs/ui.json`, then prints a
+line `install: cd <folder> && npm install`. `SDD` never installs packages:
+run that command yourself, or ask the operator to run it.
+
+A UI that was set up but never approved counts as drift: every gate refuses
+until the first design approval (below). `SDD new` and
+`SDD approve constitution` still work.
+
+## The theme
+
+The project's look lives in one file, `<folder>/design/theme.css`: colors
+(light and `.dark`), fonts, radius, borders, shadows, and the values behind
+the named steps (page widths, gaps, type sizes).
+
+Turn the operator's design inputs into that file:
+- **Colors:** map brand colors to the semantic tokens (`--primary`,
+  `--accent`, `--destructive` and the rest), with enough contrast for text
+  on each. Set the dark values too.
+- **Fonts:** name the font first in `--font-sans` or `--font-heading`, and
+  load it in `app/layout.tsx` (the only place `next/font` is allowed).
+- **Logo:** put the file in `<folder>/public/`. It is part of the design.
+- **Screenshots:** read radius, density, borders and shadows from them, and
+  set the matching values and steps. Don't copy their layout: screens still
+  come from the templates.
+
+Change only values in `theme.css`. If an input can't be expressed there
+(a new variant, a component the catalog lacks), say so to the operator and
+propose it as a project component.
+
+## Build screens
+
+Read `<folder>/UI-RULES.md` and `<folder>/CATALOG.md` before building or
+changing a screen. Build only from what the catalog lists:
+- each page uses exactly one template and fills its slots;
+- layout comes only from the layout layer (`Page`, `Section`, `Stack`,
+  `Grid`, `Heading`, `Text`) and its named steps;
+- page and feature code has no `className`, no `style` and no raw HTML
+  elements;
+- forms, confirmations, feedback and tables each have one way, and every data
+  view has loading, empty and error states.
+
+`npm run lint` in `<folder>` enforces most of these. When nothing in the
+catalog fits, don't improvise: propose a design change.
+
+## Approve the design
+
+1. Start the app (`npm run dev` in `<folder>`) and show the operator the
+   gallery page, `/gallery`. It shows every component and template in the
+   project's theme.
+2. When the operator approves what they saw, run
+   `SDD approve design --evidence "<the operator's words, where, date>"`.
+
+The approval fingerprints the UI record, the theme, every project component
+and every stock file that differs from what was shipped, and appends a row to
+`specs/design-approvals.md`. Approval needs the operator's own words, like
+every gate.
+
+## Design changes
+
+After the first approval, any change to the design goes through a change in
+`specs/changes/` and a new design approval. The design is:
+- the theme (`design/theme.css`);
+- the shipped files: the stock components in `components/`, the templates,
+  the rules, the catalog and the lint configuration;
+- the project's own components and variants (put them in
+  `design/components/` and add each one to the gallery), and any other file
+  in the UI folder that is not a page, build output, the package lock or
+  installed packages.
+
+Never change any of these silently, not even to fix a page. Propose the
+design change, build it when the plan is approved, show the gallery, then
+`SDD approve design`. Page files (`app/**/page.*`) are not part of the
+design: they change through ordinary changes.
+
+## Drift
+
+`SDD status` shows `design: <folder> · standard <version> · approved` when
+the design matches its last approval. Otherwise it prints
+`the design has unapproved changes: <items>: review the gallery, then sdd approve design`,
+naming each changed item. While that line shows, every gate (approve spec,
+plan, results and amend, advance verified, archive) refuses, and so does
+`SDD ui update`. `SDD check` reports it as an error, even with no active
+change.
+
+Clear drift in one of two ways:
+- the operator approves it: show the gallery, then `SDD approve design`;
+- revert the files to their approved content.
+
+A missing design profile or UI record is drift too. Never delete them to get
+past the check.
+
+## Taking a new SDD version
+
+After the operator installs a new SDD version, run `SDD ui update` (it
+refuses while the design has drift). For each shipped file it prints the
+outcome:
+- `replaced` or `added`: a stock file the project never changed, or a new
+  one, now holds the new version's content;
+- `kept … (changed: review it)`: a stock file the project changed;
+- `not re-added … (deleted: review it)`: a stock file whose deletion was
+  approved;
+- `kept … (clash: review it)` or `(removed upstream: review it)`: a project
+  file at a new shipped file's path, or a file the new version no longer
+  ships. It stays and from then on counts as a project component.
+
+`SDD status` then shows `to review: <files> (<reason>)`, and the design has
+drift. Go through each listed file with the operator: keep the project's
+version, take the new one, or merge them. Then show the gallery and
+`SDD approve design`, which clears the list.

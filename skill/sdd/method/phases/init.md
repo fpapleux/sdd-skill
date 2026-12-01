@@ -25,6 +25,13 @@ You are setting up the repository with the operator.
    platforms). Write any answers under `## Project rules`.
 6. **Gate: constitution.** Ask the operator to approve it. When they approve,
    run `SDD approve constitution --evidence "<their words, where, date>"`.
-7. Report what was created (`specs/`, AGENTS.md section, `@AGENTS.md` in
+7. **UI.** Ask whether the project has a user interface. If yes, agree on a
+   folder outside `specs/` (for example `web`) and run
+   `SDD ui setup <folder>`. It prints an install command
+   (`install: cd <folder> && npm install`) that `SDD` does not run: run it
+   yourself or ask the operator to. Then follow `method/ui.md`: theme, gallery,
+   `SDD approve design`. Until that approval every gate refuses. If no, skip
+   this step; it can be done at a later `propose`.
+8. Report what was created (`specs/`, AGENTS.md section, `@AGENTS.md` in
    CLAUDE.md). Remind them to commit `specs/` with the code. Next:
    `sdd quick "<idea>"`.

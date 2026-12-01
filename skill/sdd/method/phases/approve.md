@@ -7,6 +7,9 @@ it against the right gate.
    - The constitution isn't approved, or `SDD status` reports that it
      changed since approval → `constitution`. Show the operator what
      changed (use `git diff -- specs/constitution.md`) before asking.
+   - `SDD status` reports that the design has unapproved changes →
+     `design`. Show the operator the gallery (`/gallery`) and the files it
+     names before asking (`method/ui.md`).
    - A spec amendment is pending (`SDD status` says so) → `amend`. Check
      that it is logged under `## Amendments` first.
    - `mini`, `draft` → `plan`.

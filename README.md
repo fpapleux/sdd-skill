@@ -48,7 +48,7 @@ the full study in [sdd-skill-study.md](sdd-skill-study.md).
 - [The two dials](#the-two-dials)
 - [The script, sdd.py](#the-script-sddpy)
 - [How SDD compares](#how-sdd-compares)
-- [Working with existing code](#working-with-existing-code)
+- [Working with existing code](#working-with-existing-code) · [Building a UI](#building-a-ui)
 - [Reference](#reference) · [Current limitations](#current-limitations)
 - [Roadmap](#roadmap) · [Release notes](RELEASE_NOTES.md)
 - [FAQ](#faq) · [Development](#development) · [License](#license)
@@ -211,6 +211,9 @@ specs/
   archive/0001-total-command/spec.md   # finished changes
   defects.md                       # failures found during runs, and your decisions
   .sdd/active                      # which change is active
+  ui.json                          # projects with a UI: the UI record
+  design-approvals.md              # projects with a UI: your design approvals
+web/design/                        # projects with a UI: the design profile (theme.css)
 AGENTS.md                          # short SDD section (read by Codex and others)
 CLAUDE.md                          # gains "@AGENTS.md" (read by Claude Code)
 ```
@@ -450,7 +453,7 @@ python3 ~/.claude/skills/sdd/scripts/sdd.py next-req DUR     # next free require
 
 Other commands: `init`, `new`, `round`, `analyze [--json]`, `next`, `approve`,
 `advance`, `archive`, `use`, `replay --base <rev>`, `mutate`,
-`test <T<n>|component <PREFIX>|full>`, `sort-failures <file>` and `defect add|decide|close`. Run `sdd.py --help` for
+`test <T<n>|component <PREFIX>|full>`, `sort-failures <file>`, `defect add|decide|close` and `ui setup|update`. Run `sdd.py --help` for
 details. Exit code `1` means errors were found.
 
 ---
@@ -483,6 +486,35 @@ agent writes the new behavior as a requirement and lists it in the digest as
 **"Changes existing behavior: old → new"**, so that you approve it knowingly.
 Drafting specs for untouched existing code (`sdd baseline`) is planned for v2.
 
+## Building a UI
+
+Since 1.2.0 the skill ships a UI standard: a Next.js app with every shadcn
+component pre-configured (Base UI, style `base-nova`, base color `mist`,
+lucide icons), a layout layer with named steps for page width, spacing and
+type, page templates, the rules for building screens, lint rules that enforce
+them, and a catalog of every part. Agents build each screen from the catalog,
+so you only say which components go where, and every screen in the project
+looks like the rest.
+
+Your project's own look lives in one design profile, `<folder>/design/`: the
+theme (`theme.css`: colors, fonts, radius, borders, shadows and the values
+behind the named steps) and your own components. The agent turns your colors,
+fonts, logo and screenshots into the theme.
+
+| Command | What it does |
+| --- | --- |
+| `sdd.py ui setup <folder>` | Writes the app, the design profile and `specs/ui.json`, and prints the install command (it never installs packages) |
+| `sdd.py approve design --evidence "..."` | Records your approval of the design after you have seen the gallery page (`/gallery`), with a fingerprint of the design |
+| `sdd.py ui update` | After a new SDD version: replaces the stock files you never changed, keeps the ones you changed and lists them for review |
+
+**The design gate.** `sdd.py` fingerprints the theme, the stock files you
+changed and your own components. Any change you haven't approved is drift:
+`status` and `check` name each changed file, and every gate refuses until
+you approve the design again or the files are reverted. A UI that was set up
+but never approved counts as drift. An agent may propose a design change
+but can't make one silently: it goes through a change and a new design
+approval. Projects without a UI are not affected.
+
 ## Reference
 
 ### Phases
@@ -498,7 +530,7 @@ Drafting specs for untouched existing code (`sdd baseline`) is planned for v2.
 | `sdd tasks` | Test-first plan, then the plan gate |
 | `sdd analyze` | Cross-artifact check: the design traces to the requirements, every failure mode has an outcome, every listed interface has a contract, plus clause and balance warnings. The plan gate runs it too. |
 | `sdd next` | List the steps to the next gate, then run them one by one; it stops at the gate |
-| `sdd approve` | Record your approval of the pending gate: constitution, spec, plan, results, or an amendment |
+| `sdd approve` | Record your approval of the pending gate: constitution, spec, plan, results, an amendment, or the UI design |
 | `sdd implement [T3\|T1-T45\|next\|all]` | Red → green → refactor, task by task; a range runs to its end on one authorization, with task, component and full-suite test levels |
 | `sdd amend "<reason>"` | Change the approved spec mid-work: logged, shown to you, approved |
 | `sdd bug "<symptom>"` | Defect change: reproduce, trace to the spec (violated requirement or spec gap), regression test first |
@@ -556,7 +588,8 @@ Versions follow `MAJOR.MINOR.BUILD`; MAJOR becomes 1 when v1 is complete.
 | **v1** | `standard` size (separate proposal / design / tasks / verification files, three gates); `clarify` with a Spec Critic coverage audit; subagent fan-out (a prime model orchestrates; the Critic and Verifier run as read-only subagents on strong models, routine tasks on cheaper ones; a fresh session is the fallback in Codex); `analyze`; `bug` and `amend` phases; a scripted test runner (1.0.0 added a run plan, a baseline and run reuse; 1.1.0 removed them, leaving a runner that reports failures). **Complete in 1.1.0.** |
 | **v2** | Impact-targeted testing (change 0010); a change retires the known gaps it resolves (change 0009); `harden <capability> --to <level>`; **releases** (build once, approval bound to the package digest) and **deploy** (approval bound to target and digest, receipts, rollback), with delivery profiles and install options offered as a choice; `production` assurance: blocking diff coverage, adversarial probing; opt-in git pre-commit gate and CI recipe; `baseline` for existing code |
 | **v3** | `full` size and `critical` assurance (contracts, decision records, mutation and property-based testing); Claude Code plugin + marketplace; an eval suite run in both tools |
-| **Later** | Not scheduled, after v1: a UX design capability (user journeys, flows, wireframes) and a UI design capability (style guide, style sheets, UI mock-ups) |
+| **UI** | The UI standard (change 0012, in 1.2.0). Planned: screen specs checked against the catalog (0013), frameworks other than Next.js (0014), domain template packs such as commerce pages (0015), visual tests of screens (0016), importing a design from a design tool (0017), finding and upgrading the UI of an existing project (0018) |
+| **Later** | Not scheduled: a UX design capability (user journeys, flows, wireframes) |
 
 v1 was built in increments, each one an SDD change from increment 4 on:
 
@@ -643,14 +676,31 @@ python3 -m unittest tests.test_sdd     # the script's test suite
 | `skill/sdd/templates/` | Constitution, change spec, capability spec, AGENTS.md section |
 | `skill/sdd/scripts/sdd.py` | The deterministic helper (Python standard library only) |
 | `skill/sdd/agents/openai.yaml` | Codex UI metadata |
+| `skill/sdd/ui/` | The shipped UI standard: `app/` (the Next.js app), `profile/theme.css` (the starter theme), `manifest.json` (each shipped file's fingerprint) |
+| `tools/ui_release.py` | Release step for the UI standard; not shipped |
 | `tests/test_sdd.py` | Tests for `sdd.py`, including failure cases |
 | `docs/two-dials.html` / `.pdf` | The two-dials guide. Rebuild with `weasyprint docs/two-dials.html docs/two-dials.pdf`, and keep the README section in sync. |
 | `sdd-skill-study.md` | Design study: rationale, landscape review, decisions |
 
 **Versioning:** `MAJOR.MINOR.BUILD`, recorded in `skill/sdd/SKILL.md`.
-- Every push raises MINOR and resets BUILD.
-- Every release-candidate build raises BUILD.
-- MAJOR becomes 1 when v1 is complete.
+- A small functional change raises MINOR and resets BUILD to 0. Each MINOR
+  is tagged on GitHub (`v<MAJOR>.<MINOR>.0`).
+- Every build raises BUILD, pushed or not. Every push raises it at least
+  once, so no two pushes carry the same version.
+- MAJOR became 1 when v1 was complete.
+
+**Release checklist:**
+1. Raise the version in `skill/sdd/SKILL.md` and add a `RELEASE_NOTES.md`
+   entry.
+2. Refresh the UI standard: `python3 tools/ui_release.py <shadcn checkout>
+   <scratch app>` copies the regenerated shadcn components, records the
+   upstream commit, rewrites `skill/sdd/ui/manifest.json` with the new
+   version, and runs install, lint, the formatter check, the type check and
+   the build in the scratch app. When the components are not refreshed,
+   `python3 tools/ui_release.py --manifest-only` rewrites only the manifest
+   (version and hashes).
+3. Commit, then `python3 tools/ui_release.py --check-clone` checks the
+   manifest on a fresh clone.
 
 The skill is developed with its own discipline. Since 0.5.0 this repository
 runs SDD on itself at `production` assurance (see `specs/`), using a pinned
