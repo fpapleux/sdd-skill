@@ -135,6 +135,9 @@ specs/
                                #   tasks.md, verification.md
   archive/NNNN-slug/spec.md    # finished changes
   .sdd/active                  # the active change ID
+  ui.json                      # projects with a UI: the UI record (method/ui.md)
+  design-approvals.md          # projects with a UI: the design approvals
+<folder>/design/             # projects with a UI: the design profile (theme.css)
 AGENTS.md                    # SDD section (read by Codex)
 CLAUDE.md                    # contains @AGENTS.md (read by Claude Code)
 ```

@@ -46,6 +46,7 @@ from xml.etree import ElementTree as ET
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 TEMPLATES = SKILL_DIR / "templates"
+UI_DIR = SKILL_DIR / "ui"  # the shipped UI standard: manifest.json, app/, profile/
 
 LEVELS = ["prototype", "internal", "production", "critical"]
 LEVEL_MEANING = {
@@ -156,9 +157,12 @@ DEFECT_FIELD = re.compile(r"^\s*[-*]\s*([A-Za-z][A-Za-z ]*?)\s*:\s*(.*)$")
 AMENDMENT_ENTRY = re.compile(r"^\s*[-*]\s*A\d+\b")
 LOCK_ERROR = "the spec changed since it was approved"
 CONSTITUTION_ERROR = "the constitution changed since approval"
+DESIGN_DRIFT = "the design has unapproved changes"
 CONSTITUTION_BOOKKEEPING = ("approved", "fingerprint", "approved_level")
 ROW_FINGERPRINT = re.compile(
     r"· fingerprint ([0-9a-f]{12}) · level ([a-z]+)(?: · assurance lowered [a-z]+ → [a-z]+)?\s*$")
+DESIGN_ROW = re.compile(r"· fingerprint ([0-9a-f]{12})\s*$")
+DESIGN_APPROVALS_HEADER = "# Design approvals\n\n## Approvals\n| Gate | Date | Evidence |\n| --- | --- | --- |\n"
 VERDICT_LINE = re.compile(r"^\s*(?:(?:[-*+]|\d+[.)])\s+)?[*_]*verdict[*_]*\s*:[*_\s]*([A-Za-z]*)(.*)$", re.I)
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build",
              ".tox", ".mypy_cache", ".pytest_cache", "target", ".next"}
@@ -710,6 +714,46 @@ class Project:
         return {"text": text, "fm": fm, "current": current, "reference": reference,
                 "changed": changed, "approved_level": approved_level}
 
+    def ui_state(self) -> dict:
+        """The design against its newest design approval row (REQ-UIK-002, REQ-UIK-003)."""
+        record_path, approvals = ui_record_path(self), design_approvals_path(self)
+        state = {"has_ui": record_path.exists(), "rows": [], "problem": None, "record": None,
+                 "fingerprint": None, "reference": None, "drift": False, "items": [], "review": {}}
+        try:
+            if approvals.exists():
+                state["rows"] = approval_rows(approvals.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, ValueError) as exc:
+            state["problem"] = f"the design approvals file can't be read (specs/design-approvals.md): {exc}"
+            state["drift"] = True
+            return state
+        for cells in state["rows"]:
+            match = DESIGN_ROW.search(cells[-1])
+            if match:
+                state["reference"] = match.group(1)
+        if not state["has_ui"]:
+            if state["rows"]:
+                state["problem"] = "the UI record is missing (specs/ui.json)"
+                state["drift"] = True
+            return state
+        try:
+            record = json.loads(record_path.read_text(encoding="utf-8"))
+            if not ui_record_shaped(record) or not ui_folder_inside(self, record["folder"]):
+                raise ValueError("not a UI record")
+        except (OSError, UnicodeDecodeError, ValueError) as exc:
+            state["problem"] = f"the UI record can't be read (specs/ui.json): {exc}"
+            state["drift"] = True
+            return state
+        state["record"], state["review"] = record, record.get("review", {})
+        theme = f"{record['folder']}/design/theme.css"
+        if not (self.root / theme).is_file():
+            state["problem"] = f"the design profile is missing ({theme})"
+        state["fingerprint"] = design_fingerprint(design_entries(self, record))
+        state["drift"] = state["fingerprint"] != state["reference"]
+        if state["drift"]:
+            state["items"] = drift_items(self, record, state["reference"])
+        state["drift"] = state["drift"] or bool(state["problem"])
+        return state
+
     def level(self) -> str:
         """The project level: the approved one while the constitution has unapproved edits."""
         state = self.constitution_state()
@@ -915,6 +959,9 @@ def analyze(project: Project, path: Path, stage: str = "auto") -> Report:
     if project.constitution_state()["changed"]:
         err(f"{CONSTITUTION_ERROR}: review the edits, then sdd approve (constitution); "
             "the gates refuse until then")
+    design = project.ui_state()
+    if design["drift"]:  # REQ-UIK-004: every gate refuses through analyze()
+        err(f"{design_drift_line(design)}; the gates refuse until then")
     if spec_edited_since_approval(fm, text):
         err(f"{LOCK_ERROR} (Intent, Defect, Scope, Requirements or Known gaps): log it under "
             "## Amendments and get the operator's approval (sdd amend)")
@@ -1454,6 +1501,7 @@ def cmd_new(project: Project, args) -> int:
 def cmd_status(project: Project, args) -> int:
     project.require_init()
     state = project.constitution_state()
+    design = project.ui_state()
     constitution = state["fm"]
     effective = project.level()
     pending = constitution.get("assurance") if state["changed"] and \
@@ -1485,6 +1533,12 @@ def cmd_status(project: Project, args) -> int:
         data["next"] = "sdd quick \"<idea>\" (or sdd propose \"<idea>\")"
     log = read_defect_log(project)  # the log belongs to the project, not to a change
     data["defects"] = defect_counts(log)
+    if design["has_ui"] or design["rows"] or design["problem"]:
+        record = design["record"] or {}
+        data["design_drift"] = design["drift"]
+        data["design"] = {"folder": record.get("folder"), "version": record.get("version"),
+                          "items": design["items"], "problem": design["problem"],
+                          "review": design["review"]}
     if args.json:
         print(json.dumps(data, indent=2))
         return 0
@@ -1493,6 +1547,14 @@ def cmd_status(project: Project, args) -> int:
           + ("" if data["constitution_approved"] else " (constitution not approved)"))
     if state["changed"]:
         print(f"{CONSTITUTION_ERROR}: review the edits, then sdd approve")
+    if design["has_ui"] and not design["drift"]:
+        record = design["record"]
+        print(f"design: {record['folder']} · standard {record['version']} · approved")
+    elif design["drift"]:
+        print(design_drift_line(design))
+    if design["review"]:  # REQ-UIK-005: until the next design approval
+        folder = design["record"]["folder"]
+        print("to review: " + ", ".join(f"{folder}/{rel} ({why})" for rel, why in sorted(design["review"].items())))
     change = data["change"]
     if change:
         sc, tk = change["scenarios"], change["tasks"]
@@ -1543,13 +1605,31 @@ def defect_findings(project: Project, report: Report) -> None:
 
 def cmd_check(project: Project, args) -> int:
     project.require_init()
-    report = analyze(project, project.current(args.change), args.stage)
+    design = project.ui_state()
+    drift = design_drift_line(design)
+    if not (args.change or project.active()) and (design["has_ui"] or design["rows"] or design["problem"]):
+        return check_design_only(design, drift, args.json)  # REQ-UIK-003: no active change
+    report = analyze(project, project.current(args.change), args.stage)  # the drift error comes from analyze()
     defect_findings(project, report)
     if args.json:
         print(json.dumps(report_json(report), indent=2))
     else:
         print(report.render())
     return 0 if report.ok else 1
+
+
+def check_design_only(design: dict, drift, as_json: bool) -> int:
+    """check with no active change in a project with a UI: the design findings only."""
+    errors = [drift] if drift else []
+    if as_json:
+        print(json.dumps({"ok": not errors, "stage": "design", "errors": errors, "warnings": []}, indent=2))
+        return 1 if errors else 0
+    print("check design (no active change)")
+    if errors:
+        print(f"errors ({len(errors)}):")
+        print(f"  - {drift}")
+    print("result: " + ("FAIL" if errors else "OK"))
+    return 1 if errors else 0
 
 
 def design_view(path: Path):
@@ -1885,13 +1965,15 @@ def amendment_logged(whole: str) -> bool:
 
 def early_lines(project: Project, path: Path, fm: dict):
     """The one line (or amend step and gate) that replaces everything else, or None, in design.md's
-    order: an abandoned change, a changed constitution, an edited approved spec (its amend gate alone
+    order: an abandoned change, a changed constitution, design drift, an edited approved spec (its amend gate alone
     once the edit is logged), a blocked change."""
     if fm.get("status") == "abandoned":
         return ["nothing to run: the change is abandoned"]
     changed = project.constitution_state()["changed"]
     if changed:
         return [f"{CONSTITUTION_ERROR}: review it, then sdd approve (constitution)"]
+    if project.ui_state()["drift"]:  # REQ-UIK-003, after the constitution's line
+        return [f"{DESIGN_DRIFT}: review the gallery, then sdd approve design"]
     whole = change_text(path)
     if spec_edited_since_approval(fm, whole):
         if not amendment_logged(whole):
@@ -2028,6 +2110,8 @@ def cmd_approve(project: Project, args) -> int:
     evidence = args.evidence.strip()
     if not evidence:
         raise SddError("approval needs --evidence: the operator's words and where they were given")
+    if args.gate == "design":  # before project.current(): it needs no active change
+        return approve_design(project, evidence)
     if args.gate == "constitution":
         state = project.constitution_state()
         text, fm = state["text"], state["fm"]
@@ -3115,6 +3199,381 @@ def cmd_defect_close(project: Project, args) -> int:
     return 0
 
 
+# ---------------------------------------------------------------- ui (REQ-UIK)
+
+def ui_record_path(project: Project) -> Path:
+    return project.specs / "ui.json"
+
+
+def ui_staging(project: Project) -> Path:
+    return project.specs / ".sdd" / "ui-staging"
+
+
+def ui_record_shaped(record) -> bool:
+    """A UI record has a text folder and version, objects for bases, kept, review and approved."""
+    return isinstance(record, dict) and isinstance(record.get("folder"), str) \
+        and isinstance(record.get("bases"), dict) \
+        and all(isinstance(record.get(k, {}), dict) for k in ("kept", "review", "approved")) \
+        and isinstance(record.get("version", ""), str)
+
+
+def ui_folder_inside(project, folder: str) -> bool:
+    """A record's folder is relative and stays inside the project, so nothing outside is read."""
+    return bool(folder) and not Path(folder).is_absolute() and inside(project.root / folder, project.root)
+
+
+def file_sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def inside(path: Path, base: Path) -> bool:
+    """True when the nearest existing ancestor of path (resolved), or a parent of it, is base:
+    a symlink is followed and a case variant of base matches on a case-insensitive disk."""
+    resolved = path.resolve()
+    existing = next(p for p in [resolved, *resolved.parents] if p.exists())
+    for candidate in [existing, *existing.parents]:
+        with contextlib.suppress(OSError):
+            if os.path.samefile(candidate, base):
+                return True
+    return False
+
+
+def load_standard() -> tuple:
+    """The installed UI standard's version and its files {path under app/: sha256}."""
+    manifest = json.loads((UI_DIR / "manifest.json").read_text(encoding="utf-8"))
+    files = dict(manifest["files"])
+    for rel in sorted(files):
+        if not (UI_DIR / "app" / rel).is_file():
+            raise SddError(f"the installed UI standard is missing {rel} (listed in its manifest)")
+        if file_sha256(UI_DIR / "app" / rel) != files[rel]:
+            raise SddError(f"the installed UI standard's {rel} does not match the manifest")
+    return manifest["version"], files
+
+
+def copy_file(source: Path, target: Path):
+    """Copy one file's bytes; the one place set-up and update write a shipped file."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, target)
+
+
+def write_ui_record(project: Project, record: dict):
+    write_atomic(ui_record_path(project), json.dumps(record, indent=2, sort_keys=True) + "\n")
+
+
+def design_approvals_path(project: Project) -> Path:
+    return project.specs / "design-approvals.md"
+
+
+def shipped_changes(project: Project, record: dict) -> list:
+    """Shipped files, not kept, that differ from their base or are missing."""
+    web = project.root / record["folder"]
+    return [rel for rel in sorted(set(record["bases"]) - set(record.get("kept", {})))
+            if not (web / rel).is_file() or file_sha256(web / rel) != record["bases"][rel]]
+
+
+UI_SKIP_DIRS = {"node_modules", ".git", ".next"}  # anywhere in the UI folder; out/ only at its top
+UI_LOCK_FILES = {"package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock",
+                 "bun.lock", "bun.lockb"}
+UI_JUNK = re.compile(r"(\.DS_Store|Thumbs\.db|.*~|.*\.swp|.*\.bak|.*\.orig)$")
+
+
+def app_files(web: Path) -> list:
+    """Every file under the UI folder, without walking installed packages, build output or .git."""
+    found = []
+    for top, dirs, files in os.walk(web):
+        here = Path(top)
+        dirs[:] = sorted(d for d in dirs if d not in UI_SKIP_DIRS and not (here == web and d == "out"))
+        found += [here / name for name in sorted(files) if (here / name).is_file()]
+    return found
+
+
+def never_counts(rel: str, shipped: dict) -> bool:
+    """A UI-folder file that is never a project component: a page not on the manifest, build output,
+    a package lock, or OS or editor junk (REQ-UIK-003); app_files never walks into packages,
+    .next/, out/ or .git/."""
+    parts = rel.split("/")
+    name = parts[-1]
+    if parts[0] == "app" and name.split(".")[0] == "page" and "." in name and rel not in shipped:
+        return True
+    return (name in UI_LOCK_FILES or name.endswith(".tsbuildinfo") or rel == "next-env.d.ts"
+            or bool(UI_JUNK.fullmatch(name)))
+
+
+def design_entries(project: Project, record: dict) -> dict:
+    """What the design fingerprint covers: {project path: bytes, or None for a removed shipped file}."""
+    folder = record["folder"]
+    web = project.root / folder
+    kept = set(record.get("kept", {}))
+    shipped = set(record["bases"]) - kept
+    entries = {"specs/ui.json": ui_record_path(project).read_bytes()}
+    for path in app_files(web):
+        rel = path.relative_to(web).as_posix()
+        if rel not in shipped and rel != "design/approved.json" \
+                and (rel in kept or not never_counts(rel, record["bases"])):
+            entries[f"{folder}/{rel}"] = path.read_bytes()
+    for rel in shipped_changes(project, record):
+        path = web / rel
+        entries[f"{folder}/{rel}"] = path.read_bytes() if path.is_file() else None
+    return entries
+
+
+def design_fingerprint(entries: dict) -> str:
+    """12 hex of SHA-256 over 'path NUL f<length> NUL bytes' per entry, 'path NUL r NUL' if removed."""
+    digest = hashlib.sha256()
+    for path in sorted(entries):
+        data = entries[path]
+        digest.update(path.encode() + b"\0" + (b"r\0" if data is None else b"f%d\0" % len(data) + data))
+    return digest.hexdigest()[:12]
+
+
+def design_items(project: Project, record: dict) -> dict:
+    """The names drift is reported by, with their hashes: each fingerprinted file but the UI record,
+    and each shipped file not kept ('removed' when missing), so a rewritten base still names it."""
+    folder, web = record["folder"], project.root / record["folder"]
+    items = {path: "removed" if data is None else hashlib.sha256(data).hexdigest()
+             for path, data in design_entries(project, record).items() if path != "specs/ui.json"}
+    for rel in sorted(set(record["bases"]) - set(record.get("kept", {}))):
+        path = web / rel
+        items[f"{folder}/{rel}"] = file_sha256(path) if path.is_file() else "removed"
+    return dict(sorted(items.items()))
+
+
+def record_hash(record: dict) -> str:
+    """The UI record's hash without its own entry in 'approved': an edit anywhere else in it shows."""
+    approved = {k: v for k, v in record.get("approved", {}).items() if k != "specs/ui.json"}
+    return hashlib.sha256(json.dumps(dict(record, approved=approved), sort_keys=True).encode()).hexdigest()
+
+
+def drift_items(project: Project, record: dict, reference) -> list:
+    """Each drifted item named: the theme, a file added, changed or removed, the UI record."""
+    if reference is None:
+        return ["never approved"]
+    record_item = "the UI record (specs/ui.json) changed"
+    if "approved" not in record:
+        return [record_item]
+    approved, current = record["approved"], design_items(project, record)
+    theme = f"{record['folder']}/design/theme.css"
+    names = [] if approved.get("specs/ui.json") == record_hash(record) else [record_item]
+    for path in sorted((set(approved) | set(current)) - {"specs/ui.json"}):
+        old, new = approved.get(path, "removed"), current.get(path, "removed")
+        if old == new:
+            continue
+        kind = "added" if old == "removed" else "removed" if new == "removed" else "changed"
+        names.append(f"{'the theme (' + path + ')' if path == theme else path} {kind}")
+    return names or [record_item]  # only the record's bytes differ, e.g. its layout
+
+
+def design_drift_line(state: dict):
+    """The drift line status and check print, or None when the design matches its approval."""
+    if not state["drift"]:
+        return None
+    named = state["problem"] or ", ".join(state["items"])
+    return f"{DESIGN_DRIFT}: {named}: review the gallery, then sdd approve design"
+
+
+def approve_design(project: Project, evidence: str) -> int:
+    state = project.ui_state()
+    if not state["has_ui"] and not state["rows"]:  # REQ-UIK-002.N3
+        raise SddError("no UI is set up: sdd.py ui setup <folder>")
+    if state["problem"]:
+        raise SddError(state["problem"])
+    record = state["record"]
+    web = project.root / record["folder"]
+    if state["reference"] and not state["drift"]:
+        raise SddError("nothing changed since approval: the design matches its last approval")
+    path = design_approvals_path(project)
+    if not path.exists():
+        path.write_text(DESIGN_APPROVALS_HEADER)
+    changed = shipped_changes(project, record)
+    write_atomic(web / "design" / "approved.json", json.dumps({"changed": changed}, indent=2) + "\n")
+    record = dict(record, review={}, approved=design_items(project, record))
+    record["approved"]["specs/ui.json"] = record_hash(record)
+    write_ui_record(project, record)
+    fingerprint = design_fingerprint(design_entries(project, record))
+    again = state["reference"] is not None
+    append_approval(path, "design (re-approval)" if again else "design", f"{evidence} · fingerprint {fingerprint}")
+    print(f"design {'re-approval recorded' if again else 'approved'} · fingerprint {fingerprint}")
+    return 0
+
+
+def clear_staging(project: Project):
+    """Remove the staging folder, a leftover of a killed run included."""
+    staging = ui_staging(project)
+    if staging.exists():
+        shutil.rmtree(staging)
+
+
+def cmd_ui_setup(project: Project, args) -> int:
+    project.require_init()  # set-up's first refusal: not initialized
+    folder = args.folder
+    if not folder:
+        raise SddError("a folder is required: sdd.py ui setup <folder>")
+    if ui_record_path(project).exists():
+        raise SddError("this project already has a UI (specs/ui.json)")
+    target = project.root / folder
+    if Path(folder).is_absolute() or not inside(target, project.root):
+        raise SddError("folder must be inside the project")
+    if inside(target, project.specs):
+        raise SddError("folder must be outside specs/")
+    if target.exists() and not target.is_dir():
+        raise SddError(f"{folder} is not a folder")
+    if target.is_dir() and any(target.iterdir()):
+        raise SddError(f"{folder} is not empty")
+    version, files = load_standard()
+    staging = ui_staging(project)
+    app = staging / "app"
+    shown = Path(folder).as_posix()
+    sources = [(UI_DIR / "app" / rel, rel) for rel in sorted(files)]
+    sources.append((UI_DIR / "profile" / "theme.css", "design/theme.css"))
+    written, was_empty, moved, current = [], target.is_dir(), False, ""
+    try:
+        current = "specs/.sdd/ui-staging"
+        undo_staging(project)  # a leftover of a killed run
+        app.mkdir(parents=True)
+        (staging / ".gitignore").write_text("*\n")
+        for source, rel in sources:
+            current = f"{shown}/{rel}"
+            copy_file(source, app / rel)
+            written.append(rel)
+        current = shown
+        if was_empty:
+            target.rmdir()  # an empty folder: the staged app takes its place
+        os.replace(app, target)
+        moved = True
+        current = "specs/ui.json"
+        write_ui_record(project, {"folder": shown, "version": version,
+                                  "bases": files, "kept": {}, "review": {}})
+    except OSError as exc:
+        undo = [lambda: moved and shutil.rmtree(target),
+                lambda: was_empty and not target.exists() and target.mkdir(),
+                lambda: clear_staging(project)]
+        for step in undo:
+            with contextlib.suppress(OSError):
+                step()
+        raise SddError(f"could not write {current}: {exc.strerror or exc}; the project is unchanged")
+    clear_staging(project)
+    print(f"ui setup: standard {version} in {shown}")
+    for rel in written:
+        print(f"  wrote {shown}/{rel}")
+    print("  wrote specs/ui.json")
+    print(f"install: cd {shown} && npm install")
+    return 0
+
+
+def version_key(version: str) -> tuple:
+    """A MAJOR.MINOR.BUILD version as integers, so 1.10.0 sorts after 1.9.0."""
+    return tuple(int(part) for part in version.split("."))
+
+
+def update_outcomes(record: dict, web: Path, files: dict) -> tuple:
+    """Each path's outcome for an update to the manifest files (REQ-UIK-005): (writes, review, kept, lines)."""
+    bases, kept = record["bases"], dict(record.get("kept", {}))
+    writes, review, lines = [], {}, []
+    for rel in sorted(files):
+        path = web / rel
+        if rel in bases and rel not in kept:
+            if not path.is_file():  # its deletion was approved: not re-added
+                review[rel] = "deleted"
+                lines.append(("not re-added", rel, "deleted: review it"))
+            elif file_sha256(path) != bases[rel]:
+                review[rel] = "changed"
+                lines.append(("kept", rel, "changed: review it"))
+            elif files[rel] == bases[rel]:
+                lines.append(("unchanged", rel, ""))
+            else:
+                writes.append(rel)
+                lines.append(("replaced", rel, ""))
+        elif path.exists() or rel in kept:  # the project's file at a newly shipped path, or one kept
+            kept[rel] = review[rel] = "clash"
+            lines.append(("kept", rel, "clash: review it"))
+        else:
+            writes.append(rel)
+            lines.append(("added", rel, ""))
+    for rel in sorted(set(bases) - set(files) - set(kept)):
+        if (web / rel).is_file():  # no longer shipped: the project's own component from now on
+            kept[rel] = review[rel] = "removed upstream"
+            lines.append(("kept", rel, "removed upstream: review it"))
+    return writes, review, kept, lines
+
+
+def undo_staging(project: Project):
+    """Undo what the staging folder's journal lists (an update that stopped part way), then remove
+    the folder; an update whose UI record was written is complete and is not undone."""
+    staging = ui_staging(project)
+    journal_path = staging / "journal.json"
+    if journal_path.is_file():
+        journal = json.loads(journal_path.read_text(encoding="utf-8"))
+        record = ui_record_path(project)
+        done = record.is_file() and record.read_text(encoding="utf-8") == journal["record"]
+        for entry in [] if done else reversed(journal["entries"]):
+            target, backup = project.root / entry["path"], staging / "backup" / entry["path"]
+            if backup.exists():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                os.replace(backup, target)
+            elif not entry["replaced"] and target.exists():
+                target.unlink()
+    clear_staging(project)
+
+
+def apply_update(project: Project, folder: str, writes: list, record: dict):
+    """Stage each new file, then swap: each replaced file goes to backup/ first, listed in journal.json;
+    specs/ui.json is written last. An OSError undoes the swap: the project is unchanged."""
+    web, staging = project.root / folder, ui_staging(project)
+    current = "specs/.sdd/ui-staging"
+    try:
+        (staging / "new").mkdir(parents=True)
+        (staging / ".gitignore").write_text("*\n")
+        for rel in writes:
+            current = f"{folder}/{rel}"
+            copy_file(UI_DIR / "app" / rel, staging / "new" / rel)
+        journal = {"record": json.dumps(record, indent=2, sort_keys=True) + "\n", "entries": []}
+        for rel in writes:
+            current = f"{folder}/{rel}"
+            target, backup = web / rel, staging / "backup" / f"{folder}/{rel}"
+            entry = {"path": f"{folder}/{rel}", "replaced": target.exists()}
+            journal["entries"].append(entry)  # listed before it is done, so a killed run is undone
+            write_atomic(staging / "journal.json", json.dumps(journal, indent=2) + "\n")
+            if entry["replaced"]:
+                backup.parent.mkdir(parents=True, exist_ok=True)
+                os.replace(target, backup)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(staging / "new" / rel, target)
+        current = "specs/ui.json"
+        write_ui_record(project, record)
+    except OSError as exc:
+        with contextlib.suppress(OSError):
+            undo_staging(project)
+        raise SddError(f"could not write {current}: {exc.strerror or exc}; the project is unchanged")
+    with contextlib.suppress(OSError):  # done: a leftover folder is removed by the next run
+        clear_staging(project)
+
+
+def cmd_ui_update(project: Project, args) -> int:
+    project.require_init()
+    undo_staging(project)  # a leftover of a killed run, before anything is read
+    state = project.ui_state()
+    if not state["has_ui"] and not state["rows"]:  # REQ-UIK-005.N3, before the drift check
+        raise SddError("no UI is set up: sdd.py ui setup <folder>")
+    if state["drift"]:  # REQ-UIK-005: the drift check runs first, even at the current version
+        raise SddError(f"{design_drift_line(state)}; ui update refuses until then")
+    record = state["record"]
+    version, files = load_standard()
+    if version_key(version) < version_key(record["version"]):
+        raise SddError(f"installed standard {version} is older than {record['version']}: update SDD first")
+    if version == record["version"] and files == record["bases"]:  # both, or it is an update
+        print(f"ui update: already up to date (standard {version})")
+        return 0
+    folder = record["folder"]
+    writes, review, kept, lines = update_outcomes(record, project.root / folder, files)
+    new_record = dict(record, version=version, bases=files, kept=kept, review=review)
+    apply_update(project, folder, writes, new_record)
+    print(f"ui update: standard {record['version']} -> {version} in {folder}")
+    for outcome, rel, note in lines:
+        print(f"  {outcome} {folder}/{rel}" + (f" ({note})" if note else ""))
+    print("  wrote specs/ui.json")
+    return 0
+
+
 # ---------------------------------------------------------------- entry point
 
 def build_parser() -> argparse.ArgumentParser:
@@ -3156,8 +3615,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_next)
 
     p = sub.add_parser("approve", help="record an operator approval")
-    p.add_argument("gate", choices=["constitution", "spec", "plan", "results", "amend"])
-    p.add_argument("--evidence", required=True)
+    p.add_argument("gate", choices=["constitution", "spec", "plan", "results", "amend", "design"])
+    p.add_argument("--evidence", default="")
     p.add_argument("--change")
     p.set_defaults(func=cmd_approve)
 
@@ -3206,6 +3665,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--change")
     p.add_argument("--passed-before")
     p.set_defaults(func=cmd_sort_failures)
+
+    p = sub.add_parser("ui", help="set up or update the project's UI from the shipped standard")
+    ui = p.add_subparsers(dest="ui_command", required=True)
+    p = ui.add_parser("setup", help="write the shipped Next.js app, the design profile and specs/ui.json")
+    p.add_argument("folder", nargs="?", help="the app folder, inside the project and outside specs/")
+    p.set_defaults(func=cmd_ui_setup)
+    p = ui.add_parser("update", help="bring the shipped files to the installed standard, keeping the project's edits")
+    p.set_defaults(func=cmd_ui_update)
 
     p = sub.add_parser("defect", help="record a defect in specs/defects.md")
     defect = p.add_subparsers(dest="defect_command", required=True)
