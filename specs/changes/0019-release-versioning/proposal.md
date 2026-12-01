@@ -19,7 +19,7 @@ Gates: spec (locks Intent, Defect, Scope, Requirements, Known gaps) → plan →
 <!-- Spec Author: why this change, for whom, and the outcome. Use the operator's
 words. No technology choices. -->
 
-Start after change 0012 is pushed. The operator: "a minor is a small
+Small: to be folded into whichever change comes next (operator, 2026-12-01). The operator: "a minor is a small
 functional change. a build is just a build." A small functional change
 raises MINOR and resets BUILD to 0. Every build raises BUILD, whether it is
 pushed or not, and every push raises it at least once, so the same build is
