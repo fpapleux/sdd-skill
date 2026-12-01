@@ -10,6 +10,14 @@ v1 increments 1–3 = 0.2–0.4).
 **Behavior** marks changes to what the skill or `sdd.py` does. Other entries
 are planning, specs and documentation.
 
+## 1.2.1 — 2026-12-01
+
+- Draft changes 0020 to 0031 record every pending roadmap item (releases,
+  deploy, production assurance, harden, git and CI checks, baseline, the
+  full size, critical assurance, a Claude Code plugin, an eval suite, team
+  branches, UX design), each with an early intent and scope. No behavior
+  change; the UI standard's manifest stays at 1.2.0.
+
 ## 1.2.0 — 2026-12-01
 
 The skill ships a UI standard that every SDD user interface is built from, by
