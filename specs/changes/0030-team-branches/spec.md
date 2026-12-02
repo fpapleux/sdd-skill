@@ -15,12 +15,13 @@ created: 2026-12-01
 <!-- Spec Author: why this change, for whom, and the outcome. Use the operator's
 words. No technology choices. 2–5 lines. -->
 
-Team-based development, proposed but not scheduled. SDD works for one developer per codebase. Several developers on branches need change numbers that can't clash, each branch writing only its own change folder, and one step on main that merges each change into the living spec. Open: how to repair a clash in requirement IDs, and whether that step runs in CI. An earlier attempt (per-branch folders, change 0011's first design) was backed out as too heavy, so keep it lean. Early draft: needs the proposal interview.
+Team-based development, proposed but not scheduled. SDD works for one developer per codebase. Several developers on branches need change numbers that can't clash, each branch writing only its own change folder, and one step on main that merges each change into the living spec. Open: how to repair a clash in requirement IDs, and whether that step runs in CI. An earlier attempt (per-branch folders, change 0011's first design) was backed out as too heavy, so keep it lean. A team discussion (2026-12-02) widened it: single-machine agent orchestration already works in Claude and Codex, but agents on different developers' machines need to coordinate work on a shared codebase, within the organization's security controls; outside agent frameworks are to be looked at. Early draft: needs the proposal interview.
 
 ## Scope
 - In:
   - Change numbers that don't clash between branches.
   - Merging each change into the living spec on main.
+  - Agents on different developers' machines coordinating work on one codebase, within the organization's security controls.
 - Out:
   - The CI recipe itself (0024).
 

@@ -17,6 +17,7 @@ Maintained by `sdd.py archive`. Do not edit by hand. -->
 
 ## Change history
 - 0001-approval-integrity — Results gate ignores the verdict; constitution edits go undetected (2026-10-14): added REQ-APR-001, added REQ-APR-002, added REQ-APR-003
+- 0032-propose-interview — A formal proposal interview with a full topic set (2026-12-02): added REQ-APR-004
 
 ## Requirements
 
@@ -127,3 +128,39 @@ levels, new, check and status shall refuse with an error naming the four levels.
 
 - N/A access: sdd.py runs locally with no users or roles; who may approve is governed by the agent rules
 - N/A dependency: only the local constitution file is read; a missing file is already reported as not initialized
+
+### REQ-APR-004 The constitution names the vision and the domain
+The constitution init writes shall hold a `## Vision` section and a
+`## Domain` section, and approve constitution shall refuse, changing
+nothing, while a Vision section has no text, or a Domain section has no
+bullet line (`-` or `*`) starting "Source:" (ignoring case) with text after
+it; a section whose text is "declined" passes, compared with comments
+removed, case ignored and a final period allowed. Each section is checked only
+when its heading is present, so a constitution without them is approved as
+before; while a heading is missing or its section is empty (no text, not
+"declined"), status shall print the note "the
+constitution has no vision: ask the operator for the vision, or record
+'declined'" (Domain likewise: "the constitution has no domain: ask the
+operator for the domain and its sources, or record 'declined'"), and check shall report it as a warning, neither changing its
+exit code; status --json is unchanged.
+
+| ID | Category | Given | When | Then |
+| --- | --- | --- | --- | --- |
+| S1 | happy | an empty folder | init --assurance internal | specs/constitution.md has the headings "## Vision" and "## Domain" · approved: no |
+| S2 | happy | a constitution with the vision "A spec-first helper for agent teams" and the domain line "- Source: the SDD method docs" | approve constitution --evidence "ok" | exit 0 · a constitution row with a fingerprint |
+| S4 | happy | a constitution whose Vision and Domain each read "declined" | approve constitution --evidence "ok" | exit 0 · a constitution row |
+| N1 | validation | a constitution whose Vision holds only a comment | approve constitution --evidence "ok" | exit 1 · error "the constitution's Vision is empty" · no row · the front matter is unchanged |
+| N2 | validation | a constitution whose Domain has text and no Source line | approve constitution --evidence "ok" | exit 1 · error "the constitution's Domain names no source" · no row · the front matter is unchanged |
+| S3 | state | a constitution approved by 1.2.1 with neither heading, then a rule edited | approve constitution --evidence "ok" | exit 0 · a "constitution (re-approval)" row |
+| S5 | state | a constitution with a Vision holding text and no Domain heading | approve constitution --evidence "ok" | exit 0 · a constitution row |
+| S6 | state | an approved constitution with neither heading | status | exit 0 · the Vision note and the Domain note · no file changed |
+| S7 | state | an approved constitution with a Vision and no Domain heading, and an active draft with no errors | check | exit 0 · a warning with the Domain note · no Vision note · no file changed |
+| S9 | state | a project just initialized | status | exit 0 · the Vision note and the Domain note · no file changed |
+| S8 | state | an approved constitution whose Vision and Domain each read "declined" | status | exit 0 · no Vision or Domain note |
+| B1 | boundary | a Domain with the line "- Source:" and nothing after it | approve constitution --evidence "ok" | exit 1 · error "the constitution's Domain names no source" · no row · the front matter is unchanged |
+| B2 | boundary | a Domain with two Source lines | approve constitution --evidence "ok" | exit 0 · a constitution row |
+| B3 | boundary | a Domain with the line "* source: the SDD method docs" | approve constitution --evidence "ok" | exit 0 · a constitution row |
+| B4 | boundary | a constitution whose Vision reads "Declined." under a template comment, and a Domain with a Source line | approve constitution --evidence "ok" | exit 0 · a constitution row |
+
+- N/A dependency: only the constitution is read; a missing one is the existing "not initialized" refusal
+- N/A access: sdd.py runs locally with no users or roles; who may approve is governed by the agent rules

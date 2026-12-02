@@ -28,6 +28,9 @@ spec. Roles: **Spec Author** for the defect record and requirements, and
    - Violates;
    - Root cause: now if you already know it. It is required before
      verification passes.
+
+   The defect intake replaces the proposal interview: leave the file's
+   `## Topics` table unfilled (`SDD check` does not read it for a defect).
 4. **Requirements.** Give `R1` the category of the failure (validation, state,
    dependency…). At `internal` and above, the usual coverage walk applies to
    every new or modified requirement.

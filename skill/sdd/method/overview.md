@@ -113,8 +113,13 @@ scenario or an N/A reason, and a **contract** entry for each new interface
 (`method/format.md`). `SDD analyze` checks them with the design trace, and
 the plan gate runs the same analysis.
 
+**Every change starts with the proposal interview** (`method/interview.md`):
+a fixed set of topics, answered in the operator's words and recorded in a
+`## Topics` table that `SDD check` reads before the spec gate.
+
 **The approved spec is locked.** Approval stores a fingerprint of Intent,
-Defect, Scope, Requirements and Known gaps. Changing any of them later is an
+Defect, Scope, Requirements and Known gaps, plus Topics and Terms when they
+hold text. Changing any of them later is an
 **amendment**: logged, shown to the operator and approved (`sdd amend`).
 Until then, `SDD check` fails. Tasks and Design notes stay editable.
 
@@ -126,7 +131,8 @@ living spec, so the bug can't return silently.
 
 ```text
 specs/
-  constitution.md            # assurance level + non-negotiable rules (operator-approved)
+  constitution.md            # vision, domain, assurance level + non-negotiable rules (operator-approved)
+  lexicon.md                 # the project's domain terms, each with its source (merged by SDD archive)
   capabilities/<name>/spec.md  # LIVING spec: current approved behavior (written by SDD archive)
   changes/NNNN-slug/spec.md    # in-flight mini change
   changes/NNNN-slug/           # in-flight standard change: proposal.md (front matter,
@@ -149,7 +155,7 @@ evidence) is in `method/format.md`. Read it before writing or editing a spec.
 
 | Command | Use |
 | --- | --- |
-| `SDD init --assurance <level> [--force]` | Create `specs/` and wire AGENTS.md/CLAUDE.md |
+| `SDD init --assurance <level> [--force]` | Create `specs/` (with `specs/lexicon.md`) and wire AGENTS.md/CLAUDE.md; `--force` refreshes the folders, the wiring and a missing lexicon only |
 | `SDD new <slug> --title "…" --capability name=PREFIX [--size mini\|standard] [--type feature\|defect\|hardening] [--assurance <higher level>]` | Create a change and make it active |
 | `SDD next-req <PREFIX>` | Next free requirement ID |
 | `SDD round [--fresh \| --subagent <tier>]` | Start a Spec Critic round: appends it to Clarifications with every requirement listed, headed with who runs it |

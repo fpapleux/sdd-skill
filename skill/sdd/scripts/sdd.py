@@ -152,10 +152,18 @@ QUESTION_LINE = re.compile(r"^\s*[-*]\s*(Q\d+)\b\s*(.*)$")
 ANSWER_LINE = re.compile(r"^\s+[-*]\s*Answer\s*:\s*(.*)$", re.I)
 UNANSWERED = {"", "pending", "?", "tbd", "todo"}
 LOCKED_SECTIONS = ("Intent", "Defect", "Scope", "Requirements", "Known gaps")
+OPTIONAL_LOCKED = ("Topics", "Terms")  # REQ-PRP-002: locked from the main file when they hold text
 DEFECT_FIELDS = ("Symptom", "Reproduce", "Current behavior", "Expected behavior", "Violates")
 DEFECT_FIELD = re.compile(r"^\s*[-*]\s*([A-Za-z][A-Za-z ]*?)\s*:\s*(.*)$")
 AMENDMENT_ENTRY = re.compile(r"^\s*[-*]\s*A\d+\b")
 LOCK_ERROR = "the spec changed since it was approved"
+CORE_TOPICS = ("why", "outcome", "users", "today", "scope", "priority", "must-never", "unknowns", "stakeholders")
+CONDITIONAL_TOPICS = ("terms", "data", "systems", "constraints", "quality", "ui", "risk", "impact")
+TOPIC_HEADER = ("Topic", "Answer", "Source")
+TABLE_PLACEHOLDERS = {"", "-", "…", "tbd", "todo", "n/a"}  # compared with the case ignored
+TERM_HEADER = ("Term", "Meaning", "Source")
+LEXICON_SKELETON = "# Lexicon\n\n## Terms\n| Term | Meaning | Source |\n| --- | --- | --- |\n"  # REQ-LEX-001
+LEXICON = "specs/lexicon.md"
 CONSTITUTION_ERROR = "the constitution changed since approval"
 DESIGN_DRIFT = "the design has unapproved changes"
 CONSTITUTION_BOOKKEEPING = ("approved", "fingerprint", "approved_level")
@@ -192,13 +200,17 @@ def counted_lines(text: str) -> int:
     return len(clean.splitlines())
 
 
-def spec_hash(text: str) -> str:
-    """Fingerprint of the approved contract: the locked sections, whitespace-normalized."""
+def spec_hash(text: str, main: str = None) -> str:
+    """Fingerprint of the approved contract: the locked sections of the whole change, then Topics and
+    Terms of the main file (`main`, its text) each only when it holds text, whitespace-normalized."""
     secs = sections(strip_comments(text))
+    main_secs = sections(blank_fences(strip_comments(main))) if main is not None else {}
+    named = [(name, secs) for name in LOCKED_SECTIONS] + [(name, main_secs) for name in OPTIONAL_LOCKED]
     parts = []
-    for name in LOCKED_SECTIONS:
-        lines = [" ".join(line.split()) for line in secs.get(name, "").splitlines() if line.strip()]
-        parts.append(name + "\n" + "\n".join(lines))
+    for name, source in named:
+        lines = [" ".join(line.split()) for line in source.get(name, "").splitlines() if line.strip()]
+        if lines or name in LOCKED_SECTIONS:  # an absent or comment-only Topics or Terms adds nothing
+            parts.append(name + "\n" + "\n".join(lines))
     return hashlib.sha256("\n\n".join(parts).encode()).hexdigest()[:12]
 
 
@@ -325,6 +337,201 @@ def table_cells(line: str) -> list:
 
 def is_separator(cells: list) -> bool:
     return bool(cells) and all(re.fullmatch(r":?-{3,}:?", c) for c in cells)
+
+
+def blank_fences(text: str) -> str:
+    """The text with each line of fenced code blanked (the fence lines too), line numbers kept."""
+    out, fence = [], None
+    for line in text.splitlines():
+        if FENCE.match(line):
+            marker = FENCE.match(line).group(1)[0]
+            if fence is None:
+                fence = marker
+            elif marker == fence:
+                fence = None
+            out.append("")
+        else:
+            out.append("" if fence else line)
+    return "\n".join(out)
+
+
+def read_table(body: str, header) -> list | None:
+    """The rows of the section's first table, each padded to the header's width; None when its first
+    table line is not the header (cells trimmed, case ignored). A blank or other line ends the table."""
+    lines = body.splitlines()
+    start = next((i for i, line in enumerate(lines) if line.strip().startswith("|")), None)
+    if start is None or [c.lower() for c in table_cells(lines[start])] != [h.lower() for h in header]:
+        return None
+    rows = []
+    for line in lines[start + 1:]:
+        if not line.strip().startswith("|"):
+            break
+        cells = table_cells(line)
+        if not is_separator(cells):
+            rows.append((cells + [""] * len(header))[:len(header)])
+    return rows
+
+
+def heading_count(text: str, name: str) -> int:
+    """How many lines are `## <name>` once comments are removed and fenced code is blanked."""
+    return sum(1 for line in blank_fences(strip_comments(text)).splitlines() if line.rstrip() == f"## {name}")
+
+
+def check_topics(main_secs: dict, whole: str, report, err, warn):
+    """REQ-PRP-001: the Topics table of the main change file covers every core topic."""
+    def topic_error(message):
+        report.topic_errors.append(message)
+        err(message)
+
+    if heading_count(whole, "Topics") > 1:  # sections() keeps only the last of two
+        err("the change has two '## Topics' sections")
+    if "Topics" not in main_secs:
+        report.uncovered_topics.extend(CORE_TOPICS)
+        return topic_error("missing '## Topics' section: record the proposal interview")
+    rows = read_table(main_secs["Topics"], TOPIC_HEADER)
+    if rows is None:
+        report.uncovered_topics.extend(CORE_TOPICS)
+        return topic_error("the Topics table needs the header | " + " | ".join(TOPIC_HEADER) + " |")
+    seen, twice = set(), set()
+    for name, answer, source in rows:
+        if name.lower() in seen:  # a topic is covered by its first row
+            if name.lower() not in twice:
+                twice.add(name.lower())
+                err(f"topic {name} is recorded twice")
+            continue
+        seen.add(name.lower())
+        core = name.lower() in CORE_TOPICS
+        if not core and name.lower() not in CONDITIONAL_TOPICS:
+            warn(f"unknown topic {name}")
+        problems = []
+        reason = NA_OUTCOME.match(answer)
+        if answer.lower() in TABLE_PLACEHOLDERS:
+            problems.append(f"topic {name} has no answer")
+        elif reason and len(reason.group(1).split()) < 3:
+            problems.append(f"topic {name}: N/A needs a reason of at least 3 words")
+        if source.lower() in TABLE_PLACEHOLDERS:
+            problems.append(f"topic {name} has no source")
+        if problems and core and name.lower() not in report.uncovered_topics:
+            report.uncovered_topics.append(name.lower())
+        for problem in problems:
+            (topic_error if core else err)(problem)
+    for name in CORE_TOPICS:
+        if name not in seen:
+            report.uncovered_topics.append(name)
+            topic_error(f"topic {name} is not covered: answer it or write N/A: <reason>")
+    report.uncovered_topics.sort(key=CORE_TOPICS.index)
+
+
+def term_problems(rows: list, prefix: str = "") -> tuple:
+    """REQ-LEX-002: the terms of a Terms table, each (term, meaning, source) as first written, and the
+    errors of its rows, each starting with `prefix`."""
+    terms, problems, first, twice = [], [], {}, set()
+    for term, meaning, source in rows:
+        if term.lower() in TABLE_PLACEHOLDERS:
+            problems.append(f"{prefix}a Terms row has no term")
+            continue
+        if term.lower() in first:  # a term is defined by its first row
+            if term.lower() not in twice:
+                twice.add(term.lower())
+                problems.append(f"{prefix}term {first[term.lower()]} is listed twice")
+            continue
+        first[term.lower()] = term
+        if meaning.lower() in TABLE_PLACEHOLDERS:
+            problems.append(f"{prefix}term {term} has no meaning")
+        if source.lower() in TABLE_PLACEHOLDERS:
+            problems.append(f"{prefix}term {term} has no source")
+        terms.append((term, meaning, source))
+    return terms, problems
+
+
+def same_entry(one: tuple, other: tuple) -> bool:
+    """Whether two (meaning, source) pairs are equal once runs of spaces are collapsed (REQ-LEX-002.B3)."""
+    return [" ".join(cell.split()) for cell in one] == [" ".join(cell.split()) for cell in other]
+
+
+def read_lexicon(project) -> tuple:
+    """REQ-LEX-002: whether specs/lexicon.md exists, its terms and its problems."""
+    path = project.root / LEXICON
+    if not path.exists():
+        return False, [], []
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        return True, [], [f"{LEXICON} can't be read: {exc}"]
+    body = sections(blank_fences(strip_comments(text))).get("Terms")
+    rows = read_table(body, TERM_HEADER) if body is not None else None
+    if rows is None:
+        return True, [], [f"{LEXICON} is not a valid lexicon: no Terms table"]
+    terms, problems = term_problems(rows, f"{LEXICON}: ")
+    return True, terms, problems
+
+
+def check_terms(project, main_secs: dict, whole: str, open_: bool, err, warn):
+    """REQ-LEX-002: the Terms table of the main change file, and the lexicon when the change has a term."""
+    if heading_count(whole, "Terms") > 1:  # sections() keeps only the last of two
+        err("the change has two '## Terms' sections")
+    if "Terms" not in main_secs:
+        return
+    rows = read_table(main_secs["Terms"], TERM_HEADER)
+    if rows is None:  # a section with no table (a comment only, once removed) holds no term
+        if any(line.strip().startswith("|") for line in main_secs["Terms"].splitlines()):
+            err("the Terms table needs the header | " + " | ".join(TERM_HEADER) + " |")
+        return
+    terms, problems = term_problems(rows)
+    for problem in problems:
+        err(problem)
+    if terms:
+        _, lexicon, lexicon_problems = read_lexicon(project)
+        for problem in lexicon_problems:
+            err(problem)
+        entries = {term.lower(): (meaning, source) for term, meaning, source in lexicon}
+        for term, meaning, source in terms if open_ else ():  # the warning is for a draft only
+            if term.lower() in entries and not same_entry(entries[term.lower()], (meaning, source)):
+                warn(f"term {term} changes the lexicon's entry")
+
+
+def change_terms(path: Path) -> list:
+    """The terms of a change's Terms table, read from its main file, each (term, meaning, source)."""
+    body = sections(blank_fences(strip_comments(path.read_text()))).get("Terms")
+    rows = read_table(body, TERM_HEADER) if body is not None else None
+    return term_problems(rows or [])[0]
+
+
+def term_row(term: tuple) -> str:
+    return "| " + " | ".join(cell.replace("|", "\\|") for cell in term) + " |"
+
+
+def merge_lexicon(text: str, terms: list) -> tuple:
+    """REQ-LEX-003: the lexicon text with the change's terms merged in, the terms added and those changed.
+    New rows go after the last line of the Terms table; every other line keeps its bytes."""
+    lines = text.splitlines(keepends=True)
+    view = blank_fences(re.sub(r"<!--.*?-->", lambda m: "\n" * m.group(0).count("\n"), text)).splitlines()
+    head = max(i for i, line in enumerate(view) if line.startswith("## ") and line[3:].strip() == "Terms")
+    start = next(i for i in range(head + 1, len(view)) if view[i].strip().startswith("|"))
+    end = start
+    while end + 1 < len(view) and view[end + 1].strip().startswith("|"):
+        end += 1
+    eol = "\r\n" if "\r\n" in text else "\n"
+    if not lines[end].endswith(("\n", "\r")):
+        lines[end] += eol
+    ending = lines[end][len(lines[end].rstrip("\r\n")):]
+    index = {}  # term (case ignored) -> (line number, meaning, source) of its row
+    for i in range(start + 1, end + 1):
+        cells = (table_cells(view[i]) + ["", "", ""])[:3]
+        if not is_separator(table_cells(view[i])):
+            index.setdefault(cells[0].lower(), (i, cells[1], cells[2]))
+    added, changed, new_rows = [], [], []
+    for term in terms:
+        if term[0].lower() in index:
+            i, meaning, source = index[term[0].lower()]
+            if not same_entry((meaning, source), term[1:]):
+                lines[i] = term_row(term) + lines[i][len(lines[i].rstrip("\r\n")):]
+                changed.append(term[0])
+            continue
+        new_rows.append(term_row(term) + ending)
+        added.append(term[0])
+    lines[end + 1:end + 1] = new_rows
+    return "".join(lines), added, changed
 
 
 def has_bullet(text: str) -> bool:
@@ -660,6 +867,40 @@ def constitution_fingerprint(text: str) -> str:
     return hashlib.sha256("\n".join(lines).encode()).hexdigest()[:12]
 
 
+def constitution_parts(text: str) -> dict:
+    """The constitution's sections with comments removed and fenced code blanked."""
+    return sections(blank_fences(strip_comments(text)))
+
+
+def is_declined(body: str) -> bool:
+    text = " ".join(body.split()).lower()
+    return (text[:-1] if text.endswith(".") else text) == "declined"
+
+
+def constitution_section_error(text: str):
+    """Why approve constitution refuses its Vision or Domain, or None (REQ-APR-004)."""
+    parts = constitution_parts(text)
+    if "Vision" in parts and not parts["Vision"].strip():
+        return "the constitution's Vision is empty"
+    domain = parts.get("Domain")
+    if domain is not None and not is_declined(domain) and \
+            not re.search(r"^[ \t]*[-*][ \t]+source:[ \t]*\S", domain, re.I | re.M):
+        return "the constitution's Domain names no source"
+    return None
+
+
+CONSTITUTION_NOTES = (
+    ("Vision", "the constitution has no vision: ask the operator for the vision, or record 'declined'"),
+    ("Domain", "the constitution has no domain: ask the operator for the domain and its sources, "
+               "or record 'declined'"))
+
+
+def constitution_notes(text: str) -> list:
+    """A note for each of Vision and Domain that is missing or empty (REQ-APR-004); never in analyze()."""
+    parts = constitution_parts(text)
+    return [note for name, note in CONSTITUTION_NOTES if not parts.get(name, "").strip()]
+
+
 def approval_rows(text: str) -> list:
     rows = []
     for line in sections(strip_comments(text)).get("Approvals", "").splitlines():
@@ -864,6 +1105,8 @@ class Report:
         self.reqs = []  # the change's parsed requirements
         self.design_errors = []  # errors from the design rules (REQ-ANL-002 to REQ-ANL-005)
         self.round_errors = []  # errors about the Critic rounds (the Clarifications section)
+        self.uncovered_topics = []  # REQ-PRP-001: the core topics the Topics table leaves uncovered
+        self.topic_errors = []  # REQ-PRP-001: the errors the propose step fixes
         self.defects = {"open": 0, "critical": 0, "undecided": 0}  # specs/defects.md (REQ-DEF-004); None: invalid
 
     @property
@@ -913,13 +1156,13 @@ def auto_stage(status: str, has_tasks: bool) -> str:
     return "plan"
 
 
-def spec_edited_since_approval(fm: dict, text: str) -> bool:
+def spec_edited_since_approval(fm: dict, text: str, main: str) -> bool:
     """Whether the locked sections no longer match the fingerprint recorded when the spec was approved
     (a blocked change counts at the status it was blocked from; an abandoned one is never locked)."""
     status = fm.get("status", "draft")
     effective = fm.get("blocked_from", "draft") if status == "blocked" else status
     locked = fm.get("spec_hash")
-    return bool(locked and effective not in UNLOCKED_STATUSES | {"abandoned"} and spec_hash(text) != locked)
+    return bool(locked and effective not in UNLOCKED_STATUSES | {"abandoned"} and spec_hash(text, main) != locked)
 
 
 def analyze(project: Project, path: Path, stage: str = "auto") -> Report:
@@ -962,8 +1205,8 @@ def analyze(project: Project, path: Path, stage: str = "auto") -> Report:
     design = project.ui_state()
     if design["drift"]:  # REQ-UIK-004: every gate refuses through analyze()
         err(f"{design_drift_line(design)}; the gates refuse until then")
-    if spec_edited_since_approval(fm, text):
-        err(f"{LOCK_ERROR} (Intent, Defect, Scope, Requirements or Known gaps): log it under "
+    if spec_edited_since_approval(fm, text, path.read_text()):
+        err(f"{LOCK_ERROR} (Intent, Defect, Scope, Requirements, Known gaps, Topics or Terms): log it under "
             "## Amendments and get the operator's approval (sdd amend)")
 
     try:
@@ -1027,6 +1270,10 @@ def analyze(project: Project, path: Path, stage: str = "auto") -> Report:
 
     if fm.get("type") == "defect":
         check_defect(secs, reqs, registry, stage, err)
+    main_secs = sections(blank_fences(strip_comments(path.read_text())))
+    if fm.get("type") in ("feature", "hardening") and effective in UNLOCKED_STATUSES:
+        check_topics(main_secs, text, report, err, warn)
+    check_terms(project, main_secs, text, effective in UNLOCKED_STATUSES, err, warn)
 
     # Known gaps: the prototype's honest substitute for failure cases.
     if level == "prototype" and not has_bullet(secs.get("Known gaps", "")):
@@ -1420,7 +1667,10 @@ def append_approval(path: Path, gate: str, evidence: str):
 def cmd_init(project: Project, args) -> int:
     if project.constitution.exists() and not args.force:
         raise SddError("already initialized (specs/constitution.md exists); "
-                       "use --force to refresh the folders and AGENTS.md/CLAUDE.md only")
+                       f"use --force to refresh the folders, AGENTS.md/CLAUDE.md and a missing {LEXICON} only")
+    lexicon = project.root / LEXICON
+    if lexicon.exists() and not lexicon.is_file():  # checked before anything is written
+        raise SddError(f"{LEXICON} is not a file")
     for folder in (project.capabilities, project.changes, project.archive):
         folder.mkdir(parents=True, exist_ok=True)
         (folder / ".gitkeep").touch()
@@ -1430,6 +1680,9 @@ def cmd_init(project: Project, args) -> int:
     if created:
         project.constitution.write_text(render(
             "constitution.md", assurance=args.assurance, assurance_meaning=LEVEL_MEANING[args.assurance]))
+    lexicon_created = not lexicon.exists()
+    if lexicon_created:  # an existing lexicon is never touched
+        lexicon.write_text(LEXICON_SKELETON)
 
     # AGENTS.md carries the SDD rules for Codex; CLAUDE.md imports it for Claude Code.
     block = (TEMPLATES / "agents-section.md").read_text().strip()
@@ -1450,6 +1703,8 @@ def cmd_init(project: Project, args) -> int:
     print(f"initialized specs/ (assurance: {level})")
     if created:
         print("created specs/constitution.md (approval pending: sdd approve)")
+    if lexicon_created:
+        print(f"created {LEXICON}")
     print("updated AGENTS.md (SDD section) and CLAUDE.md (@AGENTS.md)")
     return 0
 
@@ -1547,6 +1802,8 @@ def cmd_status(project: Project, args) -> int:
           + ("" if data["constitution_approved"] else " (constitution not approved)"))
     if state["changed"]:
         print(f"{CONSTITUTION_ERROR}: review the edits, then sdd approve")
+    for note in constitution_notes(state["text"]):
+        print(note)
     if design["has_ui"] and not design["drift"]:
         record = design["record"]
         print(f"design: {record['folder']} · standard {record['version']} · approved")
@@ -1608,9 +1865,11 @@ def cmd_check(project: Project, args) -> int:
     design = project.ui_state()
     drift = design_drift_line(design)
     if not (args.change or project.active()) and (design["has_ui"] or design["rows"] or design["problem"]):
-        return check_design_only(design, drift, args.json)  # REQ-UIK-003: no active change
+        return check_design_only(design, drift, args.json,
+                                 constitution_notes(project.constitution.read_text()))  # REQ-UIK-003
     report = analyze(project, project.current(args.change), args.stage)  # the drift error comes from analyze()
     defect_findings(project, report)
+    report.warnings.extend(constitution_notes(project.constitution.read_text()))  # REQ-APR-004
     if args.json:
         print(json.dumps(report_json(report), indent=2))
     else:
@@ -1618,16 +1877,19 @@ def cmd_check(project: Project, args) -> int:
     return 0 if report.ok else 1
 
 
-def check_design_only(design: dict, drift, as_json: bool) -> int:
-    """check with no active change in a project with a UI: the design findings only."""
+def check_design_only(design: dict, drift, as_json: bool, warnings: list) -> int:
+    """check with no active change in a project with a UI: the design findings and the constitution notes."""
     errors = [drift] if drift else []
     if as_json:
-        print(json.dumps({"ok": not errors, "stage": "design", "errors": errors, "warnings": []}, indent=2))
+        print(json.dumps({"ok": not errors, "stage": "design", "errors": errors, "warnings": warnings}, indent=2))
         return 1 if errors else 0
     print("check design (no active change)")
     if errors:
         print(f"errors ({len(errors)}):")
         print(f"  - {drift}")
+    if warnings:
+        print(f"warnings ({len(warnings)}):")
+        print("\n".join(f"  - {w}" for w in warnings))
     print("result: " + ("FAIL" if errors else "OK"))
     return 1 if errors else 0
 
@@ -1639,19 +1901,7 @@ def design_view(path: Path):
     path = path.parent / "design.md"
     if not path.exists():
         return ""
-    text = strip_comments(path.read_text())
-    out, fence = [], None
-    for line in text.splitlines():
-        if FENCE.match(line):
-            marker = FENCE.match(line).group(1)[0]
-            if fence is None:
-                fence = marker
-            elif marker == fence:
-                fence = None
-            out.append("")
-        else:
-            out.append("" if fence else line)
-    return "\n".join(out)
+    return blank_fences(strip_comments(path.read_text()))
 
 
 def design_rules_apply(fm: dict) -> bool:
@@ -1975,7 +2225,7 @@ def early_lines(project: Project, path: Path, fm: dict):
     if project.ui_state()["drift"]:  # REQ-UIK-003, after the constitution's line
         return [f"{DESIGN_DRIFT}: review the gallery, then sdd approve design"]
     whole = change_text(path)
-    if spec_edited_since_approval(fm, whole):
+    if spec_edited_since_approval(fm, whole, path.read_text()):
         if not amendment_logged(whole):
             return ["1. sdd amend", GATE_LINES["amend"]]
         return [GATE_LINES["amend"]]
@@ -2035,10 +2285,10 @@ def verify_stage_gate(path: Path, size: str) -> str:
 
 
 def spec_stage_steps(project: Project, path: Path) -> list:
-    """A standard change before the spec gate: specify while the spec has a problem, then clarify
-    while it applies."""
+    """A standard change before the spec gate: propose while a core topic is uncovered, specify while
+    the spec has another problem, then clarify while it applies."""
     report = analyze(project, path, "spec")
-    steps = []
+    steps = [step for step in (propose_step(report),) if step]
     if spec_needs_work(report):
         steps.append("specify")
     if clarify_applies(report):
@@ -2046,15 +2296,24 @@ def spec_stage_steps(project: Project, path: Path) -> list:
     return steps
 
 
+def propose_step(report: Report):
+    """REQ-ORC-005: the propose step while the Topics table leaves a core topic uncovered, else None."""
+    if report.uncovered_topics:
+        return f"propose: finish the interview (missing: {', '.join(report.uncovered_topics)})"
+    return None
+
+
 def spec_needs_work(report: Report) -> bool:
-    """No requirements yet, or a spec error that is not about a Critic round: specify fixes it."""
+    """No requirements yet, or a spec error that is not about a Critic round or an uncovered topic
+    (clarify and propose fix those): specify fixes it."""
     return report.counts["requirements"] == 0 or bool(spec_errors_outside_rounds(report))
 
 
 def mini_draft_steps(project: Project, path: Path) -> list:
-    """A mini draft, which has one gate (plan): specify, tasks, then clarify, each while it applies."""
+    """A mini draft, which has one gate (plan): propose, specify, tasks, then clarify, each while it applies."""
     report = analyze(project, path, "spec")
     wanted = [
+        (propose_step(report), bool(propose_step(report))),
         ("specify", spec_needs_work(report)),
         ("tasks", needs_tasks(project, path, report)),
         ("clarify", clarify_applies(report)),
@@ -2074,8 +2333,9 @@ def plan_errors_only(project: Project, path: Path, spec_report: Report) -> list:
 
 
 def spec_errors_outside_rounds(report: Report) -> list:
-    """The spec-stage errors that are not about a Critic round (those are for clarify to fix)."""
-    return [error for error in report.errors if error not in report.round_errors]
+    """The spec-stage errors that are not about a Critic round or an uncovered topic (those are for
+    clarify and propose to fix)."""
+    return [error for error in report.errors if error not in report.round_errors and error not in report.topic_errors]
 
 
 def clarify_applies(report: Report) -> bool:
@@ -2119,6 +2379,9 @@ def cmd_approve(project: Project, args) -> int:
         if level not in LEVELS:
             raise SddError(f"the constitution's assurance level '{level or '(missing)'}' is not one of: "
                            f"{', '.join(LEVELS)}")
+        problem = constitution_section_error(text)
+        if problem:
+            raise SddError(problem)
         if state["reference"] and not state["changed"]:
             raise SddError("nothing changed since approval: the constitution matches its last approval")
         again = fm.get("approved") == "yes"
@@ -2153,7 +2416,7 @@ def cmd_approve(project: Project, args) -> int:
         append_approval(path, "spec", evidence)
         text = set_front_matter(path.read_text(), "status", "spec-approved")
         path.write_text(text)
-        path.write_text(set_front_matter(text, "spec_hash", spec_hash(change_text(path))))
+        path.write_text(set_front_matter(text, "spec_hash", spec_hash(change_text(path), text)))
         print(f"{path.parent.name}: spec approved → spec-approved (the spec is now locked)")
         return 0
     if args.gate == "results":
@@ -2193,7 +2456,7 @@ def cmd_approve(project: Project, args) -> int:
         text = set_front_matter(path.read_text(), "status", "planned")
         path.write_text(text)
         if size != "standard":  # standard locked its spec at the spec gate
-            path.write_text(set_front_matter(text, "spec_hash", spec_hash(change_text(path))))
+            path.write_text(set_front_matter(text, "spec_hash", spec_hash(change_text(path), text)))
         print(f"{path.parent.name}: plan approved → planned")
         return 0
     # amend: the operator accepts a spec change made after approval; status is unchanged.
@@ -2201,7 +2464,7 @@ def cmd_approve(project: Project, args) -> int:
         raise SddError(f"change is '{status}': amendments apply to an approved, unfinished change")
     text = path.read_text()
     whole = change_text(path)
-    current = spec_hash(whole)
+    current = spec_hash(whole, text)
     if read_front_matter(text).get("spec_hash") == current:
         raise SddError("nothing to amend: the spec hasn't changed since it was last approved")
     if not amendment_logged(whole):
@@ -2323,9 +2586,22 @@ def cmd_archive(project: Project, args) -> int:
                                  [f"- {change_id} — {fm.get('title', '')} ({today()}): {', '.join(done)}"])
         pending[cap_path] = join_capability(head, blocks)
 
+    # The change's terms go into the lexicon (REQ-LEX-003); the verify check has validated both.
+    lexicon, merged = project.root / LEXICON, None
+    terms = change_terms(path)
+    if terms:
+        current = LEXICON_SKELETON
+        if lexicon.exists():
+            with open(lexicon, encoding="utf-8", newline="") as handle:  # line endings kept (FM28)
+                current = handle.read()
+        merged = merge_lexicon(current, terms)
+
     for cap_path, new_text in pending.items():
         cap_path.parent.mkdir(parents=True, exist_ok=True)
         cap_path.write_text(new_text)
+    if merged and (merged[1] or merged[2]):
+        with open(lexicon, "w", encoding="utf-8", newline="") as handle:
+            handle.write(merged[0])
     path.write_text(set_front_matter(path.read_text(), "status", "archived"))
     project.archive.mkdir(parents=True, exist_ok=True)
     shutil.move(str(path.parent), str(destination))
@@ -2333,6 +2609,9 @@ def cmd_archive(project: Project, args) -> int:
         project.set_active(None)
     for cap_path, done in actions.items():
         print(f"{cap_path.relative_to(project.root)}: " + ", ".join(done))
+    if merged and (merged[1] or merged[2]):
+        print(f"{LEXICON}: " + "; ".join(f"{verb} {', '.join(names)}"
+                                        for verb, names in (("added", merged[1]), ("changed", merged[2])) if names))
     if gaps:
         print(f"carried {len(gaps)} known gap(s) into the living spec")
     print(f"archived {change_id} → specs/archive/{change_id}")

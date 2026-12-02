@@ -17,10 +17,15 @@ Author** (`method/roles/spec-author.md`), then **Planner**
    `--type defect` for a bug fix. If the change touches something more
    sensitive than the project level (money, auth, data deletion), propose
    raising it with `--assurance <level>`.
-4. **As Spec Author:** write Intent, Scope, Requirements (scenarios, N/A lines)
-   and Known gaps. Write `[NEEDS CLARIFICATION: …]` for anything that is a
+4. **As Spec Author:** run the proposal interview (`method/interview.md`)
+   at `mini` depth: every core topic in a line or two, conditional topics
+   only when one clearly applies. Record the `## Topics` table (and
+   `## Terms` when the change uses domain terms) before Scope. A defect
+   change uses its defect intake instead (`method/phases/bug.md`). Then
+   write Intent, Scope, Requirements (scenarios, N/A lines) and Known gaps. Write `[NEEDS CLARIFICATION: …]` for anything that is a
    product decision you can't settle from the request or the code.
-5. Run `SDD check --stage spec` and fix every error.
+5. Run `SDD check --stage spec` and fix every error. An uncovered topic goes
+   back to the operator as an interview question, not a guess.
 6. **Open questions:** ask them now, before planning, because answers change
    the plan. Ask at most 5 at a time, each with options and your
    recommendation. Fold the answers in, remove the markers, and log them under

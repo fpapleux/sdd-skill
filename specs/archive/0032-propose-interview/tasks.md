@@ -1,0 +1,827 @@
+<!-- Planner: one task per scenario (group triangulating happy/boundary examples of one rule), each negative right after its happy path. Core behavior first (topics check, next routing, lexicon, constitution), then edge cases. Tasks that already pass with current code say so on their `also:` line. -->
+
+## Tasks
+
+- [x] T1 REQ-PRP-001.S1 REQ-PRP-001.S2 REQ-PRP-001.B1 REQ-PRP-001.B2 REQ-PRP-001.B3 REQ-PRP-001.B4 A covered Topics table passes: 9 core rows, N/A with a 3-word reason, any case, with or without conditional rows
+  - tier: mid
+  - also: scaffolding folded in (tests only): COVERED_TOPICS and the Topics table in the change templates and in Base.new / DesignedBase.spec_approved; expect pre-existing: nothing checks Topics yet, so these pass at once and guard the later tasks
+  - test: tests/test_sdd.py::TopicsCheckTests.test_REQ_PRP_001_S1_S2_B1_B2_B3_B4_a_covered_table_passes
+  - red: pre-existing — nothing checks the Topics table yet, so a covered table prints no topic line (guards the later tasks)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.7s
+- [x] T2 REQ-PRP-001.N1 Refuse a feature draft with a core topic missing (stakeholders)
+  - tier: strong
+  - also: scaffolding folded in: blank_fences factored out of design_view, read_table, CORE_TOPICS, CONDITIONAL_TOPICS, TOPIC_HEADER, TABLE_PLACEHOLDERS, check_topics wired into analyze() with Report.uncovered_topics and Report.topic_errors; changes existing behavior: a feature draft with no such row passed the spec check
+  - test: tests/test_sdd.py::TopicsCheckTests.test_REQ_PRP_001_N1_a_missing_core_topic_is_refused
+  - red: AssertionError: 0 != 1 : check 0001-x (stage: spec, assurance: internal) (1 test, failures=1: a draft with no stakeholders row passes the spec check)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T3 REQ-PRP-001.N2 Refuse a standard draft with no Topics section
+  - tier: light
+  - test: tests/test_sdd.py::TopicsCheckTests.test_REQ_PRP_001_N2_a_standard_draft_needs_a_topics_section
+  - red: AssertionError: 0 != 1 : check 0001-x (stage: spec, assurance: internal) (1 test, failures=1: a standard draft with no Topics section passes)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T4 REQ-PRP-001.N11 Refuse a Topics table without the Source column
+  - tier: light
+  - test: tests/test_sdd.py::TopicsCheckTests.test_REQ_PRP_001_N11_the_table_needs_the_source_column
+  - red: AssertionError: 0 != 1 : check 0001-x (stage: spec, assurance: internal) (1 test, failures=1: a Topics table without the Source column passes)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T5 REQ-PRP-001.N3 Refuse a core topic answered with a placeholder (TBD)
+  - tier: mid
+  - test: tests/test_sdd.py::TopicsCheckTests.test_REQ_PRP_001_N3_a_placeholder_answer_is_refused
+  - red: AssertionError: 0 != 1 : check 0001-x (stage: spec, assurance: internal) (1 test, failures=1: a users row answering TBD passes)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T6 REQ-PRP-001.N12 Refuse a conditional topic answered with a placeholder (risk TBD)
+  - tier: light
+  - also: expect pre-existing after the N3 task if every row is checked
+  - test: tests/test_sdd.py::TopicsCheckTests.test_REQ_PRP_001_N12_a_placeholder_conditional_answer_is_refused
+  - red: AssertionError: 0 != 1 : check 0001-x (stage: spec, assurance: internal) (1 test, failures=1: a risk row answering TBD passes; run before the T5 code)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s (after T5: every row is checked)
+- [x] T7 REQ-PRP-001.N4 Refuse an N/A reason of fewer than 3 words
+  - tier: mid
+  - test: tests/test_sdd.py::TopicsCheckTests.test_REQ_PRP_001_N4_an_na_reason_needs_three_words
+  - red: AssertionError: 0 != 1 : check 0001-x (stage: spec, assurance: internal) (1 test, failures=1: N/A: not relevant passes)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T8 REQ-PRP-001.N5 Refuse a topic with an empty source
+  - tier: light
+  - test: tests/test_sdd.py::TopicsCheckTests.test_REQ_PRP_001_N5_a_topic_needs_a_source
+  - red: AssertionError: 0 != 1 : check 0001-x (stage: spec, assurance: internal) (1 test, failures=1: a why row with an empty source passes)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.5s
+- [x] T9 REQ-PRP-001.N6 Refuse a topic recorded twice
+  - tier: light
+  - test: tests/test_sdd.py::TopicsCheckTests.test_REQ_PRP_001_N6_a_topic_recorded_twice_is_refused
+  - red: AssertionError: 0 != 1 : check 0001-x (stage: spec, assurance: internal) (1 test, failures=1: two outcome rows pass)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T10 REQ-PRP-001.N7 Warn on a topic that is neither core nor conditional
+  - tier: light
+  - test: tests/test_sdd.py::TopicsCheckTests.test_REQ_PRP_001_N7_an_unknown_topic_is_a_warning
+  - red: AssertionError: '  - unknown topic vision' not found in [..., 'result: OK'] (1 test, failures=1: no warning for an unknown topic)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T11 REQ-PRP-001.N13 Refuse a second Topics section in a sibling file (fenced quotes do not count)
+  - tier: mid
+  - test: tests/test_sdd.py::TopicsCheckTests.test_REQ_PRP_001_N13_a_second_topics_section_is_refused
+  - red: AssertionError: 0 != 1 : check 0001-x (stage: spec, assurance: internal) (1 test, failures=1: a second Topics section in spec-delta.md passes)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T12 REQ-PRP-001.N8 Approve spec refuses while a core topic is uncovered
+  - tier: light
+  - also: expect pre-existing after the N1 task: approve spec already refuses on any analyze() error
+  - test: tests/test_sdd.py::TopicsCheckTests.test_REQ_PRP_001_N8_approve_spec_refuses_an_uncovered_topic
+  - red: pre-existing (after T2) — approve spec already refuses on any analyze() error, which now includes the uncovered scope topic
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T13 REQ-PRP-001.N9 Approve plan refuses a mini draft while a core topic is uncovered
+  - tier: light
+  - also: expect pre-existing after the N1 task, as above
+  - test: tests/test_sdd.py::TopicsCheckTests.test_REQ_PRP_001_N9_approve_plan_refuses_a_mini_with_an_uncovered_topic
+  - red: pre-existing (after T2) — approve plan already refuses on any full analysis error, which now includes the uncovered scope topic
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T14 REQ-PRP-001.N10 Refuse a hardening draft with no Topics section
+  - tier: light
+  - also: expect pre-existing after the N2 task if the rule covers feature and hardening together
+  - test: tests/test_sdd.py::TopicsCheckTests.test_REQ_PRP_001_N10_a_hardening_draft_needs_a_topics_section
+  - red: pre-existing (after T3) — check_topics runs for feature and hardening together, so the missing-section error covers hardening
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T15 REQ-PRP-001.N14 Refuse a feature change blocked from a draft with no Topics section
+  - tier: light
+  - test: tests/test_sdd.py::TopicsCheckTests.test_REQ_PRP_001_N14_a_change_blocked_from_draft_needs_a_topics_section
+  - red: AssertionError: 0 != 1 : check 0001-x (stage: spec, assurance: internal) (1 test, failures=1: a change blocked from draft with no Topics section passes)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T16 REQ-PRP-001.S3 A defect draft needs no Topics section
+  - tier: light
+  - also: expect pre-existing after the N1 task: guard that the rule skips defects
+  - test: tests/test_sdd.py::TopicsCheckTests.test_REQ_PRP_001_S3_a_defect_draft_needs_no_topics_section
+  - red: pre-existing (after T2) — check_topics runs only for feature and hardening, so a defect draft gets no topic error
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T17 REQ-PRP-001.S4 A change past its spec gate needs no Topics section
+  - tier: light
+  - also: expect pre-existing after the N1 task: guard that the rule applies only while open
+  - test: tests/test_sdd.py::TopicsCheckTests.test_REQ_PRP_001_S4_a_spec_approved_change_needs_no_topics_section
+  - red: pre-existing (after T2) — check_topics runs only while the change is draft or clarifying, so a spec-approved change is skipped
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T18 REQ-PRP-002.S1 REQ-PRP-002.S2 Topics and Terms edits after approval are reported as a spec change
+  - tier: strong
+  - also: changed code: spec_hash gains OPTIONAL_LOCKED read from the main file only when non-empty; LOCK_ERROR names the seven sections; changes existing behavior: an edit to Topics or Terms after approval passed
+  - test: tests/test_sdd.py::TopicsLockTests.test_REQ_PRP_002_S1_S2_topics_and_terms_edits_are_spec_changes
+  - red: AssertionError: 0 != 1 : check 0001-x (stage: spec, assurance: internal) (1 test, failures=1 in both subtests S1 and S2: an edited priority answer or term meaning after approval passes the lock)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T19 REQ-PRP-002.N1 An edit to a planned mini change's Topics is reported
+  - tier: mid
+  - test: tests/test_sdd.py::TopicsLockTests.test_REQ_PRP_002_N1_a_planned_mini_topics_row_added_is_a_spec_change
+  - red: AssertionError: 0 != 1 : check 0001-x (stage: spec, assurance: internal) (1 test, failures=1: a Topics row added to a planned mini passes the lock)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T20 REQ-PRP-002.S3 A lock written by 1.2.1 with no Topics or Terms still holds
+  - tier: mid
+  - also: expect pre-existing after the first PRP-002 task: backward-compatibility guard (rule 5), the test copies the 1.2.1 hash formula
+  - test: tests/test_sdd.py::TopicsLockTests.test_REQ_PRP_002_S3_a_121_lock_without_topics_or_terms_holds
+  - red: pre-existing (after T18) — with no Topics or Terms section spec_hash adds nothing, so it equals the copied 1.2.1 formula
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T21 REQ-PRP-002.B2 A comment-only Terms heading added to a 1.2.1 change does not change its lock
+  - tier: light
+  - test: tests/test_sdd.py::TopicsLockTests.test_REQ_PRP_002_B2_a_comment_only_terms_heading_keeps_a_121_lock
+  - red: pre-existing (after T18) — a Terms section holding only a comment has no text, so spec_hash adds nothing for it
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T22 REQ-PRP-002.B1 Spacing inside a Topics row does not change the lock
+  - tier: light
+  - also: expect pre-existing after the first PRP-002 task
+  - test: tests/test_sdd.py::TopicsLockTests.test_REQ_PRP_002_B1_spacing_inside_a_topics_row_keeps_the_lock
+  - red: pre-existing (after T18) — Topics lines are hashed with runs of spaces collapsed, like the five locked sections
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T23 REQ-ORC-005.S5 Next lists propose first with the missing topics, then clarify
+  - tier: strong
+  - also: scaffolding folded in: propose_step, spec_stage_steps and spec_needs_work leave out report.topic_errors; changes existing behavior: next listed specify first for any spec error, now an uncovered core topic lists propose
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_005_S5_an_uncovered_topic_lists_propose_first
+  - red: AssertionError: Lists differ: ['1. sdd specify', '2. sdd clarify', ...] != ['1. sdd propose: finish the interview (missing: w...] (1 test, failures=1: an uncovered topic lists specify first)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T24 REQ-ORC-005.S6 A mini draft with no Topics section lists propose with all 9 topics, then specify, tasks, clarify
+  - tier: mid
+  - also: mini_draft_steps puts propose first
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_005_S6_a_mini_draft_with_no_topics_lists_propose_then_specify_tasks_clarify
+  - red: AssertionError: Lists differ: ['1. sdd specify', '2. sdd tasks', '3. sdd clarify[56 chars]an)'] != ['1. sdd propose: finish the interview (missing: w...] (1 test, failures=1: a mini draft lists no propose step)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T25 REQ-ORC-005.N9 Placeholder answers and short N/A reasons are listed as missing
+  - tier: light
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_005_N9_placeholder_answers_and_short_reasons_are_missing
+  - red: pre-existing (after T23) — propose_step names placeholder answers and short N/A reasons from uncovered_topics (fails with T23's code removed)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T26 REQ-ORC-005.B3 One uncovered topic is listed alone (priority)
+  - tier: light
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_005_B3_one_uncovered_topic_is_listed_alone
+  - red: pre-existing (after T23) — propose_step lists a single uncovered topic alone (fails with T23's code removed)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T27 REQ-ORC-005.B4 An empty source lists the topic as missing and adds no specify
+  - tier: light
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_005_B4_an_empty_source_lists_the_topic_and_no_specify
+  - red: pre-existing (after T23) — an empty source is a topic error, which spec_needs_work leaves out (fails with T23's code removed)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T28 REQ-ORC-005.N10 Propose and specify are both listed when the draft also has another spec error
+  - tier: mid
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_005_N10_propose_and_specify_with_another_spec_error
+  - red: pre-existing (after T23) — propose comes first and the coverage error still adds specify (fails with T23's code removed)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T29 REQ-ORC-005.N11 A Topics table without the Source column lists all 9 topics and no specify
+  - tier: mid
+  - also: expect red or pre-existing after the S6 task, depending on whether the header error is already left out of specify
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_005_N11_a_table_without_the_source_column_lists_all_topics_and_no_specify
+  - red: pre-existing (after T23) — the header error is a topic error listing all 9 topics, so no specify (fails with T23's code removed)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T30 REQ-ORC-005.N12 A duplicate topic row lists specify and no propose
+  - tier: light
+  - also: expect pre-existing after the REQ-PRP-001.N6 task: the duplicate-row error is not a topic error, so it already routes to specify
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_005_N12_a_duplicate_topic_row_lists_specify_and_no_propose
+  - red: pre-existing (after T9) — the duplicate-row error is not a topic error, so it routes to specify and adds no propose
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T31 REQ-ORC-005.N13 A defect draft gets no propose line
+  - tier: light
+  - also: expect pre-existing: guard
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_005_N13_a_defect_draft_gets_no_propose_line
+  - red: pre-existing — check_topics does not run for a defect draft, so no topic is uncovered
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T32 REQ-ORC-005.N14 A spec-approved change gets no propose line
+  - tier: light
+  - also: expect pre-existing: guard
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_005_N14_a_spec_approved_change_gets_no_propose_line
+  - red: pre-existing — check_topics runs only before the spec gate, so a spec-approved change lists no propose
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T33 REQ-ORC-005.N15 A changed constitution shows only its line, not propose
+  - tier: light
+  - also: expect pre-existing: early_lines runs first
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_005_N15_a_changed_constitution_shows_only_its_line
+  - red: pre-existing — early_lines prints the constitution line before next_plan runs
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T34 REQ-ORC-005.N16 A blocked feature change shows only the blocked line
+  - tier: light
+  - also: expect pre-existing: early_lines runs first
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_005_N16_a_blocked_feature_change_shows_only_the_blocked_line
+  - red: pre-existing — early_lines prints the blocked line before next_plan runs
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T35 REQ-ORC-005.S1 REQ-ORC-005.S4 A draft with no requirements lists specify first (standard and mini)
+  - tier: light
+  - also: expect pre-existing: existing behavior, fixtures now cover the core topics
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_005_S1_S4_a_draft_with_no_requirements_lists_specify_first
+  - red: pre-existing — spec_needs_work already lists specify for a draft with no requirements (standard and mini)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T36 REQ-ORC-005.S2 REQ-ORC-005.S3 A designed change lists tasks, or design before analyze
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_005_S2_S3_a_designed_change_lists_tasks_or_design_before_analyze
+  - red: pre-existing — plan_stage_steps already lists tasks with none, and design for a design-trace error
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T37 REQ-ORC-005.N1 A check error in a standard draft lists specify
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_005_N1_spec_error_puts_specify_before_clarify
+  - red: pre-existing — a coverage error is outside the rounds, so spec_needs_work already lists specify
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T38 REQ-ORC-005.N2 A mini draft with requirements and no tasks lists tasks
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_005_N2_mini_draft_with_no_tasks_lists_tasks
+  - red: pre-existing — needs_tasks already lists tasks for a mini draft with no tasks
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T39 REQ-ORC-005.N3 A design-trace error and no tasks lists design then tasks
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_005_N3_design_error_and_no_tasks_lists_design_then_tasks
+  - red: pre-existing — plan_stage_steps already lists design then tasks for a trace error and no tasks
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T40 REQ-ORC-005.N4 A planned change with a check error lists no fixing step
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_005_N4_check_error_at_planned_adds_no_fixing_step
+  - red: pre-existing — implement_stage_steps never adds a fixing step after the plan gate
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T41 REQ-ORC-005.N5 A draft whose round has ? verdicts lists clarify, not specify
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_005_N5_question_verdicts_alone_do_not_add_specify
+  - red: pre-existing — round errors are already left out of spec_needs_work, so only clarify
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T42 REQ-ORC-005.N6 A contract error at designed lists design and no tasks
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_005_N6_contract_error_puts_design_first
+  - red: pre-existing — a contract error is a design error, so plan_stage_steps lists design, not tasks
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T43 REQ-ORC-005.N7 A mini draft with only a plan-stage coverage error lists tasks, not specify
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_005_N7_mini_draft_missing_coverage_lists_tasks
+  - red: pre-existing — plan_errors_only already sends a plan-stage coverage error to tasks
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T44 REQ-ORC-005.N8 A designed change whose tasks omit a scenario lists tasks
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_005_N8_plan_error_at_designed_lists_tasks
+  - red: pre-existing — plan_errors_only already lists tasks for a scenario no task plans
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T45 REQ-ORC-005.B1 REQ-ORC-005.B2 A designed change with warnings or a failure-mode error lists the right steps
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_005_B1_B2_warnings_or_a_failure_mode_error_list_the_right_steps
+  - red: pre-existing — warnings add no step and a failure-mode error is a design error already
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T46 REQ-ORC-004.S1 REQ-ORC-004.S9 REQ-ORC-004.B2 REQ-ORC-004.B3 A clean draft with every core topic covered lists clarify or no step, then its gate
+  - tier: light
+  - also: expect pre-existing: the wording of the propose step is added to the requirement, nothing else in these scenarios changes
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_004_S1_S9_B2_B3_a_clean_covered_draft_lists_clarify_or_no_step_then_its_gate
+  - red: pre-existing — the covered fixtures leave the old clarify and gate steps unchanged
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T47 REQ-ORC-004.S2 REQ-ORC-004.S3 A spec-approved or designed change lists its design, tasks and analyze steps
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_004_S2_S3_spec_approved_or_designed_lists_design_tasks_analyze
+  - red: pre-existing — plan_stage_steps already lists design, tasks and analyze steps
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T48 REQ-ORC-004.S4 REQ-ORC-004.B1 A planned or implementing change lists implement and verify
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_004_S4_B1_planned_or_implementing_lists_implement_and_verify
+  - red: pre-existing — implement_stage_steps already lists implement while unticked, then verify
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T49 REQ-ORC-004.S5 REQ-ORC-004.S6 REQ-ORC-004.S11 REQ-ORC-004.S12 A verified change, a planned mini and a verifying mini with PASS list their steps and gate
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_004_S5_S6_S11_S12_verified_planned_mini_and_verifying_mini_list_their_steps
+  - red: pre-existing — next_plan already gives archive, implement-verify and the review gate
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T50 REQ-ORC-004.S7 REQ-ORC-004.S8 REQ-ORC-004.S13 A verifying change lists verify, no step on PASS, or the gaps gate
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_004_S7_S8_S13_verifying_lists_verify_no_step_or_the_gaps_gate
+  - red: pre-existing — verify_stage_steps and verify_stage_gate already give these lines, mini included
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T51 REQ-ORC-004.S10 A clarifying change with ? verdicts lists clarify
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_004_S10_round_with_question_verdicts_keeps_clarify
+  - red: pre-existing — clarify_applies already keeps clarify for a round with ? verdicts
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T52 REQ-ORC-004.N1 A blocked change prints only the blocked line
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_004_N1_blocked_change_prints_its_blocker_line
+  - red: pre-existing — early_lines already prints only the blocked line
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T53 REQ-ORC-004.N2 An abandoned change prints only the abandoned line
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_004_N2_abandoned_change_prints_nothing_to_run
+  - red: pre-existing — early_lines already prints only the abandoned line
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T54 REQ-ORC-004.N14 An abandoned change with a changed constitution prints only the abandoned line
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_004_N14_abandoned_change_beats_changed_constitution
+  - red: pre-existing — early_lines checks abandoned before the constitution, so abandoned wins
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T55 REQ-ORC-004.N8 A changed constitution prints only its line
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_004_N8_changed_constitution_prints_its_line_alone
+  - red: pre-existing — early_lines already prints only the constitution line
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T56 REQ-ORC-004.N12 A blocked change with a changed constitution prints only the constitution line
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_004_N12_blocked_change_with_changed_constitution_prints_its_line
+  - red: pre-existing — early_lines checks the constitution before blocked, so its line wins
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T57 REQ-ORC-004.N3 A pending amendment prints amend and its gate
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_004_N3_edited_spec_lists_amend_then_its_gate
+  - red: pre-existing — early_lines already lists amend and its gate for an unlogged edit
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T58 REQ-ORC-004.N11 A logged amendment prints only its gate line
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_004_N11_logged_edit_prints_amendment_gate_alone
+  - red: pre-existing — early_lines already prints only the amendment gate once logged
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T59 REQ-ORC-004.N13 A blocked change with a pending amendment prints amend
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_004_N13_blocked_change_with_unlogged_edit_lists_amend
+  - red: pre-existing — early_lines checks the amendment before blocked, so amend is listed
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T60 REQ-ORC-004.N15 An unknown status is refused
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_004_N15_unknown_status_is_refused
+  - red: pre-existing — next_plan already refuses a status outside the size's statuses
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T61 REQ-ORC-004.N4 Refuse next with no active change
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_004_N4_no_active_change_refused
+  - red: pre-existing — project.current already refuses when no change is active
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T62 REQ-ORC-004.N5 Refuse next in a repository without specs/
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_004_N5_uninitialized_repository_refused
+  - red: pre-existing — require_init already refuses a repository without specs/
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T63 REQ-ORC-004.N6 Refuse next for an unknown or archived change
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_004_N6_unknown_or_archived_change_id_refused
+  - red: pre-existing — project.current already refuses an unknown or archived change ID
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T64 REQ-ORC-004.N7 An unanswered question lists clarify
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_004_N7_open_question_with_no_finding_keeps_clarify
+  - red: pre-existing — clarify_applies already keeps clarify for an open question
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T65 REQ-ORC-004.N9 An amendment-added requirement after an older round lists no clarify
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_004_N9_round_predating_an_amendment_adds_no_clarify_step
+  - red: pre-existing — implement_stage_steps never adds clarify after the plan gate
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T66 REQ-ORC-004.N10 An open clarification marker at prototype lists clarify
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::NextTests.test_REQ_ORC_004_N10_open_marker_keeps_clarify_at_prototype
+  - red: pre-existing — an open clarification marker already keeps clarify at prototype
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T67 REQ-LEX-001.S1 Init writes specs/lexicon.md with the 5 lines and names it
+  - tier: mid
+  - also: scaffolding folded in: LEXICON_SKELETON; changes existing behavior: init wrote no lexicon
+  - test: tests/test_sdd.py::LexiconInitTests.test_REQ_LEX_001_S1_init_writes_the_lexicon_and_names_it
+  - red: AssertionError: False is not true : init wrote no specs/lexicon.md (1 tests, failures=1: init writes no lexicon)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T68 REQ-LEX-001.S2 Init --force creates a missing lexicon and leaves the constitution alone
+  - tier: mid
+  - test: tests/test_sdd.py::LexiconInitTests.test_REQ_LEX_001_S2_init_force_creates_a_missing_lexicon
+  - red: pre-existing (after T67) — init already writes the lexicon on every run, --force included
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T69 REQ-LEX-001.N1 Init --force leaves an existing lexicon byte-for-byte and does not name it
+  - tier: light
+  - test: tests/test_sdd.py::LexiconInitTests.test_REQ_LEX_001_N1_init_force_leaves_an_existing_lexicon
+  - red: AssertionError (after T67): b'# L[65 chars]- |\n' != b'# L[65 chars]- |\n| cart | the items a customer will buy | [13 chars] |\n' (1 tests, failures=1: init --force overwrites the lexicon)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T70 REQ-LEX-001.B1 Init --force leaves an empty lexicon file empty
+  - tier: light
+  - also: expect pre-existing after the N1 task
+  - test: tests/test_sdd.py::LexiconInitTests.test_REQ_LEX_001_B1_init_force_leaves_an_empty_lexicon_empty
+  - red: pre-existing (after T69) — init writes the lexicon only when the path is missing
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T71 REQ-LEX-001.N2 Plain init on an initialized project is refused with the new message
+  - tier: light
+  - also: changes existing behavior: the refusal text now names a missing specs/lexicon.md
+  - test: tests/test_sdd.py::LexiconInitTests.test_REQ_LEX_001_N2_plain_init_is_refused_with_the_lexicon_named
+  - red: AssertionError: 'error: already initialized (...) AGENTS.md/CLAUDE.md and a missing specs/lexicon.md only' not found in ['error: already initialized (...) use --force to refresh the folders and AGENTS.md/CLAUDE.md only'] (1 tests, failures=1: the old refusal text)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T72 REQ-LEX-001.N3 Init --force refuses a lexicon that is a folder and writes nothing
+  - tier: mid
+  - also: the lexicon check runs before any write
+  - test: tests/test_sdd.py::LexiconInitTests.test_REQ_LEX_001_N3_init_force_refuses_a_lexicon_folder_and_writes_nothing
+  - red: AssertionError: 0 != 1 : initialized specs/ (assurance: internal) (1 tests, failures=1: init --force accepts a lexicon folder)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T73 REQ-LEX-002.S1 REQ-LEX-002.S2 REQ-LEX-002.B1 REQ-LEX-002.B2 Valid terms, no terms and a missing or unused lexicon give no term error
+  - tier: mid
+  - also: scaffolding folded in: term_problems, read_lexicon, check_terms stub wired into analyze(), TERM_HEADER; expect pre-existing: nothing checks terms yet
+  - test: tests/test_sdd.py::TermsCheckTests.test_REQ_LEX_002_S1_S2_B1_B2_valid_terms_no_terms_and_an_unused_lexicon_give_no_term_error
+  - red: pre-existing — nothing checks terms yet, so valid, missing and unused tables pass
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T74 REQ-LEX-002.N1 Refuse a term with no meaning
+  - tier: strong
+  - also: check_terms with heading_count and term_problems
+  - test: tests/test_sdd.py::TermsCheckTests.test_REQ_LEX_002_N1_a_term_with_no_meaning_is_refused
+  - red: AssertionError: 0 != 1 : check 0001-x (stage: spec, assurance: internal) (1 tests, failures=1: an empty meaning passes)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T75 REQ-LEX-002.N2 Refuse a term with a placeholder source
+  - tier: light
+  - test: tests/test_sdd.py::TermsCheckTests.test_REQ_LEX_002_N2_a_term_with_a_placeholder_source_is_refused
+  - red: AssertionError: 0 != 1 : check 0001-x (stage: spec, assurance: internal) (1 tests, failures=1: a TBD source passes)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T76 REQ-LEX-002.N3 Refuse a term listed twice (Basket, basket), named as first written
+  - tier: mid
+  - test: tests/test_sdd.py::TermsCheckTests.test_REQ_LEX_002_N3_a_term_listed_twice_is_refused_as_first_written
+  - red: AssertionError: 0 != 1 : check 0001-x (stage: spec, assurance: internal) (1 tests, failures=1: a case-only duplicate passes)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T77 REQ-LEX-002.N4 Refuse a Terms row with no term
+  - tier: light
+  - test: tests/test_sdd.py::TermsCheckTests.test_REQ_LEX_002_N4_a_terms_row_with_no_term_is_refused
+  - red: AssertionError: 0 != 1 : check 0001-x (stage: spec, assurance: internal) (1 tests, failures=1: an empty term cell passes)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T78 REQ-LEX-002.N8 Refuse a Terms table with the wrong header
+  - tier: light
+  - test: tests/test_sdd.py::TermsCheckTests.test_REQ_LEX_002_N8_a_terms_table_with_the_wrong_header_is_refused
+  - red: AssertionError: 0 != 1 : check 0001-x (stage: spec, assurance: internal) (1 tests, failures=1: a Definition header passes)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T79 REQ-LEX-002.N9 Refuse a second Terms section
+  - tier: mid
+  - test: tests/test_sdd.py::TermsCheckTests.test_REQ_LEX_002_N9_a_second_terms_section_is_refused
+  - red: AssertionError: 0 != 1 : check 0001-x (stage: spec, assurance: internal) (1 tests, failures=1: a second Terms section in spec-delta.md passes)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T80 REQ-LEX-002.N5 Refuse a lexicon with no Terms table when the change has a term
+  - tier: mid
+  - test: tests/test_sdd.py::TermsCheckTests.test_REQ_LEX_002_N5_a_lexicon_with_no_terms_table_is_refused
+  - red: AssertionError: 0 != 1 : check 0001-x (stage: spec, assurance: internal) (1 tests, failures=1: a lexicon with no Terms table passes)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T81 REQ-LEX-002.N6 Name a lexicon row with a placeholder source
+  - tier: light
+  - test: tests/test_sdd.py::TermsCheckTests.test_REQ_LEX_002_N6_a_lexicon_row_with_a_placeholder_source_is_named
+  - red: AssertionError: 0 != 1 : check 0001-x (stage: spec, assurance: internal) (1 tests, failures=1: a TBD source in the lexicon passes)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T82 REQ-LEX-002.N10 Name a lexicon that lists a term twice
+  - tier: light
+  - test: tests/test_sdd.py::TermsCheckTests.test_REQ_LEX_002_N10_a_lexicon_listing_a_term_twice_is_named
+  - red: pre-existing (after T81) — the lexicon rows go through term_problems, which already names duplicates
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T83 REQ-LEX-002.N7 Name an unreadable (non-UTF-8) lexicon with no traceback
+  - tier: mid
+  - test: tests/test_sdd.py::TermsCheckTests.test_REQ_LEX_002_N7_an_unreadable_lexicon_is_named_with_no_traceback
+  - red: AssertionError: check raised UnicodeDecodeError('utf-8', b'# Lexicon...', 73, 74, 'invalid continuation byte') (1 tests, failures=1: the read crashes)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T84 REQ-LEX-002.N11 Warn when a term's meaning differs from the lexicon
+  - tier: mid
+  - test: tests/test_sdd.py::TermsCheckTests.test_REQ_LEX_002_N11_a_term_whose_meaning_differs_is_warned
+  - red: AssertionError: Lists differ: [] != ["  - term cart changes the lexicon's entry"] (1 tests, failures=1: no warning for a new meaning)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T85 REQ-LEX-002.N12 Warn when only the source differs
+  - tier: light
+  - also: expect pre-existing after the N11 task
+  - test: tests/test_sdd.py::TermsCheckTests.test_REQ_LEX_002_N12_a_term_whose_source_alone_differs_is_warned
+  - red: AssertionError: Lists differ: [] != ["  - term cart changes the lexicon's entry"] (1 tests, failures=1: only the meaning is compared)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T86 REQ-LEX-002.B3 A spacing-only difference does not warn
+  - tier: light
+  - also: expect pre-existing after the N11 task if the comparison collapses spaces
+  - test: tests/test_sdd.py::TermsCheckTests.test_REQ_LEX_002_B3_a_spacing_only_difference_is_not_warned
+  - red: AssertionError: Lists differ: ["  - term Cart changes the lexicon's entry"] != [] (1 tests, failures=1: spacing is compared)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T87 REQ-LEX-002.S4 A verified change does not warn about a changed term
+  - tier: light
+  - test: tests/test_sdd.py::TermsCheckTests.test_REQ_LEX_002_S4_a_verified_change_is_not_warned_about_a_changed_term
+  - red: AssertionError: Lists differ: ["  - term cart changes the lexicon's entry"] != [] (1 tests, failures=1: a verified change is warned)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T88 REQ-LEX-002.S3 A verifying change still refuses a term with a placeholder source
+  - tier: light
+  - also: expect pre-existing after the N2 task
+  - test: tests/test_sdd.py::TermsCheckTests.test_REQ_LEX_002_S3_a_verifying_change_still_refuses_a_placeholder_source
+  - red: pre-existing (after T75) — check_terms runs at every stage and term_problems already refuses a TBD source
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T89 REQ-LEX-003.S1 REQ-LEX-003.B2 Archive appends new terms in the change's order, after the last row
+  - tier: strong
+  - also: scaffolding folded in: merge_lexicon, called by cmd_archive after the capability specs and before the move; changed code: cmd_archive
+  - test: tests/test_sdd.py::LexiconArchiveTests.test_REQ_LEX_003_S1_B2_new_terms_are_appended_in_the_change_order
+  - red: AssertionError: Lists differ: [] != ['a', 'b', 'c'] (1 tests, failures=1: archive merges no term)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.5s
+- [x] T90 REQ-LEX-003.S4 Archive creates the lexicon from the skeleton when it is missing
+  - tier: mid
+  - test: tests/test_sdd.py::LexiconArchiveTests.test_REQ_LEX_003_S4_archive_creates_a_missing_lexicon
+  - red: AssertionError: False is not true : archive wrote no specs/lexicon.md (1 tests, failures=1: a missing lexicon is not created)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T91 REQ-LEX-003.S2 REQ-LEX-003.S5 Archive replaces a differing term's row in place, and reports added and changed together
+  - tier: mid
+  - test: tests/test_sdd.py::LexiconArchiveTests.test_REQ_LEX_003_S2_S5_a_changed_term_is_replaced_in_place
+  - red: AssertionError: Lists differ: ['cart', 'tax', 'basket', 'Cart'] != ['Cart', 'tax', 'basket'] (1 tests, failures=1: a known term is appended again)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T92 REQ-LEX-003.N1 Archive refuses an invalid lexicon through the verify check and moves nothing
+  - tier: mid
+  - also: expect pre-existing after the LEX-002 N5 task: archive already refuses on any verify error
+  - test: tests/test_sdd.py::LexiconArchiveTests.test_REQ_LEX_003_N1_an_invalid_lexicon_refuses_archive_and_moves_nothing
+  - red: pre-existing (after T80) — archive already refuses on any verify error, the lexicon one included
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T93 REQ-LEX-003.S3 REQ-LEX-003.B3 Archive leaves the lexicon byte-for-byte for a same-meaning term (spacing aside)
+  - tier: light
+  - test: tests/test_sdd.py::LexiconArchiveTests.test_REQ_LEX_003_S3_B3_a_same_meaning_term_leaves_the_lexicon_byte_for_byte
+  - red: pre-existing (after T91) — the merge already keeps a row whose meaning matches once spaces collapse
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.5s
+- [x] T94 REQ-LEX-003.B1 REQ-LEX-003.B5 Archive of a change with no terms writes and creates no lexicon
+  - tier: light
+  - also: expect pre-existing after the S1 task
+  - test: tests/test_sdd.py::LexiconArchiveTests.test_REQ_LEX_003_B1_B5_a_change_with_no_terms_writes_and_creates_no_lexicon
+  - red: pre-existing (after T90) — archive merges only when the change has a term
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T95 REQ-LEX-003.B4 Archive keeps every other line, including a later section and CRLF endings
+  - tier: mid
+  - test: tests/test_sdd.py::LexiconArchiveTests.test_REQ_LEX_003_B4_archive_keeps_every_other_line_and_crlf_endings
+  - red: AssertionError: b"# Lexicon\n\nThe project's terms.\n\n## Terms\n| Te[165 chars]s.\n" != b"# Lexicon\r\n\r\nThe project's terms.\r\n..." (1 tests, failures=1: CRLF endings rewritten)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T96 REQ-APR-004.S1 Init writes a constitution with Vision and Domain headings
+  - tier: light
+  - also: templates/constitution.md gains the two sections
+  - test: tests/test_sdd.py::ConstitutionVisionTests.test_REQ_APR_004_S1_init_writes_vision_and_domain_headings
+  - red: AssertionError: '## Vision' not found in ['---', 'assurance: internal', 'approved: no', ...] (1 tests, failures=1: init writes no Vision heading)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T97 REQ-APR-004.S2 REQ-APR-004.S4 REQ-APR-004.B2 REQ-APR-004.B3 REQ-APR-004.B4 A vision with a Source line, declined forms, two Source lines and a lowercase bullet are approved
+  - tier: light
+  - also: expect pre-existing: approve constitution checks neither section yet
+  - test: tests/test_sdd.py::ConstitutionVisionTests.test_REQ_APR_004_S2_S4_B2_B3_B4_valid_forms_are_approved
+  - red: pre-existing — approve constitution checks neither section yet, so every valid form is approved
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T98 REQ-APR-004.N1 Refuse an empty Vision and change nothing
+  - tier: strong
+  - also: scaffolding folded in: constitution_section_error; the fixtures that init then approve the constitution (ConstitutionTests, lifecycle, dogfood, fingerprint) write Vision and Domain or declined; changes existing behavior: a fresh constitution was approved without them
+  - test: tests/test_sdd.py::ConstitutionVisionTests.test_REQ_APR_004_N1_refuse_an_empty_vision
+  - red: AssertionError: 0 != 1 : constitution approved (1 tests, failures=1: an empty Vision is approved)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T99 REQ-APR-004.N2 Refuse a Domain with text and no Source line
+  - tier: light
+  - test: tests/test_sdd.py::ConstitutionVisionTests.test_REQ_APR_004_N2_refuse_a_domain_without_a_source_line
+  - red: AssertionError: 0 != 1 : constitution approved (1 tests, failures=1: a Domain with no Source line is approved)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T100 REQ-APR-004.B1 Refuse a Source line with nothing after it
+  - tier: light
+  - also: expect pre-existing after the N2 task
+  - test: tests/test_sdd.py::ConstitutionVisionTests.test_REQ_APR_004_B1_refuse_a_source_line_with_nothing_after_it
+  - red: pre-existing (after T99) — the Source line pattern already needs text after "Source:"
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T101 REQ-APR-004.S3 A constitution approved by 1.2.1 with neither heading is re-approved
+  - tier: mid
+  - also: expect pre-existing after the N1 task: backward-compatibility guard (rule 5)
+  - test: tests/test_sdd.py::ConstitutionVisionTests.test_REQ_APR_004_S3_a_121_constitution_with_neither_heading_is_reapproved
+  - red: pre-existing (after T98) — each section is checked only when its heading is present
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T102 REQ-APR-004.S5 A Vision with no Domain heading is approved
+  - tier: light
+  - also: expect pre-existing after the N1 task: each section is checked only when present
+  - test: tests/test_sdd.py::ConstitutionVisionTests.test_REQ_APR_004_S5_a_vision_with_no_domain_heading_is_approved
+  - red: pre-existing (after T99) — the Domain is checked only when its heading is present
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T103 REQ-APR-004.S9 Status prints the Vision and Domain notes right after init
+  - tier: mid
+  - also: constitution_notes printed by cmd_status; status --json unchanged
+  - test: tests/test_sdd.py::ConstitutionVisionTests.test_REQ_APR_004_S9_status_prints_both_notes_after_init
+  - red: AssertionError: Lists differ: [] != ["the constitution has no vision: ask the [147 chars]ed'"] (1 tests, failures=1: status prints no note)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T104 REQ-APR-004.S6 Status prints both notes for an older constitution
+  - tier: light
+  - also: expect pre-existing after the S9 task
+  - test: tests/test_sdd.py::ConstitutionVisionTests.test_REQ_APR_004_S6_status_prints_both_notes_for_an_older_constitution
+  - red: pre-existing (after T103) — constitution_notes gives a note for each missing heading
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T105 REQ-APR-004.S8 Status prints no note when both read declined
+  - tier: light
+  - also: expect pre-existing after the S9 task
+  - test: tests/test_sdd.py::ConstitutionVisionTests.test_REQ_APR_004_S8_status_prints_no_note_when_both_read_declined
+  - red: pre-existing — status printed no note before T103 and prints none for a declined section after it
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T106 REQ-APR-004.S7 Check warns with the Domain note only, exit 0
+  - tier: mid
+  - also: constitution_notes added as warnings by cmd_check and check_design_only
+  - test: tests/test_sdd.py::ConstitutionVisionTests.test_REQ_APR_004_S7_check_warns_with_the_domain_note_only
+  - red: AssertionError: "  - the constitution has no domain: ask the operator for the domain and its sources, or record 'declined'" not found in ['check 0001-parse-duration (stage: plan, assurance: internal)', 'warnings (3):', ...] (1 tests, failures=1: check gives no Domain warning)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T107 REQ-APR-004.S4 REQ-APR-004.B2 REQ-APR-004.B3 REQ-APR-004.B4 Name each valid-form scenario in its test (verify gap F1)
+  - tier: light
+  - also: tests only. test_REQ_APR_004_S2_S4_B2_B3_B4_valid_forms_are_approved names S4, B2, B3 and B4 only as bare subTest keys ("S4", "B2"...), so check --stage verify reports "no test names this scenario" for each; key the subtests by full ID ("REQ-APR-004.S4"...) as the PRP and LEX tests do, or split the test. The assertions are already complete.
+  - test: tests/test_sdd.py::ConstitutionVisionTests.test_REQ_APR_004_S2_S4_B2_B3_B4_valid_forms_are_approved
+  - red: pre-existing — the assertions already pass; the gap was the names: before the fix `check --stage verify` printed 4 errors "REQ-APR-004.S4/B2/B3/B4: no test names this scenario" (checked with the bare subTest keys)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s; `check --stage verify` no longer prints the 4 "no test names" errors
+- [x] T108 REQ-APR-004.S4 is_declined runs on Python 3.8 (rule 2) (verify gap F2)
+  - tier: light
+  - also: is_declined uses str.removesuffix, which is Python 3.9+; on 3.8 approve constitution with a Domain (or a declined section) raises AttributeError. Replace it with a 3.8 form (e.g. strip one final "." by slicing). HEAD had no 3.9-only API. A red run is not reproducible on the local 3.9+ interpreter: record the evidence as a source check (no removesuffix/removeprefix in sdd.py) plus the REQ-APR-004 tests green.
+  - test: tests/test_sdd.py::ConstitutionVisionTests.test_REQ_APR_004_S4_sdd_py_uses_no_python_39_string_methods
+  - red: AssertionError: <re.Match object; match='.removesuffix('> is not None : removesuffix is Python 3.9+ (1 tests, failures=1: sdd.py calls str.removesuffix; red is a source check, as 3.8 is not available locally)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+
+## Mutations
+
+<!-- New rules (check_topics, the Topics, Terms and lexicon readers, merge_lexicon, constitution_section_error, constitution_notes, propose_step): the Implementer adds one entry each once its task is green (planner.md). Changed rules, written now against the development copy: -->
+- M1 REQ-PRP-002.B1 skill/sdd/scripts/sdd.py
+  - find: `        lines = [" ".join(line.split()) for line in source.get(name, "").splitlines() if line.strip()]`
+  - replace: `        lines = [line for line in source.get(name, "").splitlines() if line.strip()]`
+- M2 REQ-PRP-002.S1 skill/sdd/scripts/sdd.py
+  - find: `    if spec_edited_since_approval(fm, text, path.read_text()):`
+  - replace: `    if False:`
+- M3 REQ-LEX-001.N2 skill/sdd/scripts/sdd.py
+  - find: `    if project.constitution.exists() and not args.force:`
+  - replace: `    if False:`
+- M4 REQ-LEX-003.N1 skill/sdd/scripts/sdd.py
+  - find: `        raise SddError("archive refused: the verify check fails")`
+  - replace: `        pass`
+- M5 REQ-APR-004.S3 skill/sdd/scripts/sdd.py
+  - find: `        again = fm.get("approved") == "yes"`
+  - replace: `        again = False`
+- M6 REQ-ORC-005.N16 skill/sdd/scripts/sdd.py
+  - find: `    if fm.get("status") == "blocked":`
+  - replace: `    if False:`
+- M7 REQ-ORC-005.N15 skill/sdd/scripts/sdd.py
+  - find: `    if changed:`
+  - replace: `    if False:`
+- M8 REQ-ORC-005.S1 skill/sdd/scripts/sdd.py
+  - find: `    if spec_needs_work(report):`
+  - replace: `    if False:`
+- M9 REQ-ORC-005.N12 skill/sdd/scripts/sdd.py
+  - find: `    return report.counts["requirements"] == 0 or bool(spec_errors_outside_rounds(report))`
+  - replace: `    return report.counts["requirements"] == 0`
+- M10 REQ-ORC-005.N5 skill/sdd/scripts/sdd.py
+  - find: `    return [error for error in report.errors if error not in report.round_errors and error not in report.topic_errors]`
+  - replace: `    return list(report.errors)`
+- M11 REQ-PRP-002.S1 skill/sdd/scripts/sdd.py
+  - find: `        if lines or name in LOCKED_SECTIONS:  # an absent or comment-only Topics or Terms adds nothing`
+  - replace: `        if name in LOCKED_SECTIONS:`
+- M12 REQ-PRP-002.S3 skill/sdd/scripts/sdd.py
+  - find: `        if lines or name in LOCKED_SECTIONS:  # an absent or comment-only Topics or Terms adds nothing`
+  - replace: `        if True:`
+- M13 REQ-PRP-001.N1 skill/sdd/scripts/sdd.py
+  - find: `            topic_error(f"topic {name} is not covered: answer it or write N/A: <reason>")`
+  - replace: `            pass`
+- M14 REQ-PRP-001.N2 skill/sdd/scripts/sdd.py
+  - find: `        return topic_error("missing '## Topics' section: record the proposal interview")`
+  - replace: `        return`
+- M15 REQ-PRP-001.N11 skill/sdd/scripts/sdd.py
+  - find: `        return topic_error("the Topics table needs the header | " + " | ".join(TOPIC_HEADER) + " |")`
+  - replace: `        return`
+- M16 REQ-PRP-001.N3 skill/sdd/scripts/sdd.py
+  - find: `        if answer.lower() in TABLE_PLACEHOLDERS:`
+  - replace: `        if False:`
+- M17 REQ-PRP-001.N4 skill/sdd/scripts/sdd.py
+  - find: `        elif reason and len(reason.group(1).split()) < 3:`
+  - replace: `        elif reason and len(reason.group(1).split()) < 2:`
+- M18 REQ-PRP-001.B1 skill/sdd/scripts/sdd.py
+  - find: `        elif reason and len(reason.group(1).split()) < 3:`
+  - replace: `        elif reason and len(reason.group(1).split()) < 4:`
+- M19 REQ-PRP-001.N5 skill/sdd/scripts/sdd.py
+  - find: `            problems.append(f"topic {name} has no source")`
+  - replace: `            pass`
+- M20 REQ-PRP-001.N6 skill/sdd/scripts/sdd.py
+  - find: `                err(f"topic {name} is recorded twice")`
+  - replace: `                pass`
+- M21 REQ-PRP-001.N7 skill/sdd/scripts/sdd.py
+  - find: `            warn(f"unknown topic {name}")`
+  - replace: `            pass`
+- M22 REQ-PRP-001.N13 skill/sdd/scripts/sdd.py
+  - find: `    if heading_count(whole, "Topics") > 1:  # sections() keeps only the last of two`
+  - replace: `    if False:`
+- M23 REQ-PRP-001.N14 skill/sdd/scripts/sdd.py
+  - find: `    if fm.get("type") in ("feature", "hardening") and effective in UNLOCKED_STATUSES:`
+  - replace: `    if fm.get("type") in ("feature", "hardening") and status in UNLOCKED_STATUSES:`
+- M24 REQ-PRP-001.S3 skill/sdd/scripts/sdd.py
+  - find: `    if fm.get("type") in ("feature", "hardening") and effective in UNLOCKED_STATUSES:`
+  - replace: `    if effective in UNLOCKED_STATUSES:`
+- M25 REQ-PRP-001.B2 skill/sdd/scripts/sdd.py
+  - find: `        core = name.lower() in CORE_TOPICS`
+  - replace: `        core = name in CORE_TOPICS`
+- M26 REQ-ORC-005.S5 skill/sdd/scripts/sdd.py
+  - find: `    steps = [step for step in (propose_step(report),) if step]`
+  - replace: `    steps = []`
+- M27 REQ-ORC-005.S6 skill/sdd/scripts/sdd.py
+  - find: `        (propose_step(report), bool(propose_step(report))),`
+  - replace: `        (propose_step(report), False),`
+- M28 REQ-ORC-005.B4 skill/sdd/scripts/sdd.py
+  - find: `    return [error for error in report.errors if error not in report.round_errors and error not in report.topic_errors]`
+  - replace: `    return [error for error in report.errors if error not in report.round_errors]`
+- M29 REQ-ORC-005.N9 skill/sdd/scripts/sdd.py
+  - find: `        return f"propose: finish the interview (missing: {', '.join(report.uncovered_topics)})"`
+  - replace: `        return f"propose: finish the interview (missing: {', '.join(sorted(report.uncovered_topics))})"`
+- M30 REQ-LEX-001.S1 skill/sdd/scripts/sdd.py
+  - find: `    if lexicon_created:  # an existing lexicon is never touched`
+  - replace: `    if False:`
+- M31 REQ-LEX-001.N1 skill/sdd/scripts/sdd.py
+  - find: `    lexicon_created = not lexicon.exists()`
+  - replace: `    lexicon_created = True`
+- M32 REQ-LEX-001.N3 skill/sdd/scripts/sdd.py
+  - find: `    if lexicon.exists() and not lexicon.is_file():  # checked before anything is written`
+  - replace: `    if False:`
+- M33 REQ-LEX-001.N2 skill/sdd/scripts/sdd.py
+  - find: `                       f"use --force to refresh the folders, AGENTS.md/CLAUDE.md and a missing {LEXICON} only")`
+  - replace: `                       "use --force to refresh the folders and AGENTS.md/CLAUDE.md only")`
+- M34 REQ-LEX-002.N1 skill/sdd/scripts/sdd.py
+  - find: `            problems.append(f"{prefix}term {term} has no meaning")`
+  - replace: `            pass`
+- M35 REQ-LEX-002.N2 skill/sdd/scripts/sdd.py
+  - find: `            problems.append(f"{prefix}term {term} has no source")`
+  - replace: `            pass`
+- M36 REQ-LEX-002.N3 skill/sdd/scripts/sdd.py
+  - find: `                problems.append(f"{prefix}term {first[term.lower()]} is listed twice")`
+  - replace: `                pass`
+- M37 REQ-LEX-002.N4 skill/sdd/scripts/sdd.py
+  - find: `            problems.append(f"{prefix}a Terms row has no term")`
+  - replace: `            pass`
+- M38 REQ-LEX-002.N8 skill/sdd/scripts/sdd.py
+  - find: `            err("the Terms table needs the header | " + " | ".join(TERM_HEADER) + " |")`
+  - replace: `            pass`
+- M39 REQ-LEX-002.N9 skill/sdd/scripts/sdd.py
+  - find: `    if heading_count(whole, "Terms") > 1:  # sections() keeps only the last of two`
+  - replace: `    if False:`
+- M40 REQ-LEX-002.N5 skill/sdd/scripts/sdd.py
+  - find: `        return True, [], [f"{LEXICON} is not a valid lexicon: no Terms table"]`
+  - replace: `        return True, [], []`
+- M41 REQ-LEX-002.N6 skill/sdd/scripts/sdd.py
+  - find: `    terms, problems = term_problems(rows, f"{LEXICON}: ")`
+  - replace: `    terms, problems = term_problems(rows, f"{LEXICON}: ")[0], []`
+- M42 REQ-LEX-002.N7 skill/sdd/scripts/sdd.py
+  - find: `        return True, [], [f"{LEXICON} can't be read: {exc}"]`
+  - replace: `        raise`
+- M43 REQ-LEX-002.N11 skill/sdd/scripts/sdd.py
+  - find: `            if term.lower() in entries and not same_entry(entries[term.lower()], (meaning, source)):`
+  - replace: `            if False:`
+- M44 REQ-LEX-002.N12 skill/sdd/scripts/sdd.py
+  - find: `    return [" ".join(cell.split()) for cell in one] == [" ".join(cell.split()) for cell in other]`
+  - replace: `    return " ".join(one[0].split()) == " ".join(other[0].split())`
+- M45 REQ-LEX-002.B3 skill/sdd/scripts/sdd.py
+  - find: `    return [" ".join(cell.split()) for cell in one] == [" ".join(cell.split()) for cell in other]`
+  - replace: `    return list(one) == list(other)`
+- M46 REQ-LEX-002.S4 skill/sdd/scripts/sdd.py
+  - find: `        for term, meaning, source in terms if open_ else ():  # the warning is for a draft only`
+  - replace: `        for term, meaning, source in terms:`
+- M47 REQ-LEX-003.S1 skill/sdd/scripts/sdd.py
+  - find: `        new_rows.append(term_row(term) + ending)`
+  - replace: `        pass`
+- M48 REQ-LEX-003.B2 skill/sdd/scripts/sdd.py
+  - find: `    lines[end + 1:end + 1] = new_rows`
+  - replace: `    lines[end + 1:end + 1] = new_rows[::-1]`
+- M49 REQ-LEX-003.S4 skill/sdd/scripts/sdd.py
+  - find: `        current = LEXICON_SKELETON`
+  - replace: `        current = LEXICON_SKELETON[11:]`
+- M50 REQ-LEX-003.S2 skill/sdd/scripts/sdd.py
+  - find: `                lines[i] = term_row(term) + lines[i][len(lines[i].rstrip("\r\n")):]`
+  - replace: `                pass`
+- M51 REQ-LEX-003.S5 skill/sdd/scripts/sdd.py
+  - find: `                                        for verb, names in (("added", merged[1]), ("changed", merged[2])) if names))`
+  - replace: `                                        for verb, names in (("added", merged[1]),) if names))`
+- M52 REQ-LEX-003.S3 skill/sdd/scripts/sdd.py
+  - find: `            if not same_entry((meaning, source), term[1:]):`
+  - replace: `            if True:`
+- M53 REQ-LEX-003.B3 skill/sdd/scripts/sdd.py
+  - find: `            if not same_entry((meaning, source), term[1:]):`
+  - replace: `            if (meaning, source) != tuple(term[1:]):`
+- M54 REQ-LEX-003.B1 skill/sdd/scripts/sdd.py
+  - find: `    terms = change_terms(path)`
+  - replace: `    terms = change_terms(path) or [("x", "a meaning", "a source")]`
+- M55 REQ-LEX-003.B4 skill/sdd/scripts/sdd.py
+  - find: `            with open(lexicon, encoding="utf-8", newline="") as handle:  # line endings kept (FM28)`
+  - replace: `            with open(lexicon, encoding="utf-8") as handle:`
+- M56 REQ-APR-004.N1 skill/sdd/scripts/sdd.py
+  - find: `    if "Vision" in parts and not parts["Vision"].strip():`
+  - replace: `    if False:`
+- M57 REQ-APR-004.S3 skill/sdd/scripts/sdd.py
+  - find: `    if "Vision" in parts and not parts["Vision"].strip():`
+  - replace: `    if not parts.get("Vision", "").strip():`
+- M58 REQ-APR-004.N2 skill/sdd/scripts/sdd.py
+  - find: `    if domain is not None and not is_declined(domain) and \`
+  - replace: `    if False and \`
+- M59 REQ-APR-004.S5 skill/sdd/scripts/sdd.py
+  - find: `    if domain is not None and not is_declined(domain) and \`
+  - replace: `    if not is_declined(domain or "") and \`
+- M60 REQ-APR-004.S4 skill/sdd/scripts/sdd.py
+  - find: `    if domain is not None and not is_declined(domain) and \`
+  - replace: `    if domain is not None and \`
+- M61 REQ-APR-004.S4 skill/sdd/scripts/sdd.py
+  - find: `    return (text[:-1] if text.endswith(".") else text) == "declined"`
+  - replace: `    return text == "declined"`
+- M62 REQ-APR-004.B1 skill/sdd/scripts/sdd.py
+  - find: `[ \t]+source:[ \t]*\S"`
+  - replace: `[ \t]+source:"`
+- M63 REQ-APR-004.B3 skill/sdd/scripts/sdd.py
+  - find: `re.I | re.M)`
+  - replace: `re.M)`
+- M64 REQ-APR-004.S9 skill/sdd/scripts/sdd.py
+  - find: `    for note in constitution_notes(state["text"]):`
+  - replace: `    for note in []:`
+- M65 REQ-APR-004.S8 skill/sdd/scripts/sdd.py
+  - find: `    return [note for name, note in CONSTITUTION_NOTES if not parts.get(name, "").strip()]`
+  - replace: `    return [note for name, note in CONSTITUTION_NOTES]`
+- M66 REQ-APR-004.S6 skill/sdd/scripts/sdd.py
+  - find: `    return [note for name, note in CONSTITUTION_NOTES if not parts.get(name, "").strip()]`
+  - replace: `    return [note for name, note in CONSTITUTION_NOTES if name in parts and not parts[name].strip()]`
+- M67 REQ-APR-004.S7 skill/sdd/scripts/sdd.py
+  - find: `    report.warnings.extend(constitution_notes(project.constitution.read_text()))  # REQ-APR-004`
+  - replace: `    pass`
+- M68 REQ-APR-004.S7 skill/sdd/scripts/sdd.py
+  - find: `        print(json.dumps({"ok": not errors, "stage": "design", "errors": errors, "warnings": warnings}, indent=2))`
+  - replace: `        print(json.dumps({"ok": not errors, "stage": "design", "errors": errors, "warnings": []}, indent=2))`

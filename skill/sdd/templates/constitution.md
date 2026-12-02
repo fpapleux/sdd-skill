@@ -8,6 +8,15 @@ approved: no
 Non-negotiable rules for this project. Every SDD phase checks against them.
 The operator approves this file and every change to it.
 
+## Vision
+<!-- What the project is for and who it serves, in one or two sentences, in
+the operator's words. Write "declined" if the operator declines. -->
+
+## Domain
+<!-- The business domain the project works in, and where its knowledge comes
+from: one bullet line per source, "- Source: <document, person or system>".
+Write "declined" if the operator declines. -->
+
 ## Assurance level: `{{assurance}}`
 
 {{assurance_meaning}}
