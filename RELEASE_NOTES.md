@@ -10,6 +10,73 @@ v1 increments 1–3 = 0.2–0.4).
 **Behavior** marks changes to what the skill or `sdd.py` does. Other entries
 are planning, specs and documentation.
 
+## 1.3.0 — 2026-12-02
+
+Every change now starts from the same complete intent, by change 0032 (a
+`standard` change). Before, `propose` wrote Intent and Scope and asked at
+most 3 questions, so what a proposal covered depended on the agent. Now a
+proposal interview with a fixed topic set captures the product owner's
+intent, the constitution holds the product vision and the domain, and each
+project keeps a lexicon of domain terms with their sources. Two new
+capabilities, `proposal` (PRP) and `lexicon` (LEX), with REQ-APR-004 and
+REQ-ORC-004 and 005 restated: 8 requirements, 136 scenarios, 106 tasks. The
+suite is now 728 tests. The change also carries 0019 (versioning).
+
+- **Behavior:** a feature or hardening change that is open (draft or
+  clarifying) must have a `## Topics` table, `| Topic | Answer | Source |`,
+  in `proposal.md` (standard) or `spec.md` (mini), covering the 9 core
+  topics (why, outcome, users, today, scope, priority, must-never,
+  unknowns, stakeholders), each answered or `N/A: <reason>` of at least 3
+  words. `check` reports each gap; `approve spec` (standard) and
+  `approve plan` (mini) refuse until it passes. A topic that is neither core
+  nor conditional is a warning. Defect changes and changes past their gate
+  are not checked (REQ-PRP-001).
+- **Behavior:** the spec lock also covers Topics and Terms, read from the
+  main file, when they hold text. A change with neither keeps its 1.2.1
+  fingerprint (REQ-PRP-002).
+- **Behavior:** `next` lists `sdd propose: finish the interview (missing:
+  <topics>)` first while a core topic is not covered; before, any spec error
+  listed `sdd specify` first (REQ-ORC-004, REQ-ORC-005).
+- **Behavior:** `init` writes `specs/lexicon.md` (a `## Terms` table,
+  `| Term | Meaning | Source |`). `init --force` creates a missing lexicon
+  and never touches an existing one. The "already initialized" error now
+  reads "use --force to refresh the folders, AGENTS.md/CLAUDE.md and a
+  missing specs/lexicon.md only" (REQ-LEX-001).
+- **Behavior:** a change's `## Terms` table: every row needs a term, a
+  meaning and a source, and a term is listed once. When the change has
+  terms, an invalid or unreadable lexicon is an error; while it is open, a
+  term whose meaning or source differs from the lexicon is a warning
+  (REQ-LEX-002). `archive` adds new terms to the lexicon, replaces changed
+  ones in place, and prints `specs/lexicon.md: added …; changed …`
+  (REQ-LEX-003).
+- **Behavior:** the constitution template has `## Vision` and `## Domain`.
+  `approve constitution` refuses an empty Vision and a Domain with no
+  `- Source:` line; "declined" passes. A constitution without these
+  headings is approved as before; `status` prints a note for each missing
+  one and `check` adds it as a warning, without changing the exit code
+  (REQ-APR-004).
+- Method: the new `method/interview.md` holds the topic set, how deep each
+  topic goes at proposal time, and the interviewer rules; `propose` and
+  `quick` run it by size (standard every topic, mini the core topics
+  briefly, bug its defect intake), and `specify` starts once the topics are
+  covered. `init` asks for the vision and the domain with its sources, and
+  retrofits them into an older constitution. `format.md` describes the
+  Topics and Terms tables, the lexicon and the two constitution sections.
+  The change templates carry the Topics table and a commented Terms table.
+- This repository's `docs/glossary.md` becomes `specs/lexicon.md`, each term
+  with its source; its list of changes moved to the README roadmap.
+- Versioning (0019, folded in): the README release checklist follows
+  constitution rule 9: MINOR for a small functional change with BUILD reset,
+  BUILD on every build and at least once per push, never a pushed version
+  again, and a GitHub tag `v<MAJOR>.<MINOR>.0` for each MINOR after its
+  merge. `sdd.py` creates no tag.
+- Upgrade from 1.2.x: an open feature or hardening draft needs a Topics
+  table before its gate. Run `init --force` to create the lexicon, and add
+  the Vision and Domain sections to the constitution (or "declined"), then
+  re-approve it. The UI standard's manifest stays at 1.2.0.
+- Not handled, accepted: a topic's source is free text (stakeholders come
+  with change 0033); retiring unused terms is change 0038.
+
 ## 1.2.1 — 2026-12-01
 
 - Draft changes 0020 to 0031 record every pending roadmap item (releases,

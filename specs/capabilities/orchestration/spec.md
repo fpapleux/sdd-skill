@@ -72,6 +72,7 @@ Maintained by `sdd.py archive`. Do not edit by hand. -->
 - 0003-design-depth-analyze-next — Design depth, analyze and next (2026-10-21): added REQ-ORC-004, added REQ-ORC-005, added REQ-ORC-006
 - 0008-run-plan — A scripted plan of a run's steps and checkpoints (2026-11-25): added REQ-ORC-009, added REQ-ORC-010, added REQ-ORC-011
 - 0011-trim-test-runner — Trim the test runner to run one step and report failures (2026-11-30): removed REQ-ORC-009, removed REQ-ORC-010, removed REQ-ORC-011
+- 0032-propose-interview — A formal proposal interview with a full topic set (2026-12-02): modified REQ-ORC-004, modified REQ-ORC-005
 
 ## Requirements
 
@@ -150,11 +151,14 @@ after it must begin, in any case, with "fresh session" or "subagent (strong)".
 - N/A access: sdd.py runs locally with no users or roles; who may run it is governed by the agent rules
 
 ### REQ-ORC-004 Next lists the steps to the next gate
-When the operator runs `sdd.py next`, sdd.py shall print the remaining steps of the active change, or of the one `--change` names, in order, one `<n>. sdd <phase>` line each, up to the next operator gate, then a `gate:` line naming it, and exit 0 without changing any file; `sdd clarify` is a step, at draft or clarifying (standard) or draft (mini), while a Critic round is required at the change's size and level and the latest round hasn't audited every requirement, or while any finding, question or clarification marker (the bracketed NEEDS CLARIFICATION tag) is open (at any level); a mini change stops after `sdd verify`, and at verified or verifying with a PASS verdict prints no step and the review gate; a change at verifying with a GAPS or unknown verdict prints no step and a gate for the operator's decision; a pending amendment prints `1. sdd amend` and its gate line while no new Amendments entry is logged, and only its gate line once one is; and a change prints only the first of these that applies, with no gate line unless it is the amendment's: abandoned, a changed constitution, a pending amendment, blocked; a status that is not one of the change's size's statuses is an error with exit 1.
+When the operator runs `sdd.py next`, sdd.py shall print the remaining steps of the active change, or of the one `--change` names, in order, one `<n>. sdd <phase>` line each (the propose step of REQ-ORC-005 adds `: finish the interview (missing: <topics>)`), up to the next operator gate, then a `gate:` line naming it, and exit 0 without changing any file; `sdd clarify` is a step, at draft or clarifying (standard) or draft (mini), while a Critic round is required at the change's size and level and the latest round hasn't audited every requirement, or while any finding, question or clarification marker (the bracketed NEEDS CLARIFICATION tag) is open (at any level); a mini change stops after `sdd verify`, and at verified or verifying with a PASS verdict prints no step and the review gate; a change at verifying with a GAPS or unknown verdict prints no step and a gate for the operator's decision; a pending amendment prints `1. sdd amend` and its gate line while no new Amendments entry is logged, and only its gate line once one is; and a change prints only the first of these that applies, with no gate line unless it is the amendment's: abandoned, a changed constitution, a pending amendment, blocked; a status that is not one of the change's size's statuses is an error with exit 1.
+
+A feature draft in these scenarios covers every core topic unless it says
+otherwise.
 
 | ID | Category | Given | When | Then |
 | --- | --- | --- | --- | --- |
-| S1 | happy | a clean standard draft at production with requirements and no Critic round | next | "1. sdd clarify" · "gate: the operator approves the spec (sdd approve spec)" · exit 0 |
+| S1 | happy | a clean standard draft at production with requirements, every core topic covered and no Critic round | next | "1. sdd clarify" · "gate: the operator approves the spec (sdd approve spec)" · exit 0 |
 | S2 | happy | a standard change at spec-approved | next | "1. sdd design" · "2. sdd tasks" · "3. sdd analyze" · "gate: the operator approves the plan (sdd approve plan)" |
 | S3 | happy | a clean standard change at designed with tasks | next | "1. sdd analyze" · the plan gate line |
 | S4 | happy | a standard change at planned with 2 of 5 tasks ticked | next | "1. sdd implement" · "2. sdd verify" · "gate: the operator approves the results (sdd approve results)" |
@@ -162,7 +166,7 @@ When the operator runs `sdd.py next`, sdd.py shall print the remaining steps of 
 | S6 | happy | a mini change at planned | next | "1. sdd implement" · "2. sdd verify" · "gate: the operator reviews the verification, then sdd archive" |
 | S7 | happy | a standard change at verifying with no verdict | next | "1. sdd verify" · the results gate line |
 | S8 | happy | a standard change at verifying whose latest verdict is PASS | next | no step line · the results gate line |
-| S9 | happy | a clean mini draft at production with tasks and a complete Critic round | next | no step line · the plan gate line |
+| S9 | happy | a clean mini draft at production with every core topic covered, tasks and a complete Critic round | next | no step line · the plan gate line |
 | S10 | happy | a standard change at clarifying whose round has "?" verdicts | next | "1. sdd clarify" · the spec gate line |
 | S11 | happy | a mini change at verified | next | no step line · "gate: the operator reviews the verification, then sdd archive" |
 | S12 | happy | a mini change at verifying with a PASS verdict | next | the same as S11 |
@@ -183,14 +187,26 @@ When the operator runs `sdd.py next`, sdd.py shall print the remaining steps of 
 | N9 | state | a standard change at planned with a requirement added by an amendment, after a round that predates it | next | "1. sdd implement" and the later steps · no "sdd clarify" line · no file is changed |
 | N10 | state | a standard draft at prototype with an open clarification marker | next | "1. sdd clarify" · the spec gate line · no file is changed |
 | B1 | boundary | a standard change at implementing with all tasks ticked | next | "1. sdd verify" · the results gate line |
-| B2 | boundary | a clean standard draft at prototype with requirements | next | no "sdd clarify" line · the spec gate line |
-| B3 | boundary | a clean standard draft at production whose latest Critic round covers every requirement with no open finding or question | next | no "sdd clarify" line · the spec gate line |
+| B2 | boundary | a clean standard draft at prototype with requirements and every core topic covered | next | no "sdd clarify" line · the spec gate line |
+| B3 | boundary | a clean standard draft at production, every core topic covered, whose latest Critic round covers every requirement with no open finding or question | next | no "sdd clarify" line · the spec gate line |
 
 - N/A dependency: only local files in the repository are read; no program or service is called
 - N/A access: sdd.py runs locally with no users or roles; who may run it is governed by the agent rules
 
 ### REQ-ORC-005 Next puts the step that fixes a problem first
-While a draft or clarifying change has no requirements or a spec error (one that `check --stage spec` reports outside the Clarifications section), `sdd.py next` shall list `sdd specify` first; while a mini draft or a standard change at designed has no tasks or a plan error (one that only the plan stage adds, other than a REQ-ANL-002 to REQ-ANL-005 error), it shall list `sdd tasks`, and at designed, while check or analyze reports an error from REQ-ANL-002 to REQ-ANL-005, `sdd design` before it; each is followed by the steps a clean change has, and a warning never adds a step.
+While a draft or clarifying change that REQ-PRP-001 checks has an
+uncovered core topic (no row, a placeholder answer or source, or an N/A
+reason under 3 words), `sdd.py next` shall list "sdd propose: finish the
+interview (missing: <topics>)" first, naming each uncovered core topic in
+core order, all 9 when the Topics section is missing or lacks its header;
+while a draft or clarifying change has no requirements or another spec error
+(one that `check --stage spec` reports outside the Clarifications section,
+a duplicate topic row or a second Topics section included, the missing
+header not), it shall list
+`sdd specify` next; while a mini draft or a standard change at designed has no tasks or a plan error (one that only the plan stage adds, other than a REQ-ANL-002 to REQ-ANL-005 error), it shall list `sdd tasks`, and at designed, while check or analyze reports an error from REQ-ANL-002 to REQ-ANL-005, `sdd design` before it; each is followed by the steps a clean change has, and a warning never adds a step.
+
+A feature draft in these scenarios covers every core topic unless it says
+otherwise.
 
 | ID | Category | Given | When | Then |
 | --- | --- | --- | --- | --- |
@@ -208,6 +224,18 @@ While a draft or clarifying change has no requirements or a spec error (one that
 | N8 | state | a standard change at designed whose tasks omit one scenario, so that check --stage plan reports "no task plans this scenario" | next | "1. sdd tasks" · "2. sdd analyze" · the plan gate line · no file is changed |
 | B1 | boundary | a standard change at designed with tasks and only warnings | next | "1. sdd analyze" · the plan gate line (no fixing step) |
 | B2 | boundary | a standard change at designed with tasks and a failure-mode error from analyze | next | "1. sdd design" · "2. sdd analyze" · the plan gate line |
+| S5 | happy | a standard feature draft at production with requirements, no Critic round, and no "why", "outcome" or "stakeholders" row | next | exit 0 · "1. sdd propose: finish the interview (missing: why, outcome, stakeholders)" · "2. sdd clarify" · the spec gate line · no file changed |
+| S6 | happy | a mini feature draft with no Topics section, no requirements and no tasks | next | "1. sdd propose: finish the interview (missing: why, outcome, users, today, scope, priority, must-never, unknowns, stakeholders)" · "2. sdd specify" · "3. sdd tasks" · "4. sdd clarify" · the plan gate line |
+| N9 | validation | a standard draft whose "users" row answers "TBD" and "priority" row "N/A: later" | next | "1. sdd propose: finish the interview (missing: users, priority)" · no file changed |
+| N10 | validation | the S5 draft, also with a requirement missing a required category | next | "1. sdd propose: …" · "2. sdd specify" · no file changed |
+| N11 | validation | a draft whose Topics table has the header "\| Topic \| Answer \|" | next | "1. sdd propose: …" naming all 9 core topics · no "sdd specify" line · no file changed |
+| N12 | validation | a draft covering every core topic with two "outcome" rows | next | "1. sdd specify" · no propose line · no file changed |
+| N13 | state | a defect draft with no Topics section | next | no propose line · the steps as before · no file changed |
+| N14 | state | a standard change at spec-approved with no Topics section | next | "1. sdd design" · "2. sdd tasks" · "3. sdd analyze" · no propose line |
+| N15 | state | the S5 draft, and a constitution changed since approval | next | exit 0 · exactly the constitution line · no file changed |
+| N16 | state | a feature change blocked from draft, with no Topics section | next | exit 0 · exactly "blocked: resolve the blocker, then sdd status" · no file changed |
+| B3 | boundary | a draft covering every core topic but "priority" | next | "1. sdd propose: finish the interview (missing: priority)" · no file changed |
+| B4 | boundary | a draft whose "why" row has an empty source, every core topic answered, and no other spec error | next | "1. sdd propose: finish the interview (missing: why)" · no "sdd specify" line · no file changed |
 
 - N/A dependency: only local files in the repository are read; no program or service is called
 - N/A access: sdd.py runs locally with no users or roles; who may run it is governed by the agent rules

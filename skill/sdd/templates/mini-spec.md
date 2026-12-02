@@ -19,6 +19,31 @@ words. No technology choices. 2–5 lines. -->
 - In:
 - Out:
 
+## Topics
+<!-- Spec Author: the proposal interview (method/interview.md). One row per
+topic: the 9 core topics below, plus a conditional topic when an answer
+points to it. Answer in the operator's words, or `N/A: <reason>` (at least
+3 words). Source: who gave the answer, e.g. "product owner". -->
+| Topic | Answer | Source |
+| --- | --- | --- |
+| why | | |
+| outcome | | |
+| users | | |
+| today | | |
+| scope | | |
+| priority | | |
+| must-never | | |
+| unknowns | | |
+| stakeholders | | |
+
+<!-- Terms: when the change uses or defines domain terms, add a `## Terms`
+section here holding this table, one row per term:
+    | Term | Meaning | Source |
+    | --- | --- | --- |
+Each meaning comes from the domain sources named in the constitution, never
+from general knowledge; Source names where it came from. Archive merges the
+rows into specs/lexicon.md. Format: method/format.md. -->
+
 ## Requirements
 <!-- Spec Author: one block per requirement. Grammar: method/format.md.
 

@@ -3,7 +3,7 @@ name: sdd
 description: Spec-driven development. Turns the operator's intent into a reviewed spec (EARS requirements with Given/When/Then scenarios and IDs), then derives test-first tasks, code and verification from it, and keeps a living spec in specs/. Use when the user invokes sdd (/sdd in Claude Code, $sdd in Codex) with a phase such as init, quick, propose, specify, clarify, design, tasks, analyze, approve, implement, amend, bug, verify, archive, status or next, or asks to work spec-first in a repository that has a specs/ folder.
 license: MIT
 metadata:
-  version: "1.2.1"
+  version: "1.3.0"
 ---
 
 # SDD — spec-driven development
@@ -32,8 +32,8 @@ prefix the operator used.
 | Phase | Purpose | Read |
 | --- | --- | --- |
 | `init [level]` | Set up `specs/` and choose the project's assurance level | `method/phases/init.md` |
-| `quick "<idea>"` | Whole `mini` change in one pass: spec + tasks, then ask for approval | `method/phases/quick.md` |
-| `propose "<idea>"` | Start a change: intent and scope only | `method/phases/propose.md` |
+| `quick "<idea>"` | Whole `mini` change in one pass: interview, spec + tasks, then ask for approval | `method/phases/quick.md`, `method/interview.md` |
+| `propose "<idea>"` | Start a change: the proposal interview, then intent and scope | `method/phases/propose.md`, `method/interview.md` |
 | `specify` | Write requirements, scenarios, coverage | `method/phases/specify.md` |
 | `clarify` | Spec Critic review round: coverage audit, at most 5 questions | `method/phases/clarify.md` |
 | `design` | `standard` only: how it will be built (`design.md`) | `method/phases/design.md` |
@@ -49,6 +49,13 @@ prefix the operator used.
 | `next` | Run the remaining steps in order, stopping at the next gate | `method/phases/next.md` |
 
 If the phase is unknown, show this table and stop.
+
+**Interview and lexicon.** Every feature or hardening change starts with
+the proposal interview (`method/interview.md`), recorded in the change's
+`## Topics` table. Domain terms come only from the sources the constitution's
+`## Domain` section names, are recorded in the change's `## Terms` table, and
+are merged into `specs/lexicon.md`, the project's lexicon, at archive. Use
+the lexicon's meanings when writing specs.
 
 **UI.** A project with a user interface builds it from the UI standard
 shipped with the skill: `SDD ui setup <folder>` once, `SDD ui update` after a

@@ -30,9 +30,12 @@ the full study in [sdd-skill-study.md](sdd-skill-study.md).
 | **Cheaper models for routine work** | Strong models are kept for hard tasks and review. In change 0005, 65 of 71 tasks ran on cheaper models. |
 | **Plain files, no lock-in** | Specs and state are plain files in git. Work moves between Claude Code and Codex. The script uses only the Python standard library. |
 
-> **Status: version 1.1.0, v1 complete.** The `mini` and `standard` sizes
+> **Status: version 1.3.0, v1 complete.** The `mini` and `standard` sizes
 > work end to end at every assurance level, and a scripted test runner runs
-> a task, a component or the full suite and reports the failed tests. SDD is developed with SDD, at `production`
+> a task, a component or the full suite and reports the failed tests. Each
+> change starts with a proposal interview on a fixed set of topics, and
+> each project keeps a lexicon of its domain terms. A UI standard ships
+> with the skill (1.2.0). SDD is developed with SDD, at `production`
 > assurance. Next, in v2: impact-targeted testing, retiring resolved known
 > gaps, `harden`, releases, deploy and the rest of `production` assurance. One developer per codebase
 > today. What each version changed is in the [release notes](RELEASE_NOTES.md);
@@ -96,13 +99,20 @@ The agent asks one question to set your project's **assurance level** (see
 [the two dials](#the-two-dials)). Then it creates `specs/` and adds a short SDD
 section to `AGENTS.md` (plus `@AGENTS.md` in `CLAUDE.md`), and shows you a
 one-page **constitution** to approve. The constitution holds the project rules
-every change is checked against.
+every change is checked against, plus the product **vision** and the
+**domain** (what it is, and the verified sources its knowledge comes from),
+which the agent asks you for; you can answer "declined". Init also creates
+`specs/lexicon.md`, the project's **lexicon** of domain terms.
 
 ```text
 /sdd quick "Add a total command that sums durations listed in a file"
 ```
 
-The agent writes the whole change in one file,
+The agent first runs the **proposal interview**: a short set of questions
+on why you want the change, what success looks like, who uses it, how it
+works today, what is in and out, its priority, what must never happen, what
+is unknown and who else has a say. It records your answers in your words.
+Then it writes the whole change in one file,
 `specs/changes/0001-total-command/spec.md`, and checks it with the script. It
 asks you only the questions that are product decisions (for example, *"A line
 that can't be parsed: A) stop with an error, or B) skip it?"*), then shows a
@@ -145,7 +155,7 @@ spec, the plan and the results.
 
 | # | Step | What happens | Command | Gate after it |
 | --- | --- | --- | --- | --- |
-| 1 | Propose | Intent and scope; the agent suggests a size, you confirm | `/sdd propose "Guest checkout"` | |
+| 1 | Propose | The proposal interview, then intent and scope; the agent suggests a size, you confirm | `/sdd propose "Guest checkout"` | |
 | 2 | Specify | Requirements and scenarios | `/sdd specify` | |
 | 3 | Clarify | The Spec Critic audits every requirement and asks at most 5 questions | `/sdd clarify` | **✓ spec** (now locked) |
 | 4 | Design | Approach, components, failure modes, contracts | `/sdd design` | |
@@ -157,6 +167,31 @@ spec, the plan and the results.
 A `mini` change runs the same loop in one file with **one approval**: you
 approve the spec and the plan together. Until then, the agent doesn't touch
 production code for that change.
+
+### The proposal interview, the vision and the lexicon
+
+Every feature change starts with the same interview
+([`method/interview.md`](skill/sdd/method/interview.md)). The agent asks one
+topic at a time, in plain words with an example, and stops once it knows
+what you want: the details come later, in `specify`.
+
+- **9 core topics**, always: why, outcome, users, today, scope, priority,
+  must-never, unknowns, stakeholders. Each is answered or marked
+  `N/A: <reason>`.
+- **Conditional topics**, when an answer points to them: terms, data,
+  systems, constraints, quality, ui, risk, impact.
+- The answers go in a `## Topics` table in the change, with who gave them.
+  The script refuses the spec gate until every core topic is covered.
+- A `standard` change covers every topic, a `mini` the core topics in a line
+  or two each, and a bug fix uses its defect intake instead.
+
+The **vision** (what the project is for) and the **domain** (its business
+area and the sources its knowledge comes from) are asked once, at `init`,
+and kept in the constitution. Domain terms come only from those sources,
+never from the model's general knowledge: a change records each term with
+its meaning and source in a `## Terms` table, and `archive` merges them
+into `specs/lexicon.md`. This repository's own lexicon is
+[`specs/lexicon.md`](specs/lexicon.md).
 
 ### What you approve
 
@@ -203,7 +238,8 @@ hands each role's work to a subagent that reads the rest from `specs/`.
 
 ```text
 specs/
-  constitution.md                  # assurance level + project rules (you approve it)
+  constitution.md                  # vision, domain, assurance level + project rules (you approve it)
+  lexicon.md                       # the project's domain terms, each with its source
   capabilities/<name>/spec.md      # LIVING spec: current approved behavior, known gaps, history
   changes/0001-total-command/spec.md   # in-flight mini change (one file)
   changes/0002-guest-checkout/         # in-flight standard change: proposal.md, spec-delta.md,
@@ -397,8 +433,8 @@ script checks that it was done, the same way each time.
 | The approved spec is fingerprinted; any edit fails the check until amended. | Every scenario has a task, and a test that names its ID. | `mutate` breaks each rule in a scratch copy and expects a test to fail. |
 | Results need a PASS verdict, or nothing is marked verified. | The script merges each change into the living spec. | `analyze`, `next`, `sort-failures` and `defect` do the mechanical parts of review, so the model spends no tokens on them. |
 
-As of 1.1.0 the script is about 3,200 lines with 17 commands and 601 tests of
-its own. In change 0005, `replay` confirmed all 71 tasks and `mutate` caught
+As of 1.3.0 the script is about 4,000 lines with 18 commands and 728 tests
+of its own. In change 0005, `replay` confirmed all 71 tasks and `mutate` caught
 all 59 planned mutations.
 
 ### What the script checks
@@ -420,8 +456,16 @@ No AI judgment is involved in any of these:
 - a change can't leave `draft` without a recorded approval, a `standard`
   change passes its spec, plan and results gates in order, and a blocked
   change can only return to where it was;
-- **the approved spec is locked**: editing its intent, scope, requirements or
-  known gaps afterwards fails the check until you approve a logged amendment;
+- **the approved spec is locked**: editing its intent, scope, requirements,
+  known gaps, topics or terms afterwards fails the check until you approve a logged amendment;
+- a feature or hardening change records the proposal interview: each of
+  the 9 core topics is answered, or marked N/A with a reason, before the
+  spec gate, and `next` lists `sdd propose` with the missing topics;
+- every domain term a change records has a meaning and a source, and the
+  lexicon is valid; archive merges the change's terms into
+  `specs/lexicon.md`;
+- the constitution's vision is not empty, and its domain names at least one
+  source (or either says "declined");
 - a defect names the requirement it violates (or "spec gap") and carries a
   regression scenario, whose test must reproduce the bug;
 - spec size stays under the cap (200 lines for `mini`);
@@ -523,7 +567,7 @@ approval. Projects without a UI are not affected.
 | --- | --- |
 | `sdd init [level]` | Set up `specs/`, choose the assurance level, approve the constitution |
 | `sdd quick "<idea>"` | Whole `mini` change in one pass, ending at the approval gate |
-| `sdd propose "<idea>"` | Start a change: intent and scope only |
+| `sdd propose "<idea>"` | Start a change: the proposal interview, then intent and scope |
 | `sdd specify` | Requirements, scenarios, coverage |
 | `sdd clarify` | Spec Critic review round: audits every requirement, at most 5 questions for you |
 | `sdd design` | `standard` only: approach, components, test strategy, failure modes, contracts; a strong reviewer looks for missed failure modes |
@@ -581,14 +625,15 @@ Defined in [`skill/sdd/SKILL.md`](skill/sdd/SKILL.md):
 
 ## Roadmap
 
-Versions follow `MAJOR.MINOR.BUILD`; MAJOR becomes 1 when v1 is complete.
+Versions follow `MAJOR.MINOR.BUILD` (see [Development](#development)); MAJOR
+became 1 when v1 was complete, in 1.0.0.
 
 | Version | Adds |
 | --- | --- |
 | **v1** | `standard` size (separate proposal / design / tasks / verification files, three gates); `clarify` with a Spec Critic coverage audit; subagent fan-out (a prime model orchestrates; the Critic and Verifier run as read-only subagents on strong models, routine tasks on cheaper ones; a fresh session is the fallback in Codex); `analyze`; `bug` and `amend` phases; a scripted test runner (1.0.0 added a run plan, a baseline and run reuse; 1.1.0 removed them, leaving a runner that reports failures). **Complete in 1.1.0.** |
 | **v2** | Impact-targeted testing (change 0010); a change retires the known gaps it resolves (change 0009); `harden <capability> --to <level>`; **releases** (build once, approval bound to the package digest) and **deploy** (approval bound to target and digest, receipts, rollback), with delivery profiles and install options offered as a choice; `production` assurance: blocking diff coverage, adversarial probing; opt-in git pre-commit gate and CI recipe; `baseline` for existing code |
 | **v3** | `full` size and `critical` assurance (contracts, decision records, mutation and property-based testing); Claude Code plugin + marketplace; an eval suite run in both tools |
-| **UI** | The UI standard (change 0012, in 1.2.0). Planned: screen specs checked against the catalog (0013), frameworks other than Next.js (0014), domain template packs such as commerce pages (0015), visual tests of screens (0016), importing a design from a design tool (0017), finding and upgrading the UI of an existing project (0018) |
+| **UI** | The UI standard: done (change 0012, in 1.2.0). Planned: screen specs checked against the catalog (0013), frameworks other than Next.js (0014), domain template packs such as commerce pages (0015), visual tests of screens (0016), importing a design from a design tool (0017), finding and upgrading the UI of an existing project (0018), `ui update` comparing the shipped files so a new BUILD needs no design re-approval (0037) |
 | **Later** | Not scheduled: a UX design capability (user journeys, flows, wireframes) |
 
 v1 was built in increments, each one an SDD change from increment 4 on:
@@ -598,9 +643,9 @@ v1 was built in increments, each one an SDD change from increment 4 on:
 | 1 | `amend` and `bug`; the approved spec is locked | done (0.2) |
 | 2 | `standard` size with spec, plan and results gates | done (0.3) |
 | 3 | `clarify` and the Spec Critic | done (0.4) |
-| — | Defect 0001: approval integrity (PASS verdict, constitution fingerprint) | done (0.8–0.13) |
-| 4 | Subagent fan-out: prime orchestrator, role tiers, read-only Critic and Verifier subagents, scripted verification evidence | done (0.14–0.16) |
-| 5 | `design` depth with the Architect, `analyze`, `next` | done (0.17) |
+| — | Change 0001 (a defect): approval integrity; the results gate checks the PASS verdict, and constitution edits are detected | done (0.8–0.13) |
+| 4 | Change 0002, subagent fan-out: prime orchestrator, role tiers, read-only Critic and Verifier subagents, scripted verification evidence | done (0.14–0.16) |
+| 5 | Change 0003: `design` depth with the Architect, `analyze`, `next` | done (0.17) |
 | — | Change 0004: each known gap goes to the capability it concerns | done (0.18) |
 | — | Change 0005: scoped test runs and a defect log | done (0.19) |
 | — | Changes 0006 and 0007: open defects block the verify gates; tests that passed before the run count as regressions | done (0.20) |
@@ -611,6 +656,26 @@ v1 was built in increments, each one an SDD change from increment 4 on:
 | 6 | Releases and deploy, with delivery profiles and install options | moved to v2 |
 | 7 | `production` assurance: blocking diff coverage, adversarial probe | moved to v2 |
 | 8 | `harden <capability> --to <level>` | moved to v2 |
+
+After v1, every change is numbered in `specs/changes/` (in progress or
+planned) or `specs/archive/` (done):
+
+| Change | What it does | State |
+| --- | --- | --- |
+| 0012 | The UI standard | done (1.2.0) |
+| 0032 | The proposal interview, the vision and domain in the constitution, the lexicon; carries 0019 (versioning and a GitHub tag per MINOR) | done (1.3.0) |
+| 0009, 0010 | Retiring resolved known gaps; impact-targeted testing | draft, v2 |
+| 0013–0018, 0037 | UI: screen specs, other frameworks, template packs, visual tests, design import, existing projects, `ui update` by files | draft |
+| 0020, 0021 | Releases built once; deploy with its own approval, receipt and rollback | draft, v2 |
+| 0022, 0023 | `production` assurance (blocking diff coverage, adversarial probe); `harden` | draft, v2 |
+| 0024, 0025 | Pre-commit check and CI recipe; `baseline` for existing code | draft, v2 |
+| 0026, 0027 | The `full` size; `critical` assurance | draft, v3 |
+| 0028, 0029 | A Claude Code plugin; an eval suite run in both tools | draft, v3 |
+| 0030 | Several developers on branches | draft |
+| 0031 | UX design: user journeys, flows, wireframes | draft, later |
+| 0033 | Stakeholders contribute to a change's intent through one interview file | draft |
+| 0034, 0035 | Learning from findings; task references in plain words, core behavior before edge cases | draft |
+| 0036, 0038 | Domain-driven design; retiring lexicon terms no longer in use | draft |
 
 ### Team-based development
 
@@ -672,7 +737,8 @@ python3 -m unittest tests.test_sdd     # the script's test suite
 | Path | What |
 | --- | --- |
 | `skill/sdd/SKILL.md` | Entry point: routes `sdd <phase>` to the method files |
-| `skill/sdd/method/` | `overview.md`, `format.md` (spec grammar), `phases/*.md`, `roles/*.md` |
+| `skill/sdd/method/` | `overview.md`, `format.md` (spec grammar), `interview.md` (the proposal interview), `ui.md`, `phases/*.md`, `roles/*.md` |
+| `specs/lexicon.md` | This repository's lexicon: the method's terms, each with its source |
 | `skill/sdd/templates/` | Constitution, change spec, capability spec, AGENTS.md section |
 | `skill/sdd/scripts/sdd.py` | The deterministic helper (Python standard library only) |
 | `skill/sdd/agents/openai.yaml` | Codex UI metadata |
@@ -682,25 +748,34 @@ python3 -m unittest tests.test_sdd     # the script's test suite
 | `docs/two-dials.html` / `.pdf` | The two-dials guide. Rebuild with `weasyprint docs/two-dials.html docs/two-dials.pdf`, and keep the README section in sync. |
 | `sdd-skill-study.md` | Design study: rationale, landscape review, decisions |
 
-**Versioning:** `MAJOR.MINOR.BUILD`, recorded in `skill/sdd/SKILL.md`.
-- A small functional change raises MINOR and resets BUILD to 0. Each MINOR
-  is tagged on GitHub (`v<MAJOR>.<MINOR>.0`).
+**Versioning:** `MAJOR.MINOR.BUILD`, recorded in `skill/sdd/SKILL.md`
+(constitution rule 9).
+- A small functional change raises MINOR and resets BUILD to 0.
 - Every build raises BUILD, pushed or not. Every push raises it at least
   once, so no two pushes carry the same version.
+- Each MINOR is tagged on GitHub as `v<MAJOR>.<MINOR>.0`, after it is
+  merged into `main`.
 - MAJOR became 1 when v1 was complete.
 
 **Release checklist:**
-1. Raise the version in `skill/sdd/SKILL.md` and add a `RELEASE_NOTES.md`
-   entry.
-2. Refresh the UI standard: `python3 tools/ui_release.py <shadcn checkout>
-   <scratch app>` copies the regenerated shadcn components, records the
-   upstream commit, rewrites `skill/sdd/ui/manifest.json` with the new
-   version, and runs install, lint, the formatter check, the type check and
-   the build in the scratch app. When the components are not refreshed,
+1. Set the version in `skill/sdd/SKILL.md`: raise MINOR and reset BUILD to
+   0 for a small functional change; otherwise raise BUILD. Before a push,
+   check that the version was never pushed before (`git fetch`, then
+   compare with `main` and the tags); if it was, raise BUILD again.
+2. Add a `RELEASE_NOTES.md` entry for the version.
+3. If the UI standard's files changed, refresh it:
+   `python3 tools/ui_release.py <shadcn checkout> <scratch app>` copies the
+   regenerated shadcn components, records the upstream commit, rewrites
+   `skill/sdd/ui/manifest.json` with the new version, and runs install,
+   lint, the formatter check, the type check and the build in the scratch
+   app. When the components are not refreshed,
    `python3 tools/ui_release.py --manifest-only` rewrites only the manifest
    (version and hashes).
-3. Commit, then `python3 tools/ui_release.py --check-clone` checks the
-   manifest on a fresh clone.
+4. Commit, then `python3 tools/ui_release.py --check-clone` checks the
+   manifest on a fresh clone (when step 3 ran).
+5. Push and open the pull request from `v1` into `main`. After a MINOR is
+   merged, tag the merge commit and push the tag:
+   `git tag v<MAJOR>.<MINOR>.0 && git push origin v<MAJOR>.<MINOR>.0`.
 
 The skill is developed with its own discipline. Since 0.5.0 this repository
 runs SDD on itself at `production` assurance (see `specs/`), using a pinned

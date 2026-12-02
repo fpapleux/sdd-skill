@@ -66,6 +66,18 @@ DONE_TASKS = """\
   - green: 1 passed
 """
 
+TOPIC_NAMES = ("why", "outcome", "users", "today", "scope", "priority", "must-never", "unknowns", "stakeholders")
+
+
+def topics_table(*rows):
+    """A Topics table body: the header, its separator and one line per (topic, answer, source) row."""
+    return ("| Topic | Answer | Source |\n| --- | --- | --- |\n"
+            + "".join("| " + " | ".join(row) + " |\n" for row in rows))
+
+
+COVERED_ROWS = tuple((name, f"the {name} answer", "product owner") for name in TOPIC_NAMES)
+COVERED_TOPICS = topics_table(*COVERED_ROWS)  # since REQ-PRP-001, a feature draft covers the core topics
+
 
 def amend(repo, cid, log=True):
     """Simulate an amendment: a new scenario + its task, logged under ## Amendments."""
@@ -88,6 +100,7 @@ class Repo:
     def __init__(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
+        self.cover_topics = True  # `new` writes COVERED_TOPICS into the change it creates
 
     def close(self):
         self._tmp.cleanup()
@@ -99,7 +112,24 @@ class Repo:
                 code = sdd.main(["--root", str(self.root), *args])
             except SystemExit as exc:  # argparse errors
                 code = exc.code
-        return code, out.getvalue() + err.getvalue()
+        output = out.getvalue() + err.getvalue()
+        created = re.search(r"^active change: (\S+)$", output, re.M) if args[:1] == ("new",) else None
+        if code == 0 and created and self.cover_topics:
+            self.set_topics(created.group(1), COVERED_TOPICS)
+        return code, output
+
+    def main_file(self, change_id):
+        folder = self.change_dir(change_id)
+        return folder / "proposal.md" if (folder / "proposal.md").exists() else folder / "spec.md"
+
+    def set_topics(self, change_id, body):
+        """Replace the Topics section's body in the change's main file; None removes the section."""
+        path = self.main_file(change_id)
+        text = path.read_text()
+        pattern = re.compile(r"^## Topics\n.*?(?=^## |\Z)", re.S | re.M)
+        assert pattern.search(text), f"section Topics missing in {path.name}"
+        new = "" if body is None else "## Topics\n" + body + "\n"
+        path.write_text(pattern.sub(lambda m: new, text, count=1))
 
     def ok(self, *args):
         code, output = self.run(*args)
@@ -151,8 +181,10 @@ class Base(unittest.TestCase):
         self.repo = Repo()
         self.addCleanup(self.repo.close)
 
-    def init(self, level="internal"):
+    def init(self, level="internal", declined=True):
         self.repo.ok("init", "--assurance", level)
+        if declined:  # since REQ-APR-004, approve constitution refuses the template's empty Vision
+            constitution_sections(self.repo.root / "specs/constitution.md", Vision="declined", Domain="declined")
 
     def new(self, slug="parse-duration", *extra):
         self.repo.ok("new", slug, "--title", "Parse durations", "--capability", "duration=DUR", *extra)
@@ -1412,7 +1444,7 @@ class StandardTests(Base):
 
     def test_standard_size_cap_is_400_lines(self):
         self.spec()
-        filler = "".join(f"- note {i}\n" for i in range(330))
+        filler = "".join(f"- note {i}\n" for i in range(310))  # 310: the Topics table takes 12 lines
         set_file_section(self.f("design.md"), "Approach", filler)
         code, out = self.repo.run("check")
         self.assertNotIn("size cap", out)
@@ -4318,19 +4350,19 @@ class NextTests(DesignedBase):
             set_file_section(self.dir / "verification.md", "Verification", verification)
 
 
-    def test_REQ_ORC_004_S2_spec_approved_lists_design_tasks_analyze_and_plan_gate(self):
+    def case_REQ_ORC_004_S2_spec_approved_lists_design_tasks_analyze_and_plan_gate(self):
         self.spec_approved()
         code, lines = self.next_unchanged()
         self.assertEqual(code, 0, lines)
         self.assertEqual(lines, ["1. sdd design", "2. sdd tasks", "3. sdd analyze", self.PLAN_GATE])
 
-    def test_REQ_ORC_004_S3_designed_with_tasks_lists_analyze_then_the_plan_gate(self):
+    def case_REQ_ORC_004_S3_designed_with_tasks_lists_analyze_then_the_plan_gate(self):
         self.designed()
         code, lines = self.next_unchanged()
         self.assertEqual(code, 0, lines)
         self.assertEqual(lines, ["1. sdd analyze", self.PLAN_GATE])
 
-    def test_REQ_ORC_004_S1_draft_needing_a_critic_round_lists_clarify(self):
+    def case_REQ_ORC_004_S1_draft_needing_a_critic_round_lists_clarify(self):
         self.draft()
         code, lines = self.next_unchanged()
         self.assertEqual(code, 0, lines)
@@ -4362,13 +4394,13 @@ class NextTests(DesignedBase):
         self.assertEqual(code, 0, lines)
         self.assertEqual(lines, ["1. sdd clarify", self.SPEC_GATE])
 
-    def test_REQ_ORC_004_B2_no_round_required_no_clarify_step(self):
+    def case_REQ_ORC_004_B2_no_round_required_no_clarify_step(self):
         self.draft(level="prototype")  # a clean draft at prototype: no Critic round is required
         code, lines = self.next_unchanged()
         self.assertEqual(code, 0, lines)
         self.assertEqual(lines, [self.SPEC_GATE])
 
-    def test_REQ_ORC_004_B3_complete_round_no_clarify_step(self):
+    def case_REQ_ORC_004_B3_complete_round_no_clarify_step(self):
         self.draft(round_=ANL_ROUND)  # production, the round audits every requirement with ok
         code, lines = self.next_unchanged()
         self.assertEqual(code, 0, lines)
@@ -4399,7 +4431,7 @@ class NextTests(DesignedBase):
         self.assertEqual(code, 0, lines)
         self.assertEqual(lines, ["1. sdd implement", "2. sdd verify", self.RESULTS_GATE])
 
-    def test_REQ_ORC_004_S4_planned_lists_implement_verify_and_the_results_gate(self):
+    def case_REQ_ORC_004_S4_planned_lists_implement_verify_and_the_results_gate(self):
         tasks = "".join(f"- [ ] T{n} REQ-ANL-001.{sid} Print\n  - tier: mid\n  - test:\n  - red:\n  - green:\n"
                         for n, sid in enumerate(("S1", "N1", "S1", "N1", "S1"), 1))
         self.planned(tasks=tasks)
@@ -4415,7 +4447,7 @@ class NextTests(DesignedBase):
         self.assertEqual(lines, ["1. sdd implement", "2. sdd verify", self.RESULTS_GATE])
 
 
-    def test_REQ_ORC_004_B1_all_tasks_ticked_lists_verify_only(self):
+    def case_REQ_ORC_004_B1_all_tasks_ticked_lists_verify_only(self):
         tasks = "".join(f"- [ ] T{n} REQ-ANL-001.{sid} Print\n  - tier: mid\n  - test:\n  - red:\n  - green:\n"
                         for n, sid in enumerate(("S1", "N1"), 1))
         self.planned(tasks=tasks)
@@ -4426,7 +4458,7 @@ class NextTests(DesignedBase):
         self.assertEqual(code, 0, lines)
         self.assertEqual(lines, ["1. sdd verify", self.RESULTS_GATE])
 
-    def test_REQ_ORC_004_S7_verifying_with_no_verdict_lists_verify(self):
+    def case_REQ_ORC_004_S7_verifying_with_no_verdict_lists_verify(self):
         self.verifying()
         text = (self.dir / "verification.md").read_text()
         self.assertIsNone(sdd.latest_verdict(sdd.sections(sdd.strip_comments(text)).get("Verification", "")))
@@ -4435,7 +4467,7 @@ class NextTests(DesignedBase):
         self.assertEqual(lines, ["1. sdd verify", self.RESULTS_GATE])
 
 
-    def test_REQ_ORC_004_S8_verifying_with_pass_verdict_lists_no_step(self):
+    def case_REQ_ORC_004_S8_verifying_with_pass_verdict_lists_no_step(self):
         self.verifying(verification="Verdict: PASS")
         text = (self.dir / "verification.md").read_text()
         verdict = sdd.latest_verdict(sdd.sections(sdd.strip_comments(text)).get("Verification", ""))
@@ -4444,7 +4476,7 @@ class NextTests(DesignedBase):
         self.assertEqual(code, 0, lines)
         self.assertEqual(lines, [self.RESULTS_GATE])
 
-    def test_REQ_ORC_004_S13_gaps_verdict_names_the_gaps_gate(self):
+    def case_REQ_ORC_004_S13_gaps_verdict_names_the_gaps_gate(self):
         gaps = "Verdict: GAPS — REQ-ANL-001.N1 is not exercised\n"
         self.verifying(verification=gaps)  # standard
         code, lines = self.next_unchanged()
@@ -4452,7 +4484,7 @@ class NextTests(DesignedBase):
         self.assertEqual(lines, [self.GAPS_GATE])
 
 
-    def test_REQ_ORC_004_S5_verified_standard_change_lists_archive(self):
+    def case_REQ_ORC_004_S5_verified_standard_change_lists_archive(self):
         self.verifying(verification="Verdict: PASS")
         # the verify check needs every task ticked with its evidence, and a test naming each scenario
         tasks = "".join(f"- [x] T{n} REQ-ANL-001.{sid} Print\n  - tier: mid\n"
@@ -4468,7 +4500,7 @@ class NextTests(DesignedBase):
         self.assertEqual(code, 0, lines)
         self.assertEqual(lines, ["1. sdd archive", "gate: none"])
 
-    def test_REQ_ORC_004_S6_mini_change_at_planned_ends_at_the_review_gate(self):
+    def case_REQ_ORC_004_S6_mini_change_at_planned_ends_at_the_review_gate(self):
         self.init("internal")
         self.repo.ok("new", "durations", "--title", "Parse durations", "--capability", "duration=DUR")
         cid = "0001-durations"
@@ -4490,7 +4522,7 @@ class NextTests(DesignedBase):
         if round_:
             self.repo.set_section(self.mini, "Clarifications", round_)
 
-    def test_REQ_ORC_004_S9_clean_mini_draft_prints_the_plan_gate_alone(self):
+    def case_REQ_ORC_004_S9_clean_mini_draft_prints_the_plan_gate_alone(self):
         self.mini_draft(round_=ANL_ROUND.replace("REQ-ANL-001", "REQ-DUR-001"))
         _, check_out = self.repo.run("check", "--stage", "plan")
         self.assertEqual(check_out.splitlines()[-1], "result: OK", check_out)  # nothing to fix
@@ -4511,7 +4543,7 @@ class NextTests(DesignedBase):
         self.repo.write("tests/test_dur.py", "test_REQ_DUR_001_S1 test_REQ_DUR_001_N1")
         return cid
 
-    def test_REQ_ORC_004_S11_mini_change_at_verified_prints_review_gate_alone(self):
+    def case_REQ_ORC_004_S11_mini_change_at_verified_prints_review_gate_alone(self):
         cid = self.mini_verifying()
         self.repo.ok("advance", "verified")
         status = sdd.read_front_matter(self.repo.spec(cid).read_text()).get("status")
@@ -4520,7 +4552,7 @@ class NextTests(DesignedBase):
         self.assertEqual(code, 0, lines)
         self.assertEqual(lines, [self.REVIEW_GATE])
 
-    def test_REQ_ORC_004_S12_mini_change_at_verifying_with_pass_prints_review_gate_alone(self):
+    def case_REQ_ORC_004_S12_mini_change_at_verifying_with_pass_prints_review_gate_alone(self):
         cid = self.mini_verifying()
         text = self.repo.spec(cid).read_text()
         verdict = sdd.latest_verdict(sdd.sections(sdd.strip_comments(text)).get("Verification", ""))
@@ -4634,20 +4666,20 @@ class NextTests(DesignedBase):
         self.assertEqual(lines, ["error: this repository is not initialized: run `sdd init` first"])
         self.assertFalse((self.repo.root / "specs").exists())
 
-    def test_REQ_ORC_004_N6_unknown_change_id_refused(self):
+    def case_REQ_ORC_004_N6_unknown_change_id_refused(self):
         self.draft()
         code, lines = self.next_unchanged("--change", "9999-none")
         self.assertEqual(code, 1, lines)
         self.assertEqual(lines, ["error: no change '9999-none' in specs/changes/"])
 
-    def test_REQ_ORC_004_N6_archived_change_id_refused(self):
+    def case_REQ_ORC_004_N6_archived_change_id_refused(self):
         self.draft()
         self.dir.rename(self.repo.root / "specs/archive" / self.cid)  # the change is archived
         code, lines = self.next_unchanged("--change", self.cid)
         self.assertEqual(code, 1, lines)
         self.assertEqual(lines, [f"error: no change '{self.cid}' in specs/changes/"])
 
-    def test_REQ_ORC_005_S1_draft_with_no_requirements_lists_specify_first(self):
+    def case_REQ_ORC_005_S1_draft_with_no_requirements_lists_specify_first(self):
         self.draft(reqs="")
         _, check_out = self.repo.run("check", "--stage", "spec")
         self.assertIn("  - no requirements yet: add at least one '### REQ-<PREFIX>-<NNN> Title' block",
@@ -4675,7 +4707,7 @@ class NextTests(DesignedBase):
         self.assertEqual(code, 0, lines)
         self.assertEqual(lines, ["1. sdd clarify", self.SPEC_GATE])
 
-    def test_REQ_ORC_005_S2_designed_with_no_tasks_lists_tasks_first(self):
+    def case_REQ_ORC_005_S2_designed_with_no_tasks_lists_tasks_first(self):
         self.designed(tasks="")
         _, check_out = self.repo.run("check", "--stage", "plan")
         self.assertIn("  - no tasks yet: add one '- [ ] T1 REQ-...S1 ...' task per scenario",
@@ -4684,7 +4716,7 @@ class NextTests(DesignedBase):
         self.assertEqual(code, 0, lines)
         self.assertEqual(lines, ["1. sdd tasks", "2. sdd analyze", self.PLAN_GATE])
 
-    def test_REQ_ORC_005_S3_design_error_puts_design_first(self):
+    def case_REQ_ORC_005_S3_design_error_puts_design_first(self):
         design = ANL_DESIGN.replace("- **analyze** (REQ-ANL-001): prints the report",
                                     "- **analyze** (REQ-ANL-001): prints the report\n"
                                     "- **extra** (REQ-ANL-009): a component for a requirement nobody wrote")
@@ -4721,7 +4753,7 @@ class NextTests(DesignedBase):
         self.assertEqual(code, 0, lines)
         self.assertEqual(lines, ["1. sdd design", "2. sdd analyze", self.PLAN_GATE])
 
-    def test_REQ_ORC_005_B2_failure_mode_error_puts_design_first(self):
+    def case_REQ_ORC_005_B2_failure_mode_error_puts_design_first(self):
         self.designed(design=fm_design("- FM1 the queue is full"))
         _, analyze_out = self.repo.run("analyze")
         self.assertIn("  - Failure modes: FM1 has no outcome (end the line with → <scenarios> or → N/A: <reason>)",
@@ -4730,7 +4762,7 @@ class NextTests(DesignedBase):
         self.assertEqual(code, 0, lines)
         self.assertEqual(lines, ["1. sdd design", "2. sdd analyze", self.PLAN_GATE])
 
-    def test_REQ_ORC_005_B1_warnings_alone_add_no_fixing_step(self):
+    def case_REQ_ORC_005_B1_warnings_alone_add_no_fixing_step(self):
         self.designed(reqs=clause_reqs(statement="X shall print a header; Z shall restore a snapshot."))
         _, analyze_out = self.repo.run("analyze")
         self.assertIn('  - REQ-ANL-001: no scenario exercises the clause "Z shall restore a snapshot" (heuristic)',
@@ -4751,7 +4783,7 @@ class NextTests(DesignedBase):
         self.assertEqual(code, 0, lines)
         self.assertEqual(lines, ["1. sdd implement", "2. sdd verify", self.RESULTS_GATE])
 
-    def test_REQ_ORC_005_S4_mini_draft_lists_specify_tasks_clarify(self):
+    def case_REQ_ORC_005_S4_mini_draft_lists_specify_tasks_clarify(self):
         self.init("production")
         self.repo.ok("new", "durations", "--title", "Parse durations", "--capability", "duration=DUR")
         _, check_out = self.repo.run("check", "--stage", "plan")  # a new mini draft: nothing written yet
@@ -4795,6 +4827,195 @@ class NextTests(DesignedBase):
         code, lines = self.next_unchanged()
         self.assertEqual(code, 0, lines)
         self.assertEqual(lines, ["1. sdd tasks", "2. sdd analyze", self.PLAN_GATE])
+
+    def each(self, cases):
+        """Run each case on a fresh repository, as its own subtest named by its scenario."""
+        for scenario, case in cases:
+            with self.subTest(scenario):
+                self.repo = Repo()
+                self.addCleanup(self.repo.close)
+                case()
+
+    def case_REQ_ORC_004_S13_mini(self):
+        cid = self.mini_verifying()
+        self.repo.set_section(cid, "Verification", "Verdict: GAPS — REQ-DUR-001.N1 is not exercised\n")
+        code, lines = self.next_unchanged()
+        self.assertEqual(code, 0, lines)
+        self.assertEqual(lines, [self.GAPS_GATE])
+
+    def test_REQ_ORC_005_S1_S4_a_draft_with_no_requirements_lists_specify_first(self):
+        self.each([
+            ("S1", self.case_REQ_ORC_005_S1_draft_with_no_requirements_lists_specify_first),
+            ("S4", self.case_REQ_ORC_005_S4_mini_draft_lists_specify_tasks_clarify),
+        ])
+
+    def test_REQ_ORC_005_S2_S3_a_designed_change_lists_tasks_or_design_before_analyze(self):
+        self.each([
+            ("S2", self.case_REQ_ORC_005_S2_designed_with_no_tasks_lists_tasks_first),
+            ("S3", self.case_REQ_ORC_005_S3_design_error_puts_design_first),
+        ])
+
+    def test_REQ_ORC_005_B1_B2_warnings_or_a_failure_mode_error_list_the_right_steps(self):
+        self.each([
+            ("B1", self.case_REQ_ORC_005_B1_warnings_alone_add_no_fixing_step),
+            ("B2", self.case_REQ_ORC_005_B2_failure_mode_error_puts_design_first),
+        ])
+
+    def test_REQ_ORC_004_S1_S9_B2_B3_a_clean_covered_draft_lists_clarify_or_no_step_then_its_gate(self):
+        self.each([
+            ("S1", self.case_REQ_ORC_004_S1_draft_needing_a_critic_round_lists_clarify),
+            ("S9", self.case_REQ_ORC_004_S9_clean_mini_draft_prints_the_plan_gate_alone),
+            ("B2", self.case_REQ_ORC_004_B2_no_round_required_no_clarify_step),
+            ("B3", self.case_REQ_ORC_004_B3_complete_round_no_clarify_step),
+        ])
+
+    def test_REQ_ORC_004_S2_S3_spec_approved_or_designed_lists_design_tasks_analyze(self):
+        self.each([
+            ("S2", self.case_REQ_ORC_004_S2_spec_approved_lists_design_tasks_analyze_and_plan_gate),
+            ("S3", self.case_REQ_ORC_004_S3_designed_with_tasks_lists_analyze_then_the_plan_gate),
+        ])
+
+    def test_REQ_ORC_004_S4_B1_planned_or_implementing_lists_implement_and_verify(self):
+        self.each([
+            ("S4", self.case_REQ_ORC_004_S4_planned_lists_implement_verify_and_the_results_gate),
+            ("B1", self.case_REQ_ORC_004_B1_all_tasks_ticked_lists_verify_only),
+        ])
+
+    def test_REQ_ORC_004_S5_S6_S11_S12_verified_planned_mini_and_verifying_mini_list_their_steps(self):
+        self.each([
+            ("S5", self.case_REQ_ORC_004_S5_verified_standard_change_lists_archive),
+            ("S6", self.case_REQ_ORC_004_S6_mini_change_at_planned_ends_at_the_review_gate),
+            ("S11", self.case_REQ_ORC_004_S11_mini_change_at_verified_prints_review_gate_alone),
+            ("S12", self.case_REQ_ORC_004_S12_mini_change_at_verifying_with_pass_prints_review_gate_alone),
+        ])
+
+    def test_REQ_ORC_004_S7_S8_S13_verifying_lists_verify_no_step_or_the_gaps_gate(self):
+        self.each([
+            ("S7", self.case_REQ_ORC_004_S7_verifying_with_no_verdict_lists_verify),
+            ("S8", self.case_REQ_ORC_004_S8_verifying_with_pass_verdict_lists_no_step),
+            ("S13", self.case_REQ_ORC_004_S13_gaps_verdict_names_the_gaps_gate),
+            ("S13 mini", self.case_REQ_ORC_004_S13_mini),
+        ])
+
+    def test_REQ_ORC_004_N6_unknown_or_archived_change_id_refused(self):
+        self.each([
+            ("N6 unknown", self.case_REQ_ORC_004_N6_unknown_change_id_refused),
+            ("N6 archived", self.case_REQ_ORC_004_N6_archived_change_id_refused),
+        ])
+
+    PROPOSE_ALL = ("1. sdd propose: finish the interview (missing: why, outcome, users, today, scope, priority, "
+                   "must-never, unknowns, stakeholders)")
+
+    def test_REQ_ORC_005_S5_an_uncovered_topic_lists_propose_first(self):
+        self.draft()  # production, requirements, no Critic round
+        self.assertIn("type: feature", (self.dir / "proposal.md").read_text())
+        self.repo.set_topics(self.cid, covered_except("why", "outcome", "stakeholders"))
+        code, lines = self.next_unchanged()
+        self.assertEqual(code, 0, lines)
+        self.assertEqual(lines, ["1. sdd propose: finish the interview (missing: why, outcome, stakeholders)",
+                                 "2. sdd clarify", self.SPEC_GATE])
+
+    def test_REQ_ORC_005_S6_a_mini_draft_with_no_topics_lists_propose_then_specify_tasks_clarify(self):
+        self.init("production")
+        self.repo.ok("new", "durations", "--title", "Parse durations", "--capability", "duration=DUR")
+        self.repo.set_topics("0001-durations", None)  # no Topics section, no requirements, no tasks
+        code, lines = self.next_unchanged()
+        self.assertEqual(code, 0, lines)
+        self.assertEqual(lines, [self.PROPOSE_ALL, "2. sdd specify", "3. sdd tasks", "4. sdd clarify",
+                                 self.PLAN_GATE])
+
+    def test_REQ_ORC_005_N9_placeholder_answers_and_short_reasons_are_missing(self):
+        self.draft()
+        self.repo.set_topics(self.cid, covered_except(replace={
+            "users": ("users", "TBD", "product owner"),
+            "priority": ("priority", "N/A: later", "product owner")}))
+        code, lines = self.next_unchanged()
+        self.assertEqual(code, 0, lines)
+        self.assertEqual(lines, ["1. sdd propose: finish the interview (missing: users, priority)",
+                                 "2. sdd clarify", self.SPEC_GATE])
+
+    def test_REQ_ORC_005_B3_one_uncovered_topic_is_listed_alone(self):
+        self.draft()
+        self.repo.set_topics(self.cid, covered_except("priority"))
+        code, lines = self.next_unchanged()
+        self.assertEqual(code, 0, lines)
+        self.assertEqual(lines, ["1. sdd propose: finish the interview (missing: priority)",
+                                 "2. sdd clarify", self.SPEC_GATE])
+
+    def test_REQ_ORC_005_B4_an_empty_source_lists_the_topic_and_no_specify(self):
+        self.draft(round_=ANL_ROUND)  # a complete round, no other spec error
+        self.repo.set_topics(self.cid, covered_except(replace={"why": ("why", "the why answer", "")}))
+        _, check_out = self.repo.run("check", "--stage", "spec")
+        self.assertIn("  - topic why has no source", check_out.splitlines(), check_out)
+        code, lines = self.next_unchanged()
+        self.assertEqual(code, 0, lines)
+        self.assertEqual(lines, ["1. sdd propose: finish the interview (missing: why)", self.SPEC_GATE])
+        self.assertNotIn("sdd specify", "\n".join(lines))
+
+    def test_REQ_ORC_005_N10_propose_and_specify_with_another_spec_error(self):
+        reqs = ANL_REQS.replace("- N/A boundary: the report has no size limit to probe\n", "")
+        self.draft(reqs=reqs)  # the S5 draft, with a requirement missing its boundary coverage
+        self.repo.set_topics(self.cid, covered_except("why", "outcome", "stakeholders"))
+        code, lines = self.next_unchanged()
+        self.assertEqual(code, 0, lines)
+        self.assertEqual(lines, ["1. sdd propose: finish the interview (missing: why, outcome, stakeholders)",
+                                 "2. sdd specify", "3. sdd clarify", self.SPEC_GATE])
+
+    def test_REQ_ORC_005_N11_a_table_without_the_source_column_lists_all_topics_and_no_specify(self):
+        self.draft(round_=ANL_ROUND)
+        rows = "".join(f"| {name} | the {name} answer |\n" for name in TOPIC_NAMES)
+        self.repo.set_topics(self.cid, "| Topic | Answer |\n| --- | --- |\n" + rows)
+        code, lines = self.next_unchanged()
+        self.assertEqual(code, 0, lines)
+        self.assertEqual(lines, [self.PROPOSE_ALL, self.SPEC_GATE])
+        self.assertNotIn("sdd specify", "\n".join(lines))
+
+    def test_REQ_ORC_005_N12_a_duplicate_topic_row_lists_specify_and_no_propose(self):
+        self.draft(round_=ANL_ROUND)
+        self.repo.set_topics(self.cid, covered_except(extra=[("outcome", "another outcome", "product owner")]))
+        _, check_out = self.repo.run("check", "--stage", "spec")
+        self.assertIn("  - topic outcome is recorded twice", check_out.splitlines(), check_out)
+        code, lines = self.next_unchanged()
+        self.assertEqual(code, 0, lines)
+        self.assertEqual(lines, ["1. sdd specify", self.SPEC_GATE])
+        self.assertNotIn("propose", "\n".join(lines))
+
+    def test_REQ_ORC_005_N13_a_defect_draft_gets_no_propose_line(self):
+        self.init("production")
+        self.repo.ok("new", "x", "--title", "Fix", "--size", "standard", "--type", "defect",
+                     "--capability", "duration=DUR")
+        self.repo.set_topics("0001-x", None)  # a defect draft with no Topics section, nothing written yet
+        code, lines = self.next_unchanged()
+        self.assertEqual(code, 0, lines)
+        self.assertEqual(lines, ["1. sdd specify", "2. sdd clarify", self.SPEC_GATE])  # the steps as before
+
+    def test_REQ_ORC_005_N14_a_spec_approved_change_gets_no_propose_line(self):
+        self.spec_approved()
+        path = self.dir / "proposal.md"
+        self.repo.set_topics(self.cid, None)  # approved before this version: no Topics section,
+        path.write_text(re.sub(r"^spec_hash: \S+$", "spec_hash: " + sdd.spec_hash(sdd.change_text(path),
+                                                                                  path.read_text()),
+                               path.read_text(), flags=re.M))  # and the lock written without it
+        code, lines = self.next_unchanged()
+        self.assertEqual(code, 0, lines)
+        self.assertEqual(lines, ["1. sdd design", "2. sdd tasks", "3. sdd analyze", self.PLAN_GATE])
+
+    def test_REQ_ORC_005_N15_a_changed_constitution_shows_only_its_line(self):
+        self.draft()
+        self.repo.set_topics(self.cid, covered_except("why", "outcome", "stakeholders"))  # the S5 draft
+        self.change_constitution()
+        code, lines = self.next_unchanged()
+        self.assertEqual(code, 0, lines)
+        self.assertEqual(lines, [self.CONSTITUTION_LINE])
+
+    def test_REQ_ORC_005_N16_a_blocked_feature_change_shows_only_the_blocked_line(self):
+        self.draft()
+        self.repo.set_topics(self.cid, None)
+        self.repo.ok("advance", "blocked")
+        self.assertIn("blocked_from: draft", (self.dir / "proposal.md").read_text())
+        code, lines = self.next_unchanged()
+        self.assertEqual(code, 0, lines)
+        self.assertEqual(lines, ["blocked: resolve the blocker, then sdd status"])
 
 
 class StatusAnalyzeTests(DesignedBase):
@@ -7908,6 +8129,840 @@ class NoUiTests(Base):
         self.assertEqual(code, 0, out)
         self.assertFalse([e for e in json.loads(out)["errors"] if "design" in e.lower()])
         self.assertEqual(snapshot(self.repo.root), before)
+
+
+# ---------------------------------------------------------------- proposal topics (REQ-PRP-001, REQ-PRP-002)
+
+CONDITIONAL_NAMES = ("terms", "data", "systems", "constraints", "quality", "ui", "risk", "impact")
+
+
+def covered_except(*names, extra=(), replace=None):
+    """The covered rows without the named topics, with the extra rows appended and some rows replaced."""
+    replace = replace or {}
+    rows = [replace.get(row[0], row) for row in COVERED_ROWS if row[0] not in names]
+    return topics_table(*rows, *extra)
+
+
+class TopicsBase(Base):
+    """A feature change 0001-x, otherwise ready for its gate, with a Topics table of the test's choosing."""
+
+    cid = "0001-x"
+
+    def standard(self, topics=COVERED_TOPICS, kind="feature"):
+        """A standard draft 0001-x, otherwise ready for spec approval, whose Topics section holds
+        `topics` (None: no Topics section)."""
+        self.init()
+        self.repo.ok("new", "x", "--title", "X", "--size", "standard", "--type", kind, "--capability", "duration=DUR")
+        folder = self.repo.change_dir(self.cid)
+        reqs = MODIFIED_WITH_REGRESSION if kind == "defect" else VALID_REQS
+        set_file_section(folder / "spec-delta.md", "Requirements", reqs)
+        set_file_section(folder / "spec-delta.md", "Known gaps", "- None\n")
+        set_file_section(folder / "clarifications.md", "Clarifications", ROUND_DONE)
+        self.repo.set_topics(self.cid, topics)
+        return self.cid
+
+    def mini(self, topics=COVERED_TOPICS, kind="feature"):
+        """A mini draft 0001-x, otherwise ready for plan approval, whose Topics section holds `topics`."""
+        self.init()
+        self.repo.ok("new", "x", "--title", "X", "--type", kind, "--capability", "duration=DUR")
+        self.repo.fill(self.cid, verdict=None)
+        self.repo.set_section(self.cid, "Clarifications", ROUND_DONE)
+        self.repo.set_topics(self.cid, topics)
+        return self.cid
+
+    def topic_lines(self, out):
+        return [line for line in out.splitlines() if "topic" in line.lower()]
+
+    def check(self, *args):
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("check", "--stage", "spec", *args)
+        self.assertEqual(snapshot(self.repo.root), before, "check changed a file")
+        return code, out
+
+    def refused_with(self, error):
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"  - {error}", out.splitlines())
+        return out
+
+
+
+class TopicsCheckTests(TopicsBase):
+    """REQ-PRP-001: check reads the Topics table of a feature or hardening draft."""
+
+    def test_REQ_PRP_001_S1_S2_B1_B2_B3_B4_a_covered_table_passes(self):
+        cases = {
+            "REQ-PRP-001.S1": ("standard", COVERED_TOPICS),
+            "REQ-PRP-001.S2": ("mini", covered_except(replace={
+                "must-never": ("must-never", "N/A: nothing can be lost here", "product owner")})),
+            "REQ-PRP-001.B1": ("standard", covered_except(replace={
+                "priority": ("priority", "N/A: nothing is scheduled", "product owner")})),
+            "REQ-PRP-001.B2": ("standard", covered_except(replace={
+                "why": ("Why", "the why answer", "product owner"),
+                "users": ("USERS", "the users answer", "product owner")})),
+            "REQ-PRP-001.B3": ("standard", COVERED_TOPICS),
+            "REQ-PRP-001.B4": ("standard", covered_except(extra=[
+                (name, f"the {name} answer", "product owner") if name != "impact"
+                else ("impact", "N/A: nothing existing changes", "product owner") for name in CONDITIONAL_NAMES])),
+        }
+        for scenario, (size, topics) in cases.items():
+            with self.subTest(scenario):
+                self.repo = Repo()
+                self.addCleanup(self.repo.close)
+                getattr(self, size)(topics)
+                code, out = self.check()
+                self.assertEqual(self.topic_lines(out), [], out)
+
+
+    def test_REQ_PRP_001_N1_a_missing_core_topic_is_refused(self):
+        self.standard(covered_except("stakeholders"))
+        out = self.refused_with("topic stakeholders is not covered: answer it or write N/A: <reason>")
+        self.assertEqual(len(self.topic_lines(out)), 1, out)
+
+    def test_REQ_PRP_001_N2_a_standard_draft_needs_a_topics_section(self):
+        self.standard(None)
+        out = self.refused_with("missing '## Topics' section: record the proposal interview")
+        self.assertEqual(len(self.topic_lines(out)), 1, out)
+
+    def test_REQ_PRP_001_N11_the_table_needs_the_source_column(self):
+        rows = "".join(f"| {name} | the {name} answer |\n" for name in TOPIC_NAMES)
+        self.standard("| Topic | Answer |\n| --- | --- |\n" + rows)
+        out = self.refused_with("the Topics table needs the header | Topic | Answer | Source |")
+        self.assertEqual(len(self.topic_lines(out)), 1, out)
+
+    def test_REQ_PRP_001_N3_a_placeholder_answer_is_refused(self):
+        self.standard(covered_except(replace={"users": ("users", "TBD", "product owner")}))
+        out = self.refused_with("topic users has no answer")
+        self.assertEqual(len(self.topic_lines(out)), 1, out)
+
+    def test_REQ_PRP_001_N12_a_placeholder_conditional_answer_is_refused(self):
+        self.standard(covered_except(extra=[("risk", "TBD", "product owner")]))
+        out = self.refused_with("topic risk has no answer")
+        self.assertEqual(len(self.topic_lines(out)), 1, out)
+
+    def test_REQ_PRP_001_N4_an_na_reason_needs_three_words(self):
+        self.standard(covered_except(replace={"priority": ("priority", "N/A: not relevant", "product owner")}))
+        out = self.refused_with("topic priority: N/A needs a reason of at least 3 words")
+        self.assertEqual(len(self.topic_lines(out)), 1, out)
+
+    def test_REQ_PRP_001_N5_a_topic_needs_a_source(self):
+        self.standard(covered_except(replace={"why": ("why", "the why answer", "")}))
+        out = self.refused_with("topic why has no source")
+        self.assertEqual(len(self.topic_lines(out)), 1, out)
+
+    def test_REQ_PRP_001_N6_a_topic_recorded_twice_is_refused(self):
+        self.standard(covered_except(extra=[("outcome", "another outcome", "product owner")]))
+        out = self.refused_with("topic outcome is recorded twice")
+        self.assertEqual(len(self.topic_lines(out)), 1, out)
+
+    def test_REQ_PRP_001_N7_an_unknown_topic_is_a_warning(self):
+        self.standard(covered_except(extra=[("vision", "the vision answer", "product owner")]))
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("  - unknown topic vision", out.splitlines())
+        self.assertEqual(len(self.topic_lines(out)), 1, out)
+
+    def test_REQ_PRP_001_N13_a_second_topics_section_is_refused(self):
+        self.standard()
+        delta = self.repo.change_dir(self.cid) / "spec-delta.md"
+        fenced = "```markdown\n## Topics\n```\n"  # a quoted heading in a fence does not count
+        delta.write_text(delta.read_text() + "\n## Topics\n" + covered_except() + "\n" + fenced)
+        out = self.refused_with("the change has two '## Topics' sections")
+        self.assertEqual(len(self.topic_lines(out)), 1, out)
+
+    def test_REQ_PRP_001_N13_a_fenced_topics_heading_does_not_count(self):
+        self.standard()
+        delta = self.repo.change_dir(self.cid) / "spec-delta.md"
+        delta.write_text(delta.read_text() + "\n```markdown\n## Topics\n| why | x | y |\n```\n")
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.topic_lines(out), [], out)
+
+    def test_REQ_PRP_001_N8_approve_spec_refuses_an_uncovered_topic(self):
+        self.standard(covered_except("scope"))
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("approve", "spec", "--evidence", "ok")
+        self.assertEqual(code, 1, out)
+        self.assertIn("spec approval refused", out)
+        self.assertIn("topic scope is not covered: answer it or write N/A: <reason>", out)
+        self.assertEqual(snapshot(self.repo.root), before)
+        text = self.repo.main_file(self.cid).read_text()
+        self.assertIn("status: draft", text)
+        self.assertNotIn("spec_hash", text)
+        self.assertNotIn("| spec |", text)
+
+    def test_REQ_PRP_001_N9_approve_plan_refuses_a_mini_with_an_uncovered_topic(self):
+        self.mini(covered_except("scope"))
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("approve", "plan", "--evidence", "ok")
+        self.assertEqual(code, 1, out)
+        self.assertIn("plan approval refused", out)
+        self.assertIn("topic scope is not covered: answer it or write N/A: <reason>", out)
+        self.assertEqual(snapshot(self.repo.root), before)
+        text = self.repo.main_file(self.cid).read_text()
+        self.assertIn("status: draft", text)
+        self.assertNotIn("| plan |", text)
+
+    def test_REQ_PRP_001_N10_a_hardening_draft_needs_a_topics_section(self):
+        self.standard(None, kind="hardening")
+        out = self.refused_with("missing '## Topics' section: record the proposal interview")
+        self.assertEqual(len(self.topic_lines(out)), 1, out)
+
+    def test_REQ_PRP_001_N14_a_change_blocked_from_draft_needs_a_topics_section(self):
+        self.standard(None)
+        self.repo.ok("advance", "blocked")
+        out = self.refused_with("missing '## Topics' section: record the proposal interview")
+        self.assertIn("status: blocked", self.repo.main_file(self.cid).read_text())
+        self.assertEqual(len(self.topic_lines(out)), 1, out)
+
+    def test_REQ_PRP_001_S3_a_defect_draft_needs_no_topics_section(self):
+        self.standard(None, kind="defect")
+        self.assertIn("## Defect", self.repo.main_file(self.cid).read_text())
+        code, out = self.check()
+        self.assertEqual(self.topic_lines(out), [], out)
+
+    def test_REQ_PRP_001_S4_a_spec_approved_change_needs_no_topics_section(self):
+        self.standard()
+        self.repo.ok("approve", "spec", "--evidence", "Operator: spec ok")
+        path = self.repo.main_file(self.cid)
+        self.repo.set_topics(self.cid, None)  # approved before this version: no Topics section,
+        path.write_text(re.sub(r"^spec_hash: \S+$", "spec_hash: " + sdd.spec_hash(sdd.change_text(path)),
+                               path.read_text(), flags=re.M))  # and the lock written without it
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.topic_lines(out), [], out)
+
+LOCK_LINE = ("  - the spec changed since it was approved (Intent, Defect, Scope, Requirements, Known gaps, Topics or "
+             "Terms): log it under ## Amendments and get the operator's approval (sdd amend)")
+TERMS = "| Term | Meaning | Source |\n| --- | --- | --- |\n| lexicon | the project's list of terms | product owner |\n"
+
+
+def spec_hash_121(text):
+    """The spec_hash formula of version 1.2.1, copied: the five locked sections, whitespace-normalized."""
+    secs = sdd.sections(re.sub(r"<!--.*?-->", "", text, flags=re.S))
+    parts = []
+    for name in ("Intent", "Defect", "Scope", "Requirements", "Known gaps"):
+        lines = [" ".join(line.split()) for line in secs.get(name, "").splitlines() if line.strip()]
+        parts.append(name + "\n" + "\n".join(lines))
+    return hashlib.sha256("\n\n".join(parts).encode()).hexdigest()[:12]
+
+
+class TopicsLockTests(TopicsBase):
+    """REQ-PRP-002: Topics and Terms are locked with the spec."""
+
+    def approved(self, terms=None):
+        self.standard()
+        path = self.repo.main_file(self.cid)
+        if terms:
+            path.write_text(path.read_text().replace("## Open questions\n", "## Terms\n" + terms + "\n## Open questions\n", 1))
+        self.repo.ok("approve", "spec", "--evidence", "Operator: spec ok")
+        return path
+
+    def edit(self, path, old, new):
+        text = path.read_text()
+        self.assertEqual(text.count(old), 1, old)
+        path.write_text(text.replace(old, new))
+
+    def as_121(self, path):
+        """The change as 1.2.1 left it: no Topics section, its lock written with the 1.2.1 formula."""
+        self.repo.set_topics(self.cid, None)
+        text = path.read_text()
+        path.write_text(re.sub(r"^spec_hash: \S+$", "spec_hash: " + spec_hash_121(sdd.change_text(path)), text,
+                               flags=re.M))
+
+    def lock_lines(self, out):
+        return [line for line in out.splitlines() if "the spec changed since it was approved" in line]
+
+    def refused_as_edited(self, status):
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.lock_lines(out), [LOCK_LINE], out)
+        self.assertIn(f"status: {status}", self.repo.main_file(self.cid).read_text())
+
+    def test_REQ_PRP_002_S1_S2_topics_and_terms_edits_are_spec_changes(self):
+        with self.subTest("REQ-PRP-002.S1"):
+            path = self.approved()
+            self.edit(path, "| priority | the priority answer |", "| priority | another priority |")
+            self.refused_as_edited("spec-approved")
+        with self.subTest("REQ-PRP-002.S2"):
+            self.repo = Repo()
+            self.addCleanup(self.repo.close)
+            path = self.approved(TERMS)
+            self.edit(path, "the project's list of terms", "the project's glossary")
+            self.refused_as_edited("spec-approved")
+
+    def test_REQ_PRP_002_N1_a_planned_mini_topics_row_added_is_a_spec_change(self):
+        self.mini()
+        self.repo.ok("approve", "plan", "--evidence", "Operator: plan ok")
+        path = self.repo.main_file(self.cid)
+        self.edit(path, "| stakeholders | the stakeholders answer | product owner |\n",
+                  "| stakeholders | the stakeholders answer | product owner |\n| risk | a risk | product owner |\n")
+        self.refused_as_edited("planned")
+
+    def test_REQ_PRP_002_S3_a_121_lock_without_topics_or_terms_holds(self):
+        path = self.approved()
+        self.as_121(path)
+        code, out = self.check()
+        self.assertEqual(self.lock_lines(out), [], out)
+        self.assertEqual(code, 0, out)
+
+    def test_REQ_PRP_002_B2_a_comment_only_terms_heading_keeps_a_121_lock(self):
+        path = self.approved()
+        self.as_121(path)
+        self.edit(path, "## Open questions\n", "## Terms\n<!-- the change's terms, none yet -->\n\n## Open questions\n")
+        code, out = self.check()
+        self.assertEqual(self.lock_lines(out), [], out)
+        self.assertEqual(code, 0, out)
+
+    def test_REQ_PRP_002_B1_spacing_inside_a_topics_row_keeps_the_lock(self):
+        path = self.approved()
+        self.edit(path, "| priority | the priority answer | product owner |",
+                  "|  priority  |   the  priority   answer | product   owner  |")
+        code, out = self.check()
+        self.assertEqual(self.lock_lines(out), [], out)
+        self.assertEqual(code, 0, out)
+
+
+# ---------------------------------------------------------------- the lexicon (REQ-LEX-001 to REQ-LEX-003)
+
+LEXICON = "# Lexicon\n\n## Terms\n| Term | Meaning | Source |\n| --- | --- | --- |\n"  # the 5 lines init writes
+
+
+class LexiconInitTests(Base):
+    """REQ-LEX-001: init creates specs/lexicon.md."""
+
+    def lexicon(self):
+        return self.repo.root / "specs" / "lexicon.md"
+
+    def test_REQ_LEX_001_S1_init_writes_the_lexicon_and_names_it(self):
+        code, out = self.repo.run("init", "--assurance", "internal")
+        self.assertEqual(code, 0, out)
+        self.assertTrue(self.lexicon().is_file(), "init wrote no specs/lexicon.md")
+        self.assertEqual(self.lexicon().read_bytes(), LEXICON.encode())
+        self.assertIn("created specs/lexicon.md", out.splitlines())
+
+    def as_121(self):
+        """A project initialized by 1.2.1: no lexicon. Returns the constitution's bytes."""
+        self.repo.ok("init", "--assurance", "internal")
+        self.lexicon().unlink()
+        return (self.repo.root / "specs" / "constitution.md").read_bytes()
+
+    def test_REQ_LEX_001_S2_init_force_creates_a_missing_lexicon(self):
+        constitution = self.as_121()
+        code, out = self.repo.run("init", "--assurance", "internal", "--force")
+        self.assertEqual(code, 0, out)
+        self.assertTrue(self.lexicon().is_file(), "init --force wrote no specs/lexicon.md")
+        self.assertEqual(self.lexicon().read_bytes(), LEXICON.encode())
+        self.assertEqual((self.repo.root / "specs" / "constitution.md").read_bytes(), constitution)
+
+    def test_REQ_LEX_001_N1_init_force_leaves_an_existing_lexicon(self):
+        self.repo.ok("init", "--assurance", "internal")
+        kept = LEXICON + "| cart | the items a customer will buy | product owner |\n"
+        self.lexicon().write_text(kept)
+        code, out = self.repo.run("init", "--assurance", "internal", "--force")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.lexicon().read_bytes(), kept.encode())
+        self.assertNotIn("created specs/lexicon.md", out)
+
+    def test_REQ_LEX_001_B1_init_force_leaves_an_empty_lexicon_empty(self):
+        self.repo.ok("init", "--assurance", "internal")
+        self.lexicon().write_text("")
+        code, out = self.repo.run("init", "--assurance", "internal", "--force")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.lexicon().read_bytes(), b"")
+
+    def test_REQ_LEX_001_N2_plain_init_is_refused_with_the_lexicon_named(self):
+        self.as_121()
+        code, out = self.repo.run("init", "--assurance", "internal")
+        self.assertEqual(code, 1, out)
+        self.assertIn("error: already initialized (specs/constitution.md exists); use --force to refresh the "
+                      "folders, AGENTS.md/CLAUDE.md and a missing specs/lexicon.md only", out.splitlines())
+        self.assertFalse(self.lexicon().exists())
+
+    def test_REQ_LEX_001_N3_init_force_refuses_a_lexicon_folder_and_writes_nothing(self):
+        self.as_121()
+        self.lexicon().mkdir()
+        (self.repo.root / "AGENTS.md").unlink()  # init --force would write it again
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("init", "--assurance", "internal", "--force")
+        self.assertEqual(code, 1, out)
+        self.assertIn("error: specs/lexicon.md is not a file", out.splitlines())
+        self.assertEqual(snapshot(self.repo.root), before, "init wrote a file")
+        self.assertTrue(self.lexicon().is_dir())
+
+
+def terms_table(*rows, header="| Term | Meaning | Source |"):
+    """A Terms table body: the header, its separator and one line per (term, meaning, source) row."""
+    return header + "\n| --- | --- | --- |\n" + "".join("| " + " | ".join(row) + " |\n" for row in rows)
+
+
+CART = ("cart", "a list", "docs/glossary.md")
+
+
+class TermsBase(TopicsBase):
+    """A change 0001-x with a Terms table of the test's choosing, and helpers for specs/lexicon.md."""
+
+    def fresh(self):
+        """A new empty repository, for the next case of a multi-scenario test."""
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+
+    def lexicon(self):
+        return self.repo.root / "specs" / "lexicon.md"
+
+    def write_lexicon(self, *rows, text=None):
+        """Write specs/lexicon.md: the given text, or the skeleton init writes with the rows."""
+        self.lexicon().write_text(text if text is not None else LEXICON + "".join(
+            "| " + " | ".join(row) + " |\n" for row in rows))
+
+    def set_terms(self, cid, body, path=None):
+        """Add a `## Terms` section holding `body` right after the Topics section of the main file (or `path`)."""
+        path = path or self.repo.main_file(cid)
+        text = path.read_text()
+        pattern = re.compile(r"(^## Topics\n.*?)(?=^## )", re.S | re.M)
+        assert pattern.search(text), f"section Topics missing in {path.name}"
+        path.write_text(pattern.sub(lambda m: m.group(1) + "## Terms\n" + body + "\n", text, count=1))
+
+    def term_errors(self, out):
+        return [line for line in out.splitlines() if line.startswith("  - ") and ("term" in line.lower()
+                                                                                   or "lexicon" in line)]
+
+
+    def verified(self, terms=None, status="verified"):
+        """A mini change 0001-x taken to `status` (verifying or verified), whose Terms section holds `terms`."""
+        self.init()
+        cid = self.new("x")
+        self.repo.fill(cid, design_and_tasks=DONE_TASKS)
+        self.repo.write("tests/test_x.py", "REQ_DUR_001_S1 REQ_DUR_001_N1")
+        if terms is not None:
+            self.set_terms(cid, terms)
+        self.repo.ok("approve", "plan", "--evidence", "ok")
+        for step in ("implementing", "verifying", "verified")[:2 if status == "verifying" else 3]:
+            self.repo.ok("advance", step)
+        return cid
+
+    def check_verify(self):
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("check", "--stage", "verify")
+        self.assertEqual(snapshot(self.repo.root), before, "check changed a file")
+        return code, out
+
+
+class TermsCheckTests(TermsBase):
+    """REQ-LEX-002: check reads the Terms table of the main change file and the lexicon."""
+
+    def test_REQ_LEX_002_S1_S2_B1_B2_valid_terms_no_terms_and_an_unused_lexicon_give_no_term_error(self):
+        cases = {
+            "REQ-LEX-002.S1": (terms_table(("topic", "one subject the proposal interview covers", "product owner")),
+                               None),
+            "REQ-LEX-002.S2": (None, None),
+            "REQ-LEX-002.B1": (terms_table(("basket", "the items a customer will buy", "product owner")), "absent"),
+            "REQ-LEX-002.B2": (None, "# Lexicon\n\nNo table yet.\n"),
+        }
+        for number, (terms, lexicon) in cases.items():
+            with self.subTest(number):
+                self.fresh()
+                self.mini()
+                if terms is not None:
+                    self.set_terms(self.cid, terms)
+                if lexicon == "absent":
+                    self.lexicon().unlink()
+                elif lexicon is not None:
+                    self.write_lexicon(text=lexicon)
+                code, out = self.check()
+                self.assertEqual(self.term_errors(out), [], out)
+                self.assertEqual(code, 0, out)
+
+    def refused_for_term(self, rows, error, header="| Term | Meaning | Source |"):
+        """A mini draft with the Terms rows is refused with `error` and that error only among term errors."""
+        self.mini()
+        self.set_terms(self.cid, terms_table(*rows, header=header))
+        out = self.refused_with(error)
+        self.assertEqual(self.term_errors(out), [f"  - {error}"], out)
+        return out
+
+    def test_REQ_LEX_002_N1_a_term_with_no_meaning_is_refused(self):
+        self.refused_for_term([("basket", "", "product owner")], "term basket has no meaning")
+
+    def test_REQ_LEX_002_N2_a_term_with_a_placeholder_source_is_refused(self):
+        self.refused_for_term([("basket", "the items a customer will buy", "TBD")], "term basket has no source")
+
+    def test_REQ_LEX_002_N3_a_term_listed_twice_is_refused_as_first_written(self):
+        self.refused_for_term([("Basket", "the items a customer will buy", "product owner"),
+                               ("basket", "a container", "product owner")], "term Basket is listed twice")
+
+    def test_REQ_LEX_002_N4_a_terms_row_with_no_term_is_refused(self):
+        self.refused_for_term([("", "the items a customer will buy", "product owner")], "a Terms row has no term")
+
+    def test_REQ_LEX_002_N8_a_terms_table_with_the_wrong_header_is_refused(self):
+        self.refused_for_term([("basket", "the items a customer will buy", "product owner")],
+                              "the Terms table needs the header | Term | Meaning | Source |",
+                              header="| Term | Definition | Source |")
+
+    def test_REQ_LEX_002_N9_a_second_terms_section_is_refused(self):
+        self.standard()
+        basket = terms_table(("basket", "the items a customer will buy", "product owner"))
+        self.set_terms(self.cid, basket)
+        delta = self.repo.change_dir(self.cid) / "spec-delta.md"
+        delta.write_text(delta.read_text().rstrip("\n") + "\n\n## Terms\n" + basket)
+        out = self.refused_with("the change has two '## Terms' sections")
+        self.assertEqual(self.term_errors(out), ["  - the change has two '## Terms' sections"], out)
+
+    def refused_for_lexicon(self, lexicon, error):
+        """A mini draft with a valid term is refused with the lexicon's `error` only; the lexicon is unchanged
+        (check() compares every file)."""
+        self.mini()
+        self.set_terms(self.cid, terms_table(("basket", "the items a customer will buy", "product owner")))
+        self.lexicon().write_bytes(lexicon)
+        out = self.refused_with(error)
+        self.assertEqual(self.term_errors(out), [f"  - {error}"], out)
+        self.assertEqual(self.lexicon().read_bytes(), lexicon)
+        return out
+
+    def test_REQ_LEX_002_N5_a_lexicon_with_no_terms_table_is_refused(self):
+        self.refused_for_lexicon(b"# Lexicon\n\nNo table yet.\n",
+                                 "specs/lexicon.md is not a valid lexicon: no Terms table")
+
+    def test_REQ_LEX_002_N6_a_lexicon_row_with_a_placeholder_source_is_named(self):
+        self.refused_for_lexicon((LEXICON + "| cart | a list | TBD |\n").encode(),
+                                 "specs/lexicon.md: term cart has no source")
+
+    def test_REQ_LEX_002_N10_a_lexicon_listing_a_term_twice_is_named(self):
+        self.refused_for_lexicon((LEXICON + "| cart | a list | docs/glossary.md |\n"
+                                  "| Cart | a basket | docs/glossary.md |\n").encode(),
+                                 "specs/lexicon.md: term cart is listed twice")
+
+    def test_REQ_LEX_002_N7_an_unreadable_lexicon_is_named_with_no_traceback(self):
+        self.mini()
+        self.set_terms(self.cid, terms_table(("basket", "the items a customer will buy", "product owner")))
+        lexicon = LEXICON.encode() + b"| caf\xe9 | a list | docs/glossary.md |\n"
+        self.lexicon().write_bytes(lexicon)
+        try:
+            code, out = self.check()
+        except UnicodeDecodeError as exc:
+            self.fail(f"check raised {exc!r}")
+        self.assertEqual(code, 1, out)
+        lines = [line for line in out.splitlines() if line.startswith("  - specs/lexicon.md")]
+        self.assertEqual(len(lines), 1, out)
+        self.assertNotIn("Traceback", out)
+        self.assertEqual(self.lexicon().read_bytes(), lexicon)
+
+    def cart_lines(self, row):
+        """Check a mini draft with the Terms row `row` against a lexicon holding CART: (code, the cart lines)."""
+        self.mini()
+        self.set_terms(self.cid, terms_table(row))
+        self.write_lexicon(CART)
+        code, out = self.check()
+        return code, out, [line for line in out.splitlines() if "cart" in line.lower()]
+
+    def test_REQ_LEX_002_N11_a_term_whose_meaning_differs_is_warned(self):
+        code, out, lines = self.cart_lines(("cart", "the items a customer will buy", "product owner"))
+        self.assertEqual(code, 0, out)
+        self.assertEqual(lines, ["  - term cart changes the lexicon's entry"], out)
+        self.assertIn("warnings (1):", out)
+
+    def test_REQ_LEX_002_N12_a_term_whose_source_alone_differs_is_warned(self):
+        code, out, lines = self.cart_lines(("cart", "a list", "product owner"))
+        self.assertEqual(code, 0, out)
+        self.assertEqual(lines, ["  - term cart changes the lexicon's entry"], out)
+
+    def test_REQ_LEX_002_B3_a_spacing_only_difference_is_not_warned(self):
+        code, out, lines = self.cart_lines(("Cart", "a  list", "docs/glossary.md"))
+        self.assertEqual(code, 0, out)
+        self.assertEqual(lines, [], out)
+
+    def test_REQ_LEX_002_S4_a_verified_change_is_not_warned_about_a_changed_term(self):
+        self.verified(terms_table(("cart", "the items a customer will buy", "product owner")))
+        self.write_lexicon(CART)
+        code, out = self.check_verify()
+        self.assertEqual(code, 0, out)
+        self.assertEqual([line for line in out.splitlines() if "cart" in line.lower()], [], out)
+
+    def test_REQ_LEX_002_S3_a_verifying_change_still_refuses_a_placeholder_source(self):
+        self.verified(terms_table(("basket", "the items a customer will buy", "product owner")), "verifying")
+        path = self.repo.main_file(self.cid)
+        text = path.read_text().replace("| basket | the items a customer will buy | product owner |",
+                                        "| basket | the items a customer will buy | TBD |")
+        path.write_text(text)  # the lock follows the edit, so only the term is wrong
+        path.write_text(re.sub(r"^spec_hash: \S+$", "spec_hash: " + sdd.spec_hash(sdd.change_text(path), text),
+                               text, flags=re.M))
+        code, out = self.check_verify()
+        self.assertEqual(code, 1, out)
+        self.assertIn("  - term basket has no source", out.splitlines())
+        self.assertEqual(self.term_errors(out), ["  - term basket has no source"], out)
+        self.assertIn("status: verifying", path.read_text())
+
+
+BASKET = ("basket", "the items a customer will buy", "product owner")
+
+
+class LexiconArchiveTests(TermsBase):
+    """REQ-LEX-003: archive merges the change's terms into specs/lexicon.md."""
+
+    def rows(self):
+        """The term cells of the lexicon's Terms table, in order."""
+        body = sdd.sections(self.lexicon().read_text())["Terms"]
+        return [row[0] for row in sdd.read_table(body, sdd.TERM_HEADER)]
+
+    def archive(self):
+        code, out = self.repo.run("archive")
+        self.assertEqual(code, 0, out)
+        self.assertTrue((self.repo.root / "specs" / "archive" / self.cid).is_dir(), out)
+        return out
+
+    def lexicon_lines(self, out):
+        return [line for line in out.splitlines() if line.startswith("specs/lexicon.md")]
+
+    def test_REQ_LEX_003_S1_B2_new_terms_are_appended_in_the_change_order(self):
+        with self.subTest("REQ-LEX-003.S1"):
+            self.verified(terms_table(BASKET))
+            self.write_lexicon(CART)
+            out = self.archive()
+            self.assertEqual(self.rows(), ["cart", "basket"])
+            self.assertEqual(self.lexicon_lines(out), ["specs/lexicon.md: added basket"], out)
+        with self.subTest("REQ-LEX-003.B2"):
+            self.fresh()
+            self.verified(terms_table(*[(name, f"the {name} meaning", "product owner") for name in "abc"]))
+            out = self.archive()
+            self.assertEqual(self.rows(), ["a", "b", "c"])
+            self.assertEqual(self.lexicon_lines(out), ["specs/lexicon.md: added a, b, c"], out)
+
+    def test_REQ_LEX_003_S4_archive_creates_a_missing_lexicon(self):
+        self.verified(terms_table(BASKET))
+        self.lexicon().unlink()
+        out = self.archive()
+        self.assertTrue(self.lexicon().is_file(), "archive wrote no specs/lexicon.md")
+        self.assertEqual(self.lexicon().read_text(), LEXICON + "| basket | the items a customer will buy | product owner |\n")
+        self.assertEqual(self.lexicon_lines(out), ["specs/lexicon.md: added basket"], out)
+
+    def test_REQ_LEX_003_S2_S5_a_changed_term_is_replaced_in_place(self):
+        new_cart = ("Cart", "the items a customer will buy", "product owner")
+        tax = ("tax", "a levy", "docs/glossary.md")
+        with self.subTest("REQ-LEX-003.S2"):
+            self.verified(terms_table(new_cart))
+            self.write_lexicon(CART, tax)
+            out = self.archive()
+            self.assertEqual(self.lexicon().read_text(), LEXICON + "| Cart | the items a customer will buy | product owner |\n"
+                             "| tax | a levy | docs/glossary.md |\n")
+            self.assertEqual(self.lexicon_lines(out), ["specs/lexicon.md: changed Cart"], out)
+        with self.subTest("REQ-LEX-003.S5"):
+            self.fresh()
+            self.verified(terms_table(BASKET, new_cart))
+            self.write_lexicon(CART, tax)
+            out = self.archive()
+            self.assertEqual(self.rows(), ["Cart", "tax", "basket"])
+            self.assertEqual(self.lexicon_lines(out), ["specs/lexicon.md: added basket; changed Cart"], out)
+
+    def test_REQ_LEX_003_N1_an_invalid_lexicon_refuses_archive_and_moves_nothing(self):
+        self.verified(terms_table(BASKET))
+        self.write_lexicon(text="# Lexicon\n\nNo table yet.\n")
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("archive")
+        self.assertEqual(code, 1, out)
+        self.assertIn("error: archive refused: the verify check fails", out.splitlines())
+        self.assertIn("  - specs/lexicon.md is not a valid lexicon: no Terms table", out.splitlines())
+        self.assertEqual(snapshot(self.repo.root), before, "archive changed a file")
+        self.assertTrue((self.repo.root / "specs" / "changes" / self.cid).is_dir())
+        self.assertFalse((self.repo.root / "specs" / "capabilities" / "duration").exists())
+
+    def test_REQ_LEX_003_S3_B3_a_same_meaning_term_leaves_the_lexicon_byte_for_byte(self):
+        cases = {"REQ-LEX-003.S3": CART, "REQ-LEX-003.B3": ("Cart", "a  list", "docs/glossary.md")}
+        for number, row in cases.items():
+            with self.subTest(number):
+                self.fresh()
+                self.verified(terms_table(row))
+                self.write_lexicon(CART)
+                before = self.lexicon().read_bytes()
+                out = self.archive()
+                self.assertEqual(self.lexicon().read_bytes(), before)
+                self.assertEqual(self.lexicon_lines(out), [], out)
+                self.assertNotIn("cart", out.lower())
+
+    def test_REQ_LEX_003_B1_B5_a_change_with_no_terms_writes_and_creates_no_lexicon(self):
+        with self.subTest("REQ-LEX-003.B1"):
+            self.verified()
+            self.write_lexicon(CART)
+            before = self.lexicon().read_bytes()
+            out = self.archive()
+            self.assertEqual(self.lexicon().read_bytes(), before)
+            self.assertEqual(self.lexicon_lines(out), [], out)
+        with self.subTest("REQ-LEX-003.B5"):
+            self.fresh()
+            self.verified()
+            self.lexicon().unlink()
+            out = self.archive()
+            self.assertFalse(self.lexicon().exists(), out)
+            self.assertEqual(self.lexicon_lines(out), [], out)
+
+    def test_REQ_LEX_003_B4_archive_keeps_every_other_line_and_crlf_endings(self):
+        self.verified(terms_table(BASKET))
+        head = (b"# Lexicon\r\n\r\nThe project's terms.\r\n\r\n## Terms\r\n| Term | Meaning | Source |\r\n"
+                b"| --- | --- | --- |\r\n| cart | a list | docs/glossary.md |\r\n")
+        tail = b"\r\n## Notes\r\nKept as is.\r\n"
+        self.lexicon().write_bytes(head + tail)
+        out = self.archive()
+        self.assertEqual(self.lexicon().read_bytes(),
+                         head + b"| basket | the items a customer will buy | product owner |\r\n" + tail)
+        self.assertEqual(self.lexicon_lines(out), ["specs/lexicon.md: added basket"], out)
+
+
+VISION_NOTE = "the constitution has no vision: ask the operator for the vision, or record 'declined'"
+DOMAIN_NOTE = "the constitution has no domain: ask the operator for the domain and its sources, or record 'declined'"
+
+
+def constitution_sections(path, **bodies):
+    """Replace the body of each named `## ` section of the constitution; None removes the section."""
+    text = Path(path).read_text()
+    for name, body in bodies.items():
+        pattern = re.compile(rf"^## {re.escape(name)}\n.*?(?=^## |\Z)", re.S | re.M)
+        assert pattern.search(text), f"section {name} missing"
+        new = "" if body is None else f"## {name}\n{body}\n\n"
+        text = pattern.sub(lambda m: new, text, count=1)
+    Path(path).write_text(text)
+
+
+class ConstitutionVisionTests(DesignBase):
+    """REQ-APR-004: the constitution names the vision and the domain."""
+
+    @property
+    def c(self):
+        return self.repo.root / "specs/constitution.md"
+
+    def rows(self):
+        return [line for line in self.c.read_text().splitlines() if line.startswith("| constitution")]
+
+    def approved(self, **bodies):
+        self.init(declined=False)
+        constitution_sections(self.c, **bodies)
+        code, out = self.repo.run("approve", "constitution", "--evidence", "ok")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.rows()), 1, self.c.read_text())
+        self.assertIn("fingerprint", self.rows()[0])
+        self.assertIn("approved: yes", self.c.read_text())
+
+    def refused(self, error, **bodies):
+        self.init(declined=False)
+        constitution_sections(self.c, **bodies)
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("approve", "constitution", "--evidence", "ok")
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"error: {error}", out.splitlines())
+        self.assertEqual(self.rows(), [])
+        self.assertEqual(snapshot(self.repo.root), before, "the refusal changed a file")
+
+    def test_REQ_APR_004_S1_init_writes_vision_and_domain_headings(self):
+        code, out = self.repo.run("init", "--assurance", "internal")
+        self.assertEqual(code, 0, out)
+        lines = self.c.read_text().splitlines()
+        self.assertIn("## Vision", lines)
+        self.assertIn("## Domain", lines)
+        self.assertIn("approved: no", lines)
+
+    def test_REQ_APR_004_S2_S4_B2_B3_B4_valid_forms_are_approved(self):
+        cases = {
+            "REQ-APR-004.S2": dict(Vision="A spec-first helper for agent teams", Domain="- Source: the SDD method docs"),
+            "REQ-APR-004.S4": dict(Vision="declined", Domain="declined"),
+            "REQ-APR-004.S4 case and period": dict(Vision="declined", Domain="<!-- The domain. -->\nDeclined."),
+            "REQ-APR-004.B2": dict(Vision="A helper", Domain="Specs and changes.\n- Source: the SDD method docs\n"
+                                                    "- Source: the operator"),
+            "REQ-APR-004.B3": dict(Vision="A helper", Domain="* source: the SDD method docs"),
+            "REQ-APR-004.B4": dict(Vision="<!-- What the project is for. -->\nDeclined.",
+                       Domain="- Source: the SDD method docs"),
+        }
+        for sid, bodies in cases.items():
+            with self.subTest(sid):
+                self.fresh_repo()
+                self.approved(**bodies)
+
+    def test_REQ_APR_004_S4_sdd_py_uses_no_python_39_string_methods(self):
+        # constitution rule 2 (Python 3.8+): is_declined once used str.removesuffix, which 3.8 lacks
+        source = SCRIPT.read_text()
+        for name in ("removeprefix", "removesuffix"):
+            self.assertIsNone(re.search(r"\." + name + r"\(", source), name + " is Python 3.9+")
+
+    def fresh_repo(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+
+    def test_REQ_APR_004_N1_refuse_an_empty_vision(self):
+        self.refused("the constitution's Vision is empty",
+                     Vision="<!-- What the project is for. -->", Domain="- Source: the SDD method docs")
+
+    def test_REQ_APR_004_N2_refuse_a_domain_without_a_source_line(self):
+        self.refused("the constitution's Domain names no source",
+                     Vision="A helper", Domain="Specs, changes and approvals.")
+
+    def test_REQ_APR_004_B1_refuse_a_source_line_with_nothing_after_it(self):
+        self.refused("the constitution's Domain names no source", Vision="A helper", Domain="- Source:   ")
+
+    def test_REQ_APR_004_S3_a_121_constitution_with_neither_heading_is_reapproved(self):
+        self.init(declined=False)
+        constitution_sections(self.c, Vision=None, Domain=None)  # as written by 1.2.1
+        self.repo.ok("approve", "constitution", "--evidence", "first")
+        text = self.c.read_text()
+        self.c.write_text(text.replace("## Project rules", "## Project rules\n10. Anything goes.", 1))
+        code, out = self.repo.run("approve", "constitution", "--evidence", "ok")
+        self.assertEqual(code, 0, out)
+        self.assertTrue(any(r.startswith("| constitution (re-approval) |") for r in self.rows()), self.rows())
+
+    def test_REQ_APR_004_S5_a_vision_with_no_domain_heading_is_approved(self):
+        self.approved(Vision="A spec-first helper for agent teams", Domain=None)
+
+    def status_notes(self):
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("status")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(snapshot(self.repo.root), before, "status changed a file")
+        return [n for n in (VISION_NOTE, DOMAIN_NOTE) if n in out], out
+
+    def test_REQ_APR_004_S9_status_prints_both_notes_after_init(self):
+        self.init(declined=False)
+        json_before = json.loads(self.repo.ok("status", "--json"))
+        notes, out = self.status_notes()
+        self.assertEqual(notes, [VISION_NOTE, DOMAIN_NOTE], out)
+        self.assertNotIn(VISION_NOTE, json.dumps(json_before))
+        self.assertNotIn(DOMAIN_NOTE, json.dumps(json_before))
+
+    def test_REQ_APR_004_S6_status_prints_both_notes_for_an_older_constitution(self):
+        self.approved(Vision=None, Domain=None)
+        notes, out = self.status_notes()
+        self.assertEqual(notes, [VISION_NOTE, DOMAIN_NOTE], out)
+
+    def test_REQ_APR_004_S8_status_prints_no_note_when_both_read_declined(self):
+        self.approved(Vision="declined", Domain="Declined.")
+        notes, out = self.status_notes()
+        self.assertEqual(notes, [], out)
+
+    def check(self, *args):
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("check", *args)
+        self.assertEqual(snapshot(self.repo.root), before, "check changed a file")
+        return code, out
+
+    def test_REQ_APR_004_S7_check_warns_with_the_domain_note_only(self):
+        self.approved(Vision="A spec-first helper for agent teams", Domain=None)
+        cid = self.new()
+        self.repo.fill(cid)
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn(f"  - {DOMAIN_NOTE}", out.splitlines())
+        self.assertNotIn(VISION_NOTE, out)
+        data = json.loads(self.check("--json")[1])
+        self.assertIn(DOMAIN_NOTE, data["warnings"])
+        self.assertTrue(data["ok"])
+        # FM30: no active change in a project with a UI
+        self.fresh_repo()
+        self.set_up_ui()
+        self.repo.ok("approve", "design", "--evidence", "ok")
+        constitution_sections(self.c, Vision="A helper", Domain=None)
+        self.repo.ok("approve", "constitution", "--evidence", "ok")
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn(f"  - {DOMAIN_NOTE}", out.splitlines())
+        self.assertNotIn(VISION_NOTE, out)
+        data = json.loads(self.check("--json")[1])
+        self.assertEqual(data["warnings"], [DOMAIN_NOTE])
+        self.assertTrue(data["ok"])
 
 
 if __name__ == "__main__":

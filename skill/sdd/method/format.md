@@ -7,7 +7,7 @@ sections**, spread over a folder and read as one document:
 
 | File | Sections |
 | --- | --- |
-| `proposal.md` | front matter, Intent, Defect, Scope, Open questions, Amendments, Approvals |
+| `proposal.md` | front matter, Intent, Defect, Scope, Topics, Terms, Open questions, Amendments, Approvals |
 | `spec-delta.md` | Requirements, Known gaps |
 | `design.md` | Approach, Components and interfaces, Test strategy (with `- Test command:`, `- Test one:`, `- Test component:` and `- Test report:`), Failure modes, Contracts |
 | `tasks.md` | Tasks, Mutations |
@@ -133,6 +133,101 @@ required before verification passes.
 
 **Regression scenarios** use IDs `R1`, `R2`…, and their test's red run must
 reproduce the bug.
+
+## Topics (the proposal interview)
+
+`## Topics` records the proposal interview (`method/interview.md`). It lives
+in the main file: `proposal.md` (standard) or `spec.md` (mini).
+
+```markdown
+## Topics
+| Topic | Answer | Source |
+| --- | --- | --- |
+| why | Guests give up when asked to create an account | product owner |
+| must-never | N/A: no payment data is stored here | product owner |
+```
+
+- The header is `| Topic | Answer | Source |` (case and spacing ignored).
+- Topic names, case ignored: the 9 core topics `why`, `outcome`, `users`,
+  `today`, `scope`, `priority`, `must-never`, `unknowns`, `stakeholders`,
+  and the conditional topics `terms`, `data`, `systems`, `constraints`,
+  `quality`, `ui`, `risk`, `impact`. Another name is a warning.
+- An answer is text, or `N/A: <reason>` with a reason of at least 3 words.
+  Placeholders are refused as an answer or a source: an empty cell, `-`,
+  `…`, `TBD`, `TODO` or a bare `N/A`.
+- Source is free text: who gave the answer, `product owner` for the person
+  in the session.
+- Checked for `feature` and `hardening` changes while they are open (draft
+  or clarifying): each core topic needs one row, and a topic recorded twice,
+  a missing header or a second `## Topics` section is an error. The spec
+  gate (the plan gate for a `mini`) refuses until it passes. Defect changes
+  and changes past their gate are not checked.
+
+## Terms (a change's domain terms)
+
+`## Terms`, in the same file as Topics, lists the domain terms the change
+uses or defines. The section is optional.
+
+```markdown
+## Terms
+| Term | Meaning | Source |
+| --- | --- | --- |
+| hold | a booking kept for 15 minutes before payment | booking policy v3 |
+```
+
+- The header is `| Term | Meaning | Source |`. Every row needs a term, a
+  meaning and a source that are not placeholders; a term (case ignored) is
+  listed once.
+- The meaning comes from a source named in the constitution's `## Domain`
+  section, or from the product owner, never from general knowledge.
+- While the change is open, a term whose meaning or source differs from
+  `specs/lexicon.md` is a warning.
+- Topics and Terms are locked with the spec at the spec gate (plan gate for
+  a `mini`), when they hold text.
+
+## The lexicon (`specs/lexicon.md`)
+
+The project's terms, written by `SDD init` and merged by `SDD archive`:
+
+```markdown
+# Lexicon
+
+## Terms
+| Term | Meaning | Source |
+| --- | --- | --- |
+| hold | a booking kept for 15 minutes before payment | booking policy v3 |
+```
+
+- Same table as a change's Terms. Text before `## Terms` and sections after
+  it are kept as they are.
+- Archive adds each new term at the end of the table, replaces in place the
+  row of a term whose meaning or source changed, and prints
+  `specs/lexicon.md: added …; changed …`. Every other line keeps its bytes.
+- A lexicon with no Terms table, or with a bad row, fails the check of any
+  change that has terms.
+
+## Constitution: Vision and Domain
+
+`specs/constitution.md` has two sections the operator fills at `init`:
+
+```markdown
+## Vision
+A booking service for small venues and their customers.
+
+## Domain
+Event venue booking.
+- Source: booking policy v3
+- Source: the venue manager
+```
+
+- `## Vision`: what the project is for and who it serves, or `declined`.
+- `## Domain`: what the domain is, and at least one line
+  `- Source: <document, role or system>` (`*` also works, case ignored),
+  or `declined`.
+- `SDD approve constitution` refuses an empty Vision and a Domain with no
+  Source line. A constitution without these headings (written before 1.3.0)
+  is approved as before; `status` and `check` then print a note asking for
+  them.
 
 ## Clarifications (Spec Critic rounds)
 

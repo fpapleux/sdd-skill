@@ -1,7 +1,7 @@
 ---
 assurance: production
 approved: yes
-fingerprint: 32bdb57b8844
+fingerprint: 2403c37b2f5a
 approved_level: production
 ---
 
@@ -9,6 +9,18 @@ approved_level: production
 
 Non-negotiable rules for this project. Every SDD phase checks against them.
 The operator approves this file and every change to it.
+
+## Vision
+SDD's vision is to be a comprehensive AI Native software development skill
+that takes a product owner from idea to deployment in one seamless
+agent-executed process.
+
+## Domain
+Spec-driven software development with AI coding agents (Claude Code,
+Codex): specs, approvals, test-first delivery and verification.
+- Source: the SDD method files (`skill/sdd/method/`)
+- Source: the design study (`sdd-skill-study.md`)
+- Source: `specs/lexicon.md`
 
 ## Assurance level: `production`
 
@@ -87,3 +99,4 @@ platforms, naming. Keep this file under one page. -->
 | constitution (re-approval) | 2026-10-12 | Operator in Claude Code chat, 2026-10-12: "/sdd approve" (re-approval after adding project rule 9, versioning, in b90d74f) |
 | constitution (re-approval) | 2026-11-30 | Operator in Claude Code chat, 2026-11-30: "Approve constitution" (after review of the amended rules 1 and 2 covering the UI standard) · fingerprint 39f43ebe6281 · level production |
 | constitution (re-approval) | 2026-12-01 | Operator in Claude Code chat, 2026-12-01: "Approve constitution" (after review of amended rule 9, versioning: MINOR per small functional change, tagged on GitHub; BUILD on every build and at least once per push) · fingerprint 32bdb57b8844 · level production |
+| constitution (re-approval) | 2026-12-02 | Operator in Claude Code chat, 2026-12-02: "Approve constitution" (after adding the Vision in the operator's words and the Domain with three sources, approved by the operator) · fingerprint 2403c37b2f5a · level production |
