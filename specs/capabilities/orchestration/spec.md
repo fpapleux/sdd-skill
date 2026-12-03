@@ -66,6 +66,8 @@ Maintained by `sdd.py archive`. Do not edit by hand. -->
 - That implement and verify run their test steps through `sdd.py test`, and read its report instead of the output, is method work under project rule 1, verified by review and a dogfood run. (0011-trim-test-runner)
 - No platform is named: Windows paths in commands and a missing `python3` are not handled. (0011-trim-test-runner)
 - The known gaps that 0008-run-plan left for the run plan, the baseline, run reuse and the red and green writer describe behavior this change removes. They stay in the living spec until a change can retire gaps (0009), and some then contradict it: "a large last-run.log is committed", "the project folder's absolute path is written as `.`", the run-of files, and the orchestration gaps about the run plan. Gaps this change repeats (a run that never ends, duplicate names, no platform) will be carried twice. (0011-trim-test-runner)
+- Whether a question is substantive is not checked by sdd.py; the rule is method text, verified by review and a dogfood run (project rule 1). (0039-substantive-questions)
+- The known-gap lines carried from 0003 in the analysis and orchestration capabilities still mention "more than 5 questions" until change 0009 retires known gaps. (0039-substantive-questions)
 
 ## Change history
 - 0002-subagent-fanout — Subagent fan-out: prime orchestrator, role tiers, scripted verification evidence (2026-10-18): added REQ-ORC-001, added REQ-ORC-002, added REQ-ORC-003
@@ -73,6 +75,7 @@ Maintained by `sdd.py archive`. Do not edit by hand. -->
 - 0008-run-plan — A scripted plan of a run's steps and checkpoints (2026-11-25): added REQ-ORC-009, added REQ-ORC-010, added REQ-ORC-011
 - 0011-trim-test-runner — Trim the test runner to run one step and report failures (2026-11-30): removed REQ-ORC-009, removed REQ-ORC-010, removed REQ-ORC-011
 - 0032-propose-interview — A formal proposal interview with a full topic set (2026-12-02): modified REQ-ORC-004, modified REQ-ORC-005
+- 0039-substantive-questions — Questions are limited to substantive ones, not to a count of five (2026-12-02): added REQ-ORC-012
 
 ## Requirements
 
@@ -253,4 +256,23 @@ When a standard change is at designed, has tasks and check reports no error, sta
 | B2 | boundary | a standard change at designed with tasks and only warnings | status | the new next line · no file is changed |
 
 - N/A dependency: only local files in the repository are read; no program or service is called
+- N/A access: sdd.py runs locally with no users or roles; who may run it is governed by the agent rules
+
+### REQ-ORC-012 A Critic round may ask any number of questions
+sdd.py shall accept any number of questions in a Critic round: no command
+(check, approve, next) shall report an error, refuse a gate or list a step
+because of how many questions a round has, and a question without an answer
+shall count as an open question, as before. When `sdd.py round` adds a
+round, its comment shall read "Questions (substantive only, any number)" and
+its printed line shall end "then findings and the substantive questions".
+
+| ID | Category | Given | When | Then |
+| --- | --- | --- | --- | --- |
+| S1 | happy | a mini draft whose Critic round has 6 questions, each answered | check | exit 0 · no error about the number of questions |
+| N1 | state | a mini draft whose Critic round has 6 questions, the sixth without an answer | check | exit 0 · "1 open question" is reported · no error about the number of questions |
+| B1 | boundary | a mini draft whose Critic round has 20 questions, each answered | check | exit 0 · no error about the number of questions |
+| S2 | happy | a mini draft with requirements | round | exit 0 · the added round's comment contains "Questions (substantive only, any number)" · the printed line ends "then findings and the substantive questions" · neither contains "at most" |
+
+- N/A validation: only the count of questions changes; how a question and its answer are read is unchanged
+- N/A dependency: only the change's own files are read and written; nothing else is called
 - N/A access: sdd.py runs locally with no users or roles; who may run it is governed by the agent rules

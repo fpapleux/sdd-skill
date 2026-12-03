@@ -176,6 +176,16 @@ evidence) is in `method/format.md`. Read it before writing or editing a spec.
 All take `--change <id>` to target a change other than the active one, where
 relevant.
 
+## Asking questions
+
+Ask every substantive question and only those, most important first, with no
+count limit. A question is substantive when only the operator can answer it (a
+product decision) and its answer changes a requirement, a scenario, the scope,
+a must-never or the plan. What the code, the repository, an earlier answer or a
+safe default settles is decided and recorded as an assumption, shown at the
+gate. Wording and format are not asked. Each question gives options and your
+recommendation.
+
 ## Reporting to the operator
 
 Keep reports short and decision-oriented:

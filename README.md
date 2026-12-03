@@ -30,7 +30,7 @@ the full study in [sdd-skill-study.md](sdd-skill-study.md).
 | **Cheaper models for routine work** | Strong models are kept for hard tasks and review. In change 0005, 65 of 71 tasks ran on cheaper models. |
 | **Plain files, no lock-in** | Specs and state are plain files in git. Work moves between Claude Code and Codex. The script uses only the Python standard library. |
 
-> **Status: version 1.3.0, v1 complete.** The `mini` and `standard` sizes
+> **Status: version 1.4.0, v1 complete.** The `mini` and `standard` sizes
 > work end to end at every assurance level, and a scripted test runner runs
 > a task, a component or the full suite and reports the failed tests. Each
 > change starts with a proposal interview on a fixed set of topics, and
@@ -157,7 +157,7 @@ spec, the plan and the results.
 | --- | --- | --- | --- | --- |
 | 1 | Propose | The proposal interview, then intent and scope; the agent suggests a size, you confirm | `/sdd propose "Guest checkout"` | |
 | 2 | Specify | Requirements and scenarios | `/sdd specify` | |
-| 3 | Clarify | The Spec Critic audits every requirement and asks at most 5 questions | `/sdd clarify` | **✓ spec** (now locked) |
+| 3 | Clarify | The Spec Critic audits every requirement and asks the substantive questions | `/sdd clarify` | **✓ spec** (now locked) |
 | 4 | Design | Approach, components, failure modes, contracts | `/sdd design` | |
 | 5 | Tasks | Test-first plan, with a model tier per task; `analyze` checks design, spec and tasks against each other | `/sdd tasks` · `/sdd analyze` | **✓ plan** |
 | 6 | Implement | A range of tasks on one authorization, test-first | `/sdd implement all` | |
@@ -211,7 +211,7 @@ not through conversation.
 | Role | Writes | Must not |
 | --- | --- | --- |
 | **Spec Author** | Intent, scope, requirements, scenarios, known gaps | Choose technology, write code, invent product decisions |
-| **Spec Critic** | Review rounds: a verdict per requirement, findings, at most 5 questions | Edit the spec, or answer its own questions |
+| **Spec Critic** | Review rounds: a verdict per requirement, findings, substantive questions | Edit the spec, or answer its own questions |
 | **Architect** | `design.md` for `standard` changes: approach, components, test strategy | Change requirements, or design behavior the spec doesn't ask for |
 | **Planner** | Test-first tasks (plus design notes in `mini`) | Change requirements |
 | **Implementer** | Code, tests, red/green evidence | Change the spec (it stops and asks instead) |
@@ -433,7 +433,7 @@ script checks that it was done, the same way each time.
 | The approved spec is fingerprinted; any edit fails the check until amended. | Every scenario has a task, and a test that names its ID. | `mutate` breaks each rule in a scratch copy and expects a test to fail. |
 | Results need a PASS verdict, or nothing is marked verified. | The script merges each change into the living spec. | `analyze`, `next`, `sort-failures` and `defect` do the mechanical parts of review, so the model spends no tokens on them. |
 
-As of 1.3.0 the script is about 4,000 lines with 18 commands and 728 tests
+As of 1.4.0 the script is about 4,000 lines with 18 commands and 732 tests
 of its own. In change 0005, `replay` confirmed all 71 tasks and `mutate` caught
 all 59 planned mutations.
 
@@ -477,8 +477,7 @@ No AI judgment is involved in any of these:
 - a `prototype` change keeps a Known gaps list;
 - when a Critic round is required (`standard` at `internal`+, any size at
   `production`+), the latest round audits every requirement, every finding
-  has an outcome, every question has your answer, and no round asks more than
-  5 questions.
+  has an outcome, and every question has your answer.
 
 The **Verifier** then does what a script can't. It re-runs everything, reads
 each test against its scenario ("does it assert every part of the Then,
@@ -569,7 +568,7 @@ approval. Projects without a UI are not affected.
 | `sdd quick "<idea>"` | Whole `mini` change in one pass, ending at the approval gate |
 | `sdd propose "<idea>"` | Start a change: the proposal interview, then intent and scope |
 | `sdd specify` | Requirements, scenarios, coverage |
-| `sdd clarify` | Spec Critic review round: audits every requirement, at most 5 questions for you |
+| `sdd clarify` | Spec Critic review round: audits every requirement, substantive questions for you |
 | `sdd design` | `standard` only: approach, components, test strategy, failure modes, contracts; a strong reviewer looks for missed failure modes |
 | `sdd tasks` | Test-first plan, then the plan gate |
 | `sdd analyze` | Cross-artifact check: the design traces to the requirements, every failure mode has an outcome, every listed interface has a contract, plus clause and balance warnings. The plan gate runs it too. |
@@ -664,6 +663,7 @@ planned) or `specs/archive/` (done):
 | --- | --- | --- |
 | 0012 | The UI standard | done (1.2.0) |
 | 0032 | The proposal interview, the vision and domain in the constitution, the lexicon; carries 0019 (versioning and a GitHub tag per MINOR) | done (1.3.0) |
+| 0039 | Questions to the operator: no limit of 5, only substantive ones | done (1.4.0) |
 | 0009, 0010 | Retiring resolved known gaps; impact-targeted testing | draft, v2 |
 | 0013–0018, 0037 | UI: screen specs, other frameworks, template packs, visual tests, design import, existing projects, `ui update` by files | draft |
 | 0020, 0021 | Releases built once; deploy with its own approval, receipt and rollback | draft, v2 |

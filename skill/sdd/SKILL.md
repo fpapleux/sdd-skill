@@ -3,7 +3,7 @@ name: sdd
 description: Spec-driven development. Turns the operator's intent into a reviewed spec (EARS requirements with Given/When/Then scenarios and IDs), then derives test-first tasks, code and verification from it, and keeps a living spec in specs/. Use when the user invokes sdd (/sdd in Claude Code, $sdd in Codex) with a phase such as init, quick, propose, specify, clarify, design, tasks, analyze, approve, implement, amend, bug, verify, archive, status or next, or asks to work spec-first in a repository that has a specs/ folder.
 license: MIT
 metadata:
-  version: "1.3.0"
+  version: "1.4.0"
 ---
 
 # SDD — spec-driven development
@@ -35,7 +35,7 @@ prefix the operator used.
 | `quick "<idea>"` | Whole `mini` change in one pass: interview, spec + tasks, then ask for approval | `method/phases/quick.md`, `method/interview.md` |
 | `propose "<idea>"` | Start a change: the proposal interview, then intent and scope | `method/phases/propose.md`, `method/interview.md` |
 | `specify` | Write requirements, scenarios, coverage | `method/phases/specify.md` |
-| `clarify` | Spec Critic review round: coverage audit, at most 5 questions | `method/phases/clarify.md` |
+| `clarify` | Spec Critic review round: coverage audit, substantive questions | `method/phases/clarify.md` |
 | `design` | `standard` only: how it will be built (`design.md`) | `method/phases/design.md` |
 | `tasks` | Plan test-first tasks, then ask for approval | `method/phases/tasks.md` |
 | `analyze` | Read-only cross-artifact check before the plan gate; routes each error to its phase | `method/phases/analyze.md` |

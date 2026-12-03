@@ -27,8 +27,9 @@ Author** (`method/roles/spec-author.md`), then **Planner**
 5. Run `SDD check --stage spec` and fix every error. An uncovered topic goes
    back to the operator as an interview question, not a guess.
 6. **Open questions:** ask them now, before planning, because answers change
-   the plan. Ask at most 5 at a time, each with options and your
-   recommendation. Fold the answers in, remove the markers, and log them under
+   the plan. Ask the substantive ones (`method/overview.md`, "Asking
+   questions"), each with options and your recommendation. Fold the answers
+   in, remove the markers, and log them under
    `## Open questions`. Re-run `SDD check --stage spec`.
 7. **As Planner:** write Design notes (including the real test command) and
    Tasks.

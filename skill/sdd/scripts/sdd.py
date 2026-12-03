@@ -783,9 +783,6 @@ def check_rounds(rounds: list, level: str, req_ids: set, err, warn) -> int:
                 err(f"{name}: {rid} has no verdict (write ok or issues)")
             elif rid not in req_ids:
                 warn(f"{name}: audits {rid}, which isn't a requirement of this change")
-        if len(rnd["questions"]) > 5:
-            err(f"{name} has {len(rnd['questions'])} questions: at most 5 per round "
-                "(ask the most important first, then start a new round)")
         answers = {q["id"]: answered(q) for q in rnd["questions"]}
         unanswered += sum(1 for ok in answers.values() if not ok)
         for f in rnd["findings"]:
@@ -2719,7 +2716,7 @@ def cmd_round(project: Project, args) -> int:
              "| REQ | Verdict | Notes |", "| --- | --- | --- |"]
     block += [f"| {rid} | ? | |" for rid in current]
     block += ["", "<!-- Findings: - F1 [type] REQ-…: <problem> → fixed: … | accepted: … | "
-              "rejected: <reason> | Q1", "Questions (at most 5): - Q1 <question> A) … B) … — "
+              "rejected: <reason> | Q1", "Questions (substantive only, any number): - Q1 <question> A) … B) … — "
               "recommended: …", "  - Answer: pending -->"]
     target = path.parent / "clarifications.md" if path.name == "proposal.md" else path
     if not target.exists():
@@ -2728,7 +2725,7 @@ def cmd_round(project: Project, args) -> int:
     if fm.get("size") == "standard" and fm.get("status") == "draft":
         path.write_text(set_front_matter(path.read_text(), "status", "clarifying"))
     print(f"added Round {number} ({mode}) to {target.relative_to(project.root)}: give each "
-          "requirement a verdict (ok or issues), then findings and at most 5 questions")
+          "requirement a verdict (ok or issues), then findings and the substantive questions")
     return 0
 
 

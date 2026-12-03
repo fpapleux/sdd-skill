@@ -20,7 +20,8 @@ Write the requirements of the active change. Role: **Spec Author**
    the change's assurance level.
 4. Run `SDD check --stage spec` and fix every error. Read the warnings, and
    fix them unless you have a reason not to; if so, say it in the report.
-5. Ask any open questions (at most 5, with options and your recommendation).
+5. Ask any open questions (substantive ones only, per `method/overview.md`
+   "Asking questions", with options and your recommendation).
 6. Report: the requirements as one line each, scenario counts (happy /
    negative / boundary), the N/A reasons, known gaps, and open questions.
    - `mini`: next is `sdd tasks`.
