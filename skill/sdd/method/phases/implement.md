@@ -49,7 +49,9 @@ Deliver tasks test-first. Role: **Implementer**
    `outside` (not a scenario of this change).
 6. **Stop and ask the operator** only when:
    - the task's own test still fails, or can't be made to fail for the right
-     reason, after two planned fixes;
+     reason, after 5 analyses (SKILL.md, section 3). After each failed
+     analysis, replan, and move the task up one tier until `strong`
+     (SKILL.md, Orchestration, "Escalation"); in ultra the run pauses here;
    - a regression appears that the task can't explain;
    - the spec is ambiguous or wrong for what you found, including work that
      needs something outside the Design notes, such as a new dependency or
@@ -58,6 +60,13 @@ Deliver tasks test-first. Role: **Implementer**
    Explain the problem and propose the smallest fix. If the fix changes the
    spec, run the `amend` phase (`method/phases/amend.md`). The spec is locked,
    so a quiet edit makes `SDD check` fail.
+
+   **In ultra** (`method/ultra.md`, "Pauses"): an unexplained regression is a
+   break, analyzed like a failing test, and pauses after 5 analyses; a spec
+   that is ambiguous or wrong is an amendment, and pauses; work outside the
+   Design notes (a new dependency, another module) is a decision, logged and
+   listed in the findings, and pauses only when the constitution would need
+   an exception.
 7. **Before the run closes,** run the full suite (`SDD test full`) and sort
    its failures.
    - Record each failure that isn't expected with
@@ -66,7 +75,9 @@ Deliver tasks test-first. Role: **Implementer**
      carries no requirement ID.
    - Give the operator a triage report: each defect with its ID, test,
      capability and suggested severity. Ask for a decision on each: fix now,
-     later or won't fix. Only the operator decides.
+     later or won't fix. Only the operator decides. In ultra, don't ask and
+     don't run `SDD defect decide`: the defects stay undecided and go into
+     the findings (`method/ultra.md`).
    - Record each decision with
      `SDD defect decide D<n> <fix-now|later|wont-fix> --evidence "<the operator's words>"`.
      A fix-now defect becomes a `bug` change (`sdd bug`) or a task of this

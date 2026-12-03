@@ -25,7 +25,11 @@ Author** (`method/roles/spec-author.md`), then **Planner**
    write Intent, Scope, Requirements (scenarios, N/A lines) and Known gaps. Write `[NEEDS CLARIFICATION: …]` for anything that is a
    product decision you can't settle from the request or the code.
 5. Run `SDD check --stage spec` and fix every error. An uncovered topic goes
-   back to the operator as an interview question, not a guess.
+   back to the operator as an interview question, not a guess. Then ask for
+   the intent approval as in `method/phases/propose.md` step 6
+   (`SDD approve intent`). In ultra it is required and starts the run: steps
+   6 to 9 then follow `method/ultra.md` (questions answered with the
+   recommended option, the plan approval recorded with `--ultra`).
 6. **Open questions:** ask them now, before planning, because answers change
    the plan. Ask the substantive ones (`method/overview.md`, "Asking
    questions"), each with options and your recommendation. Fold the answers

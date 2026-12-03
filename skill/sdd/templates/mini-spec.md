@@ -105,5 +105,9 @@ method/format.md. Required before the gate at production and above. -->
 - A1 2026-10-07: <reason> → <what changed> -->
 
 ## Approvals
+<!-- Written by sdd.py approve. Gates: intent (optional, after the interview;
+locks Intent, Defect, Scope, Topics, Terms) → plan (locks the spec) → verified
+with sdd.py advance verified. In ultra the plan row reads "plan (ultra)", and
+the operator's results approval (sdd.py approve results) replaces advance verified. -->
 | Gate | Date | Evidence |
 | --- | --- | --- |

@@ -115,7 +115,22 @@ the plan gate runs the same analysis.
 
 **Every change starts with the proposal interview** (`method/interview.md`):
 a fixed set of topics, answered in the operator's words and recorded in a
-`## Topics` table that `SDD check` reads before the spec gate.
+`## Topics` table that `SDD check` reads before the spec gate. It ends with
+the operator's approval of the documented intent (`SDD approve intent`):
+Intent, Scope, Topics and Terms, or a defect's Defect section. The status
+stays `draft`, and the intent is locked: an edit to it needs an approved
+amendment. The intent approval is optional in a normal run and required in
+ultra.
+
+**Ultra** (`method/ultra.md`) runs every step after the intent approval
+without the operator, up to the end of verification, and only when the
+operator asks for it. The spec and plan approvals are recorded with
+`--ultra` and the intent approval as their evidence; the results approval
+stays the operator's, after a findings report and discussion, at every size.
+
+**Every change keeps an execution log** (`execution-log.md`): one entry per
+agent step, with timestamp, model, effort, action and result, in normal and
+ultra runs (`method/format.md`).
 
 **The approved spec is locked.** Approval stores a fingerprint of Intent,
 Defect, Scope, Requirements and Known gaps, plus Topics and Terms when they
@@ -139,6 +154,7 @@ specs/
                                #   intent, scope, approvals), spec-delta.md (requirements,
                                #   known gaps), design.md (with failure modes and contracts),
                                #   tasks.md, verification.md
+  changes/NNNN-slug/execution-log.md  # every change: one entry per agent step (never checked)
   archive/NNNN-slug/spec.md    # finished changes
   .sdd/active                  # the active change ID
   ui.json                      # projects with a UI: the UI record (method/ui.md)
@@ -156,15 +172,15 @@ evidence) is in `method/format.md`. Read it before writing or editing a spec.
 | Command | Use |
 | --- | --- |
 | `SDD init --assurance <level> [--force]` | Create `specs/` (with `specs/lexicon.md`) and wire AGENTS.md/CLAUDE.md; `--force` refreshes the folders, the wiring and a missing lexicon only |
-| `SDD new <slug> --title "…" --capability name=PREFIX [--size mini\|standard] [--type feature\|defect\|hardening] [--assurance <higher level>]` | Create a change and make it active |
+| `SDD new <slug> --title "…" --capability name=PREFIX [--size mini\|standard] [--type feature\|defect\|hardening] [--assurance <higher level>]` | Create a change with an empty `execution-log.md`, and make it active |
 | `SDD next-req <PREFIX>` | Next free requirement ID |
 | `SDD round [--fresh \| --subagent <tier>]` | Start a Spec Critic round: appends it to Clarifications with every requirement listed, headed with who runs it |
 | `SDD check [--stage spec\|plan\|implement\|verify]` | Validate the active change. Exit 1 = errors. |
 | `SDD analyze [--change <id>] [--json]` | Check's plan report plus the cross-artifact findings: design trace, failure modes and contracts (standard), clause and balance warnings. Read-only. Exit 1 = errors. |
 | `SDD next [--change <id>]` | The remaining steps to the next gate, `1. sdd <phase>` …, then a `gate:` line. Read-only. |
 | `SDD status [--json]` | Summary + next step |
-| `SDD approve constitution\|spec\|plan\|results\|amend --evidence "…"` | Record an operator approval. `constitution` records its fingerprint (and refuses an unchanged or invalid one). `spec` (standard) or `plan` (mini) locks the spec. `plan` runs the analysis and refuses on its errors. `results` (standard) needs a PASS verdict and marks it verified. `amend` needs a logged spec change and a clean check, then re-locks it. |
-| `SDD advance clarifying\|designed\|implementing\|verifying\|verified\|blocked\|abandoned` | Move the status (`verified` for mini only; standard uses `approve results`). A blocked change returns only to the status it had. |
+| `SDD approve constitution\|intent\|spec\|plan\|results\|amend --evidence "…" [--ultra]` | Record an operator approval. `constitution` records its fingerprint (and refuses an unchanged or invalid one). `intent` (draft or clarifying) checks the intent and the interview, then locks the intent; the status stays. `spec` (standard) or `plan` (mini) locks the spec. `plan` runs the analysis and refuses on its errors. `results` (standard, or a mini change run in ultra) needs a PASS verdict and marks it verified. `amend` needs a logged spec change and a clean check, then re-locks the spec, or the intent of an open change. `--ultra` marks a `spec` or `plan` approval in an ultra run and needs an `intent` row; every other gate refuses it. |
+| `SDD advance clarifying\|designed\|implementing\|verifying\|verified\|blocked\|abandoned` | Move the status (`verified` for mini only; standard, and a mini change run in ultra, use `approve results`). A blocked change returns only to the status it had. |
 | `SDD archive` | Merge a verified change into `specs/capabilities/` (requirements, known gaps, history line) and archive it |
 | `SDD use <change-id>` | Switch the active change |
 | `SDD replay --base <rev>` | Rerun each ticked task's test at the base revision and now; report each as confirmed or a mismatch. Needs git and a `Test one:` line. |
@@ -184,7 +200,9 @@ product decision) and its answer changes a requirement, a scenario, the scope,
 a must-never or the plan. What the code, the repository, an earlier answer or a
 safe default settles is decided and recorded as an assumption, shown at the
 gate. Wording and format are not asked. Each question gives options and your
-recommendation.
+recommendation. In ultra the agent answers each question with that
+recommendation and records it as an assumption, listed in the findings
+(`method/ultra.md`).
 
 ## Reporting to the operator
 

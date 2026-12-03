@@ -33,6 +33,9 @@ unfamiliar, or failure behavior was hard to pin down.
 5. **Ask the operator** the questions. Give options (A/B) and your
    recommendation. Record each answer under its question:
    `  - Answer: <answer> (operator, <date>)`.
+   In ultra, don't ask: answer each with the Critic's recommended option,
+   `  - Answer: <option> — assumption (ultra: the recommended option)`, and
+   log each answer as a decision (`method/ultra.md`).
 6. **As Spec Author:** apply the answers and fixes to the spec. Give each
    finding its outcome (`→ fixed: <what changed>`). Remove resolved
    `[NEEDS CLARIFICATION]` markers and log them under `## Open questions`.

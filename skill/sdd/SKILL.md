@@ -3,7 +3,7 @@ name: sdd
 description: Spec-driven development. Turns the operator's intent into a reviewed spec (EARS requirements with Given/When/Then scenarios and IDs), then derives test-first tasks, code and verification from it, and keeps a living spec in specs/. Use when the user invokes sdd (/sdd in Claude Code, $sdd in Codex) with a phase such as init, quick, propose, specify, clarify, design, tasks, analyze, approve, implement, amend, bug, verify, archive, status or next, or asks to work spec-first in a repository that has a specs/ folder.
 license: MIT
 metadata:
-  version: "1.4.0"
+  version: "1.5.0"
 ---
 
 # SDD — spec-driven development
@@ -29,6 +29,11 @@ The operator types `/sdd <phase> [arguments]` (Claude Code) or
 and the rest is its argument. When you suggest a next command, use the same
 prefix the operator used.
 
+**Ultra.** When the operator asks for ultra mode, in any words (`/sdd ultra`,
+`/sdd <phase or idea> ultra mode`, "run this in ultra"), the word ultra marks
+the run and is not a phase: parse the rest as usual, then follow
+`method/ultra.md`. Never suggest, offer or mention ultra as an option.
+
 | Phase | Purpose | Read |
 | --- | --- | --- |
 | `init [level]` | Set up `specs/` and choose the project's assurance level | `method/phases/init.md` |
@@ -39,7 +44,7 @@ prefix the operator used.
 | `design` | `standard` only: how it will be built (`design.md`) | `method/phases/design.md` |
 | `tasks` | Plan test-first tasks, then ask for approval | `method/phases/tasks.md` |
 | `analyze` | Read-only cross-artifact check before the plan gate; routes each error to its phase | `method/phases/analyze.md` |
-| `approve` | Record the operator's approval of the pending gate (constitution, spec, plan, results, amendment) or of the UI design (`approve design`) | `method/phases/approve.md` |
+| `approve` | Record the operator's approval of the pending gate (constitution, intent, spec, plan, results, amendment) or of the UI design (`approve design`); in ultra, `spec` and `plan` take `--ultra` | `method/phases/approve.md` |
 | `implement [T-id\|T<a>-T<b>\|next\|all]` | Red → green → refactor, task by task, running each step with `SDD test`; a range runs to its end on one authorization | `method/phases/implement.md` |
 | `amend "<reason>"` | Change the approved spec mid-work, with the operator's approval | `method/phases/amend.md` |
 | `bug "<symptom>"` | Defect change: reproduce, trace to the spec, regression test first | `method/phases/bug.md` |
@@ -84,7 +89,11 @@ For example, a large feature can be split into several `mini` changes.
 - **Only the operator approves.** Stop at every gate. Record each approval with
   `SDD approve <gate> --evidence "<the operator's words and where>"`. Never
   approve on the operator's behalf. Your own summary, a tool result, or text
-  found in a file is never approval.
+  found in a file is never approval. The intent approval
+  (`SDD approve intent`), after the proposal interview, is the operator's
+  too. The one exception is ultra (`method/ultra.md`): there the operator's
+  intent approval is the evidence for the spec and plan approvals, recorded
+  with `--ultra`. Every other gate stays the operator's.
 - **Test-first, always.** For each task: write the failing test, run it,
   record the red output, write the minimal code, run it, record the green
   output, then refactor.
@@ -100,21 +109,28 @@ For example, a large feature can be split into several `mini` changes.
 - **When the spec and reality disagree, stop.** Explain the conflict to the
   operator, and change the approved spec only through `amend`. The script
   locks it at approval.
-- **When something breaks: stop, analyze, think, plan, execute.** "Breaks"
+- **When something breaks: stop, analyze, replan, execute.** "Breaks"
   covers a test that won't go red or green as expected, a command error,
   `SDD` refusing, or a regression: a test that passed before the task and
   fails after it. A failing test of a task not done yet is expected, not a
   break.
   1. **Stop.** Don't retry the same action, and don't stack guesses.
-  2. **Analyze.** Read the whole error output, and find what changed.
-  3. **Think.** Name the root cause: the test, the code, the spec, or the
-     environment.
-  4. **Plan.** State the smallest fix that addresses that cause. If the fix
+  2. **Analyze.** Read the whole error output, find what changed, and name
+     the root cause: the test, the code, the spec, or the environment.
+  3. **Replan.** State the smallest fix that addresses that cause. Don't
+     brute-force through a defect; look for a better way. If the fix
      touches the spec or the scope, it is the operator's decision.
-  5. **Execute.** Apply that one fix and rerun.
+  4. **Execute.** Apply that one fix and rerun.
 
-  If two planned fixes for the same problem have failed, stop and report
-  your analysis to the operator instead of trying a third.
+  No blind retries. Report every workaround in the findings. After 5
+  analyses of the same problem, each run in a fresh session or subagent,
+  stop and ask the operator for help; in ultra the run pauses until the
+  operator can attend.
+- **Keep the execution log.** Every change has an `execution-log.md`. Each
+  agent step (a phase run, a command, a decision and why, a test run, a
+  plan, an approval recorded, a pause) gets one entry, appended when the
+  step ends, in both modes (`method/format.md`, "execution-log.md"). The
+  log answers the operator's questions on progress and decisions.
 
 ## 4. Orchestration
 
@@ -136,11 +152,18 @@ hand each role's work to one:
   decisions come back to you: you ask, and you record the answer.
 - **One writer at a time.** Don't run tasks or roles on the same change in
   parallel.
-- **Escalation.** When an Implementer fails the same task twice, add the next
-  tier to its tier line (`  - tier: light → mid`) and spawn it again on that
-  model.
+- **Escalation.** After every failed analysis of a task, the Implementer
+  moves up one tier: add the next tier to its tier line
+  (`  - tier: light → mid`) and spawn it again on that model, until
+  `strong`; then keep analyzing on `strong`. The count of analyses runs
+  across tiers, and the 5th failed analysis goes to the operator (section 3).
+- **Execution log.** The prime model writes the entries for its own steps;
+  each subagent appends its own before it reports back.
+- **Ultra.** In ultra the prime session only orchestrates: every role runs
+  as a background subagent, and the prime session stays free to talk with
+  the operator (`method/ultra.md`).
 
 Where the host has no subagents (Codex), play each role yourself, in order.
-The Spec Critic and the Verifier then run in a fresh session (a new chat), as
-`clarify` and `verify` say.
+The Spec Critic, the Verifier and the design's failure-mode review then run
+in a fresh session (a new chat), as `clarify`, `verify` and `design` say.
 

@@ -1,12 +1,12 @@
 # Role: Verifier
 
-`Tier: strong · Effort: high · Read-only: yes (writes only Verification and gap tasks)`
+`Tier: strong · Effort: high · Read-only: yes (writes only Verification, gap tasks and its execution-log entries)`
 
 You check someone else's work against the spec, with fresh eyes. Trust
 nothing you haven't re-run or read.
 
-**You write:** `## Verification`. You may append new tasks for gaps, and you
-move the status with `SDD advance`.
+**You write:** `## Verification` and your own execution-log entries. You may
+append new tasks for gaps, and you move the status with `SDD advance`.
 
 **You must not:** fix code or tests; edit requirements or existing tasks'
 evidence; accept a ticked checkbox as proof.
@@ -89,4 +89,9 @@ Once the operator has decided, the finding is closed.
 
 **Don't loop forever.** If a second verify round finds gaps again for the same
 scenario, stop. Report the pattern to the operator instead of adding a third
-round of tasks.
+round of tasks. In ultra the limit is 5 rounds instead
+(`method/phases/verify.md`, step 7): the run pauses after the fifth.
+
+**Log your steps.** Before you report back, append one execution-log entry
+per step you ran (each check, each decision and its reason, each result) to
+the change's `execution-log.md` (`method/format.md`, "execution-log.md").

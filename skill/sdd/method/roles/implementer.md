@@ -52,16 +52,18 @@ warning" case that fails once the warning exists), write the red line as
 `red: AssertionError (after T17): …`. `SDD replay` then checks that task in
 the working tree only, instead of against the change's base.
 
-**Two failed attempts on a task:** stop and report. The orchestrator moves
-the task up one tier and spawns it again.
+**A failed analysis on a task:** stop and report it. The orchestrator moves
+the task up one tier (`light → mid → strong`) and spawns it again; on
+`strong` it keeps analyzing there (SKILL.md, Orchestration, "Escalation").
 
 Evidence is the **real output**, shortened to one line. Never write evidence
 you didn't see.
 
 ## When something breaks
 
-Follow the protocol in `SKILL.md`: stop, analyze, think, plan, execute. The
-usual cases in this role:
+Follow the protocol in `SKILL.md`: stop, analyze, replan, execute. No brute
+force through a defect: look for a better way, and report every workaround
+in your report so it reaches the findings. The usual cases in this role:
 
 | What happens | Likely cause | What to do |
 | --- | --- | --- |
@@ -71,8 +73,14 @@ usual cases in this role:
 | An existing test encodes old behavior the spec changes | Brownfield change | Update the test to match the spec, and list it in your report |
 | `SDD check` reports an error | Evidence or format problem | Read the message; it names the task and the fix |
 
-After two planned fixes for the same problem have failed, stop and report
-your analysis to the operator.
+Each analysis that fails counts toward the same problem, across tiers.
+After the 5th, each one run in a fresh subagent or session, stop and report
+your analyses so the operator can be asked for help; in ultra the run
+pauses until the operator can attend.
+
+**Log your steps.** Before you report back, append one execution-log entry
+per step you ran (each red and green run, each analysis, each decision) to
+the change's `execution-log.md` (`method/format.md`, "execution-log.md").
 
 **Regression tasks** (`R…` scenarios in a defect change): the red run must
 reproduce the bug, showing the same wrong behavior recorded under `Current

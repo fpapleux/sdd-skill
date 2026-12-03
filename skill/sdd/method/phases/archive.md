@@ -4,7 +4,9 @@ Fold the verified change into the living spec. Role: **Spec Steward**
 (`method/roles/spec-steward.md`).
 
 1. **Precondition.** The active change is `verified`. Otherwise, show
-   `SDD status` and stop.
+   `SDD status` and stop. A change run in ultra is archived only after the
+   operator's results approval and the findings discussion
+   (`method/ultra.md`).
 2. Run `SDD archive`. It merges each requirement into
    `specs/capabilities/<name>/spec.md` (added, modified or removed), carries
    the change's Known gaps over (tagged with the change ID, each gap into the

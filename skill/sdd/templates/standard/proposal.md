@@ -13,7 +13,9 @@ created: {{date}}
 
 <!-- A standard change is this folder: proposal.md (this file), spec-delta.md,
 design.md, tasks.md and verification.md. sdd.py reads them as one spec.
-Gates: spec (locks Intent, Defect, Scope, Requirements, Known gaps, Topics, Terms) → plan → results. -->
+Gates: intent (optional, after the interview; locks Intent, Defect, Scope, Topics, Terms)
+→ spec (locks Intent, Defect, Scope, Requirements, Known gaps, Topics, Terms) → plan → results.
+In ultra the spec and plan rows read "spec (ultra)" and "plan (ultra)". -->
 
 ## Intent
 <!-- Spec Author: why this change, for whom, and the outcome. Use the operator's

@@ -10,19 +10,31 @@ it against the right gate.
    - `SDD status` reports that the design has unapproved changes →
      `design`. Show the operator the gallery (`/gallery`) and the files it
      names before asking (`method/ui.md`).
-   - A spec amendment is pending (`SDD status` says so) → `amend`. Check
-     that it is logged under `## Amendments` first.
+   - A spec amendment is pending (`SDD status` says so), or the approved
+     intent of an open change was edited (`SDD check` shows "the approved
+     intent" lock error) → `amend`. Check that it is logged under
+     `## Amendments` first.
+   - The proposal interview is done, the change is `draft` or `clarifying`,
+     and its Approvals hold no `intent` row → `intent` when the operator is
+     approving the documented intent (`method/phases/propose.md` step 6).
    - `mini`, `draft` → `plan`.
    - `standard`, `draft` or `clarifying` → `spec`.
    - `standard`, `designed` with tasks → `plan`.
    - `standard`, `verifying` with a PASS verdict → `results`.
+   - `mini` run in ultra (a `plan (ultra)` row), `verifying` with a PASS
+     verdict → `results`.
    - Otherwise there is nothing to approve. Say so and show `SDD status`.
 2. Write the evidence: the operator's words, where and when. For example:
    `Operator in Claude Code chat, 2026-10-07: "/sdd approve — go ahead"`.
 3. Run `SDD approve <gate> --evidence "<evidence>"`. If the script refuses,
    show why in plain language and stop. A common refusal is a missing or
    incomplete Critic round; the fix is `sdd clarify`.
+   **Ultra.** In an ultra run (`method/ultra.md`), the agent records the
+   spec and plan gates itself with `--ultra`, the intent row's evidence
+   quoted. The intent, results, amend, constitution and design approvals are
+   the operator's own: `SDD approve` refuses `--ultra` on them.
 4. Report the new status and the next step:
+   - after `intent` → `sdd specify` (the status stays);
    - after `spec` → `sdd design`;
    - after `plan` → `sdd implement`;
    - after `results` → `sdd archive`.

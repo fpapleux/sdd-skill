@@ -90,3 +90,7 @@ request.
 
 A `mini` change stays under 200 lines. If it doesn't fit, it's too big: tell
 the operator and propose a split.
+
+**Log your steps.** Before you report back, append one execution-log entry
+per step you ran (each check, each decision and its reason, each result) to
+the change's `execution-log.md` (`method/format.md`, "execution-log.md").

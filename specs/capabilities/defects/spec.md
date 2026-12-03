@@ -27,6 +27,7 @@ Maintained by `sdd.py archive`. Do not edit by hand. -->
 ## Change history
 - 0005-scoped-test-runs — Scoped test runs and a defect log (2026-10-28): added REQ-DEF-001, added REQ-DEF-002, added REQ-DEF-003, added REQ-DEF-004, added REQ-DEF-006
 - 0006-blocking-defects — Open defects block the verify gates (2026-11-02): added REQ-DEF-007, added REQ-DEF-008, added REQ-DEF-009
+- 0040-ultra-mode — Ultra mode runs every step after the interview without the operator, and every change keeps an execution log (2026-12-03): modified REQ-DEF-007
 
 ## Requirements
 
@@ -125,7 +126,7 @@ If specs/defects.md has, outside HTML comments, table lines (lines starting with
 | B3 | boundary | a valid log whose header is padded ("\| ID  \| Status  \| …") and whose separator is "\| :--- \| ------ \| …" | defect add --test test_REQ_DUR_001_S2_x --severity minor | exit 0 · the next row is appended · the header and separator lines are unchanged |
 
 ### REQ-DEF-007 A blocking defect refuses the verify gates
-When `sdd.py approve results` (standard), `sdd.py advance verified` (from verifying or back from blocked) or `sdd.py archive` is run on a change that has a blocking defect, a row of a valid specs/defects.md whose Change cell is the change's ID and which is open, critical or major, and undecided or decided fix-now, sdd.py shall exit 1, print for each blocking defect, in the log's order, `D<n> (<severity>, <decision>) is open: close it, or decide later or wont-fix, first`, and change no file; this is the only refusal shown, checked right after the gate's argument, size and status checks and before the verify check, the verdict and archive's destination check; a minor or closed defect, one decided later or wont-fix, and one whose Change cell names another change never block, and no other approve or advance is refused because of the defects.
+When `sdd.py approve results` (standard, or a mini change run in ultra as REQ-APR-007 allows), `sdd.py advance verified` (from verifying or back from blocked) or `sdd.py archive` is run on a change that has a blocking defect, a row of a valid specs/defects.md whose Change cell is the change's ID and which is open, critical or major, and undecided or decided fix-now, sdd.py shall exit 1, print for each blocking defect, in the log's order, `D<n> (<severity>, <decision>) is open: close it, or decide later or wont-fix, first`, and change no file; this is the only refusal shown, checked right after the gate's argument, size, run-in-ultra and status checks and before the verify check, the verdict and archive's destination check; a minor or closed defect, one decided later or wont-fix, and one whose Change cell names another change never block, and no other approve or advance is refused because of the defects.
 
 | ID | Category | Given | When | Then |
 | --- | --- | --- | --- | --- |
@@ -139,6 +140,8 @@ When `sdd.py approve results` (standard), `sdd.py advance verified` (from verify
 | N5 | state | the N1 setup, then defect decide D1 later --evidence "After the demo" | approve results | exit 0 · status verified (deciding later clears the block) |
 | N6 | state | the N1 setup, with T1 left unticked (the verify check fails) and the latest line "Verdict: GAPS — F1" | approve results | exit 1 · the output is only the D1 refusal "D1 (critical, fix-now) is open: …" (no "verify check fails", no "GAPS") · status stays verifying · no results row |
 | N7 | state | a mini change 0007-x blocked from verified (blocked_from: verified), with T1 left unticked (the verify check fails), the latest line "Verdict: GAPS — F1", a log with D1 open, critical, undecided, of 0007-x | advance verified | exit 1 · the output is only the D1 refusal "D1 (critical, undecided) is open: …" (no "verify check fails", no "GAPS") · status stays blocked · spec.md is byte-for-byte unchanged |
+| N8 | state | a mini change 0007-x run in ultra (row "plan (ultra)"), in verifying, verify check OK, "Verdict: PASS", a log with D1 open, critical, fix-now, of 0007-x | approve results --evidence "ok (operator)" | exit 1 · the output is only "D1 (critical, fix-now) is open: close it, or decide later or wont-fix, first" · status stays verifying · no results row · spec.md and specs/defects.md are byte-for-byte unchanged |
+| N9 | state | a mini change 0007-x run in ultra (row "plan (ultra)"), in verifying, verify check OK, "Verdict: PASS", a log with D1 open, critical, fix-now, of 0007-x | advance verified | exit 1 · the output is only the "this change ran in ultra: …" error, no D1 line · status stays verifying · spec.md and specs/defects.md are byte-for-byte unchanged |
 | B1 | boundary | the S2 change and no specs/defects.md | advance verified | exit 0 · status verified · no specs/defects.md is created |
 | B2 | boundary | the S1 change and a log with D1 open, minor, undecided and D2 open, minor, fix-now, both of 0007-x | approve results | exit 0 · status verified (minor never blocks) |
 | B3 | boundary | the S1 change and a log with D1 open, critical, fix-now, of 0008-y | approve results | exit 0 · status verified (another change's defect doesn't block) |

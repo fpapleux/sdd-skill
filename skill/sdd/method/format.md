@@ -13,6 +13,10 @@ sections**, spread over a folder and read as one document:
 | `tasks.md` | Tasks, Mutations |
 | `verification.md` | Verification |
 
+Every change folder, `mini` or `standard`, also holds `execution-log.md`, the
+execution log. It is not part of the spec: `SDD` never reads it (see
+"execution-log.md" below).
+
 ## Front matter (written by the script)
 
 ```yaml
@@ -248,6 +252,10 @@ every requirement:
   - Answer: B — reject (operator, 2026-10-08)
 ```
 
+In an ultra run (`method/ultra.md`) the agent answers with the Critic's
+recommended option and records it as an assumption:
+`  - Answer: B — assumption (ultra: the recommended option)`.
+
 - **Verdict:** `ok` or `issues`. A `?` fails the check.
 - **Finding types:** `ambiguity`, `contradiction`, `untestable`,
   `coverage`, `weak-negative`, `conflict` (with the living spec), `scope`.
@@ -316,6 +324,38 @@ outcome.
 `Test component:`, `Test report:`) from the design's first list line with
 that key, without backticks; a mention in prose doesn't count.
 
+## execution-log.md
+
+The execution log, an audit trail of every step the agents run on a change.
+`SDD new` writes it with the header only; the agents append the entries, in
+normal and ultra runs. `SDD` never reads it in any check, analysis, lock or
+gate, and `SDD archive` moves it with the change folder.
+
+```markdown
+| Timestamp | Agent model | Effort level | Action | Result |
+| --- | --- | --- | --- | --- |
+| 2026-10-08T09:14:02Z | claude-opus-5-5 | high | Spec Critic: clarify round 1 | 3 findings, 1 question (Q1) |
+| 2026-10-08T09:20:47Z | claude-opus-5-5 | default | decision: Q1 answered B (ultra) | the Critic's recommended option; blank input is rejected |
+| 2026-10-08T10:02:11Z | claude-haiku-4-5 | medium | Implementer: T3 red run (SDD test T3) | exit 1 · AssertionError: None != 90 |
+```
+
+- **One row per agent step**: a phase run, a command, a decision and why, a
+  task, a test run, a plan, an approval recorded, a defect, a pause.
+  Appended at the end of the table when the step ends.
+- **Timestamp:** UTC, `YYYY-MM-DDTHH:MM:SSZ`. **Agent model:** the model ID
+  the host reports. **Effort level:** the effort the step ran at, or
+  `default`. **Action:** the role, then the step. A decision is
+  `decision: <what>`. **Result:** one line: the exit code, the red or green
+  line, the verdict, the answer.
+- Write `\|` for a pipe inside a cell.
+- **Who writes:** the prime model writes the entries for its own steps; each
+  subagent appends its own before it reports back. One writer at a time.
+- A change created before 1.5.0 has no log; create it with the header above
+  when logging starts.
+- The agent reads the log to answer the operator's questions on progress
+  and decisions, and in ultra to resume a run and to summarize it
+  (`method/ultra.md`).
+
 ## Run files
 
 `specs/.sdd/runs/last-run.log` holds the whole output of the last `SDD test`
@@ -374,9 +414,9 @@ HTML comments or fenced code blocks never count.
 ```
 
 - **Tier** (optional; check warns when a task has none): `light`, `mid` or
-  `strong`, the model the Implementer runs on. A task escalated after two
-  failed attempts keeps its history, one tier per step: `light → mid`,
-  `light → mid → strong`.
+  `strong`, the model the Implementer runs on. A task escalated after each
+  failed analysis keeps its history, one tier per step: `light → mid`,
+  `light → mid → strong` (SKILL.md, Orchestration, "Escalation").
 
 - One task per scenario, normally. Group scenarios into one task when the
   same minimal code satisfies all of them: several happy or boundary
@@ -461,8 +501,9 @@ README or a code comment doesn't count.
 
 - `## Verification`: written by the Verifier (see `method/roles/verifier.md`).
   It ends with a **verdict line**, `Verdict: PASS` or `Verdict: GAPS — <why>`.
-  `approve results` (standard) and `advance verified` (mini) proceed only
-  when the latest verdict line says PASS. That word can be in any case and
+  `approve results` (standard, or a `mini` change run in ultra) and
+  `advance verified` (mini) proceed only when the latest verdict line says
+  PASS. That word can be in any case and
   followed by more text. A list marker or `**emphasis**` is fine, but lines
   in code blocks, comments or tables don't count, and words other than PASS
   or GAPS (such as PASSED) are refused.
@@ -470,14 +511,34 @@ README or a code comment doesn't count.
   the place where it matters. Plan approval is refused while any marker
   remains. When the operator answers, replace the marker with the decision and
   log it here as `- <question> → <answer> (operator, <date>)`.
+  In ultra, an open question the agent settles is logged as `- <question> →
+  <answer> (assumption, ultra, <date>)` and listed in the findings.
 - `## Amendments`: one line per spec change made after approval,
   `- A<n> <date>: <reason> → <what changed>`. `SDD approve amend` requires one
   new entry per amendment.
 - `## Approvals`: a table written only by `SDD approve`. A change past
-  `draft` must have a `plan` row; `SDD check` fails otherwise.
+  `draft` must have a `plan` row; `SDD check` fails otherwise. The Gate
+  cells, matched exactly once trimmed of spaces:
+  - `intent`: the operator's approval of the documented intent
+    (`SDD approve intent`, at `draft` or `clarifying`). The status stays as
+    it is.
+  - `spec (ultra)` and `plan (ultra)`: a spec or plan approval recorded in
+    an ultra run (`SDD approve spec|plan --ultra`), with the intent row's
+    evidence. Each counts as its gate's approval. A change with one is run
+    in ultra; a `mini` change run in ultra then needs a `results` row to
+    reach `verified`.
+  - `constitution`, `spec`, `plan`, `results`, `amend` as their commands
+    say. Any other spelling, such as `Plan (Ultra)`, is an ordinary cell.
 - The size cap excludes Clarifications, Tasks (including test/red/green evidence), Verification, Amendments, Approvals and comments; spec and design still count. Task coverage and evidence checks still apply.
 - After plan approval, the front matter carries `spec_hash`, the lock. Never
   edit it.
+- **The intent lock.** `SDD approve intent` stores `intent_hash`, a
+  fingerprint of Intent, Defect (without its Root cause line), Scope, and
+  Topics and Terms when they hold text. While the change is open (`draft`
+  or `clarifying`), an edit to those sections makes `SDD check` fail with
+  "the spec changed since it was approved (the approved intent: …)" until
+  `SDD approve amend` locks the intent again. From the spec gate (the plan
+  gate for a `mini`) the spec lock covers them. Never edit `intent_hash`.
 
 ## UI records (projects with a UI)
 

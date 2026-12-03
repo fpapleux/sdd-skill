@@ -17,3 +17,7 @@ Plan the work test-first, then bring the change to its gate. Role:
    - `mini`: "Approve this spec and plan?"
    - `standard`: "Approve this plan?" The spec was approved at the spec gate,
      so the digest focuses on the design and the tasks.
+
+   In ultra, don't stop: record the gate with
+   `SDD approve plan --ultra --evidence "<the intent row's evidence>"` and
+   continue with `sdd implement all` (`method/ultra.md`).

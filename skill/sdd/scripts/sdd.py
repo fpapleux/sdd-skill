@@ -82,6 +82,9 @@ SIZE_CAPS = {"mini": 200, "standard": 400, "full": 800}
 SIZES_AVAILABLE = ["mini", "standard"]
 STANDARD_FILES = ["proposal.md", "spec-delta.md", "clarifications.md", "design.md", "tasks.md",
                   "verification.md"]
+EXECUTION_LOG = "execution-log.md"  # REQ-ORC-013: written by `new`, never read by a check
+EXECUTION_LOG_TEXT = ("| Timestamp | Agent model | Effort level | Action | Result |\n"
+                      "| --- | --- | --- | --- | --- |\n")
 TYPES = ["feature", "defect", "hardening"]
 STATUS_ORDER = ["draft", "clarifying", "spec-approved", "designed", "planned",
                 "implementing", "verifying", "verified", "archived"]
@@ -109,6 +112,10 @@ REQUIRED_APPROVALS = {
     "mini": [("planned", "plan")],
     "standard": [("spec-approved", "spec"), ("planned", "plan"), ("verified", "results")],
 }
+# An approval marked ultra (REQ-APR-005): the exact Gate cell and the gate it counts as.
+ULTRA_GATES = {"spec (ultra)": "spec", "plan (ultra)": "plan"}
+# The gates only the operator approves: `--ultra` is refused on each (REQ-APR-006).
+OPERATOR_GATES = ("intent", "results", "amend", "constitution", "design")
 AMENDABLE = {"spec-approved", "designed", "planned", "implementing", "verifying"}
 STAGES = ["spec", "plan", "implement", "verify"]
 TIERS = ["light", "mid", "strong"]
@@ -157,6 +164,9 @@ DEFECT_FIELDS = ("Symptom", "Reproduce", "Current behavior", "Expected behavior"
 DEFECT_FIELD = re.compile(r"^\s*[-*]\s*([A-Za-z][A-Za-z ]*?)\s*:\s*(.*)$")
 AMENDMENT_ENTRY = re.compile(r"^\s*[-*]\s*A\d+\b")
 LOCK_ERROR = "the spec changed since it was approved"
+INTENT_LOCK_ERROR = (f"{LOCK_ERROR} (the approved intent: Intent, Defect, Scope, Topics or Terms): log it under "
+                     "## Amendments and get the operator's approval (sdd amend)")  # REQ-APR-009
+INTENT_SECTIONS = ("Intent", "Defect", "Scope")  # REQ-APR-009: locked by the intent gate, with OPTIONAL_LOCKED
 CORE_TOPICS = ("why", "outcome", "users", "today", "scope", "priority", "must-never", "unknowns", "stakeholders")
 CONDITIONAL_TOPICS = ("terms", "data", "systems", "constraints", "quality", "ui", "risk", "impact")
 TOPIC_HEADER = ("Topic", "Answer", "Source")
@@ -210,6 +220,23 @@ def spec_hash(text: str, main: str = None) -> str:
     for name, source in named:
         lines = [" ".join(line.split()) for line in source.get(name, "").splitlines() if line.strip()]
         if lines or name in LOCKED_SECTIONS:  # an absent or comment-only Topics or Terms adds nothing
+            parts.append(name + "\n" + "\n".join(lines))
+    return hashlib.sha256("\n\n".join(parts).encode()).hexdigest()[:12]
+
+
+def intent_hash(main: str) -> str:
+    """Fingerprint of the approved intent, read from the main file: Intent, Defect without its Root cause
+    line, Scope, then Topics and Terms each only when it holds text, normalized as spec_hash does."""
+    secs = sections(strip_comments(main))
+    main_secs = sections(blank_fences(strip_comments(main)))
+    named = [(name, secs) for name in INTENT_SECTIONS] + [(name, main_secs) for name in OPTIONAL_LOCKED]
+    parts = []
+    for name, source in named:
+        lines = [" ".join(line.split()) for line in source.get(name, "").splitlines() if line.strip()]
+        if name == "Defect":  # filling in the Root cause is the Implementer's work, not an intent edit
+            lines = [line for line in lines
+                     if (DEFECT_FIELD.match(line) or [None, ""])[1].strip().lower() != "root cause"]
+        if lines or name in INTENT_SECTIONS:
             parts.append(name + "\n" + "\n".join(lines))
     return hashlib.sha256("\n\n".join(parts).encode()).hexdigest()[:12]
 
@@ -323,6 +350,11 @@ def sections(text: str) -> dict:
     if name is not None:
         result[name] = "\n".join(lines)
     return result
+
+
+def run_in_ultra(text: str) -> bool:
+    """True when the Approvals table holds a marked cell, exactly (REQ-APR-005)."""
+    return any(gate.strip() in ULTRA_GATES for gate in approvals(text))
 
 
 def table_cells(line: str) -> list:
@@ -1190,9 +1222,12 @@ def analyze(project: Project, path: Path, stage: str = "auto") -> Report:
     status = fm.get("status", "draft")
     size = fm.get("size", "mini") if fm.get("size") in REQUIRED_APPROVALS else "mini"
     effective = fm.get("blocked_from", "draft") if status == "blocked" else status
-    recorded = approvals(text)
+    recorded = [ULTRA_GATES.get(gate.strip(), gate) for gate in approvals(text)]  # a marked row counts as its gate
+    required = REQUIRED_APPROVALS[size]
+    if size == "mini" and run_in_ultra(text):  # REQ-APR-007: the operator approves its results too
+        required = required + [("verified", "results")]
     if effective in STATUS_ORDER:
-        for first, gate in REQUIRED_APPROVALS[size]:
+        for first, gate in required:
             if STATUS_ORDER.index(effective) >= STATUS_ORDER.index(first) and gate not in recorded:
                 err(f"status is '{status}' but no {gate} approval is recorded in ## Approvals "
                     f"(only `sdd.py approve {gate}` may pass that gate)")
@@ -1205,6 +1240,9 @@ def analyze(project: Project, path: Path, stage: str = "auto") -> Report:
     if spec_edited_since_approval(fm, text, path.read_text()):
         err(f"{LOCK_ERROR} (Intent, Defect, Scope, Requirements, Known gaps, Topics or Terms): log it under "
             "## Amendments and get the operator's approval (sdd amend)")
+    if (effective in UNLOCKED_STATUSES and "intent" in recorded and fm.get("intent_hash")
+            and intent_hash(path.read_text()) != fm["intent_hash"]):  # REQ-APR-009: until the spec gate locks
+        err(INTENT_LOCK_ERROR)
 
     try:
         declared = parse_capabilities(fm.get("capabilities", ""))
@@ -1735,10 +1773,11 @@ def cmd_new(project: Project, args) -> int:
     if args.size == "standard":
         for name in STANDARD_FILES:
             (folder / name).write_text(render(f"standard/{name}", **values))
-        created = f"specs/changes/{change_id}/ ({', '.join(STANDARD_FILES)})"
+        created = f"specs/changes/{change_id}/ ({', '.join(STANDARD_FILES + [EXECUTION_LOG])})"
     else:
         (folder / "spec.md").write_text(render("mini-spec.md", **values))
-        created = f"specs/changes/{change_id}/spec.md"
+        created = f"specs/changes/{change_id}/ (spec.md, {EXECUTION_LOG})"
+    (folder / EXECUTION_LOG).write_text(EXECUTION_LOG_TEXT)  # REQ-ORC-013
     previous = project.active()
     project.set_active(change_id)
     print(f"created {created} (size: {args.size}, assurance: {level})")
@@ -2362,8 +2401,89 @@ def cmd_next(project: Project, args) -> int:
     return 0
 
 
+def intent_problems(path: Path, fm: dict) -> tuple:
+    """What refuses approve intent (REQ-APR-008): the lines to print and the first refusal, or None."""
+    whole = path.read_text()
+    secs = sections(strip_comments(whole))
+    lines, errors = [], []
+    if not secs.get("Intent", "").strip():
+        errors.append("the Intent section is empty")
+    if not secs.get("Scope", "").strip():
+        errors.append("the Scope section is empty")
+    if fm.get("type") == "defect":  # its Defect fields, Root cause excepted; its topics aren't checked
+        fields = {}
+        for line in secs.get("Defect", "").splitlines():
+            match = DEFECT_FIELD.match(line)
+            if match:
+                fields[match.group(1).strip().lower()] = match.group(2).strip()
+        empty = [f"Defect: '{name}' is empty" for name in DEFECT_FIELDS if not fields.get(name.lower())]
+        if empty:
+            lines.extend(empty)
+            errors.append("the Defect section is incomplete")
+    elif fm.get("type") in ("feature", "hardening"):
+        scratch = Report(path.parent.name, "spec", "")
+        found = []
+        check_topics(sections(blank_fences(strip_comments(whole))), whole, scratch, found.append, lambda message: None)
+        if found:
+            lines.extend(found)
+            errors.append("the interview is not covered")
+    open_questions = sum(secs.get(name, "").count("[NEEDS CLARIFICATION") for name in ("Intent", "Scope"))
+    if open_questions:
+        errors.append(f"{open_questions} open question(s) in the intent must be answered first")
+    return lines, (errors[0] if errors else None)
+
+
+def approve_intent(path: Path, evidence: str) -> int:
+    """REQ-APR-008: record the operator's approval of the documented intent and lock it (REQ-APR-009)."""
+    text = path.read_text()
+    fm = read_front_matter(text)
+    status = fm.get("status")
+    if status not in UNLOCKED_STATUSES:
+        raise SddError(f"change is '{status}': intent approval applies to an open change (draft or clarifying)")
+    if "intent" in approvals(text):
+        raise SddError("the intent is already approved: change it through an amendment (sdd amend)")
+    lines, error = intent_problems(path, fm)
+    for line in lines:
+        print(line)
+    if error:
+        raise SddError(f"intent approval refused: {error}")
+    append_approval(path, "intent", evidence)
+    text = path.read_text()
+    path.write_text(set_front_matter(text, "intent_hash", intent_hash(text)))
+    print(f"{path.parent.name}: intent approved; the intent is locked (status stays '{status}')")
+    return 0
+
+
+def amend_intent(project: Project, path: Path, status: str, evidence: str) -> int:
+    """REQ-APR-009: the operator accepts an edit of the approved intent on an open change; status is unchanged."""
+    text = path.read_text()
+    current = intent_hash(text)
+    if read_front_matter(text).get("intent_hash") == current:
+        raise SddError("nothing to amend: the spec hasn't changed since it was last approved")
+    if not amendment_logged(change_text(path)):
+        raise SddError("log the amendment first under ## Amendments: "
+                       "'- A<n> <date>: <reason> → <what changed>'")
+    path.write_text(set_front_matter(text, "intent_hash", current))
+    report = analyze(project, path)
+    if not report.ok:
+        path.write_text(text)
+        print(report.render())
+        raise SddError("amendment refused: fix the check errors first (nothing was recorded)")
+    append_approval(path, "amend", evidence)
+    print(f"{path.parent.name}: amendment approved; the intent is locked again (status stays '{status}')")
+    return 0
+
+
+def require_intent_for_ultra(args, path: Path) -> None:
+    """An ultra approval needs the exact "intent" row (REQ-APR-005.N6, N7, B4); an unmarked one never asks."""
+    if args.ultra and "intent" not in [gate.strip() for gate in approvals(path.read_text())]:
+        raise SddError("an ultra approval needs the operator's intent approval first (sdd.py approve intent)")
+
+
 def cmd_approve(project: Project, args) -> int:
     project.require_init()
+    if args.ultra and args.gate in OPERATOR_GATES:  # before every status and evidence error (REQ-APR-006)
+        raise SddError(f"the {args.gate} approval is the operator's own: it cannot be marked ultra")
     evidence = args.evidence.strip()
     if not evidence:
         raise SddError("approval needs --evidence: the operator's words and where they were given")
@@ -2394,6 +2514,8 @@ def cmd_approve(project: Project, args) -> int:
         print("constitution re-approval recorded" if again else "constitution approved")
         return 0
     path = project.current(args.change)
+    if args.gate == "intent":
+        return approve_intent(path, evidence)
     fm = read_front_matter(path.read_text())
     status, size = fm.get("status"), fm.get("size", "mini")
     if args.gate == "spec":
@@ -2401,6 +2523,7 @@ def cmd_approve(project: Project, args) -> int:
             raise SddError("mini changes have a single gate: sdd.py approve plan")
         if status not in ("draft", "clarifying"):
             raise SddError(f"change is '{status}': spec approval applies to a draft change")
+        require_intent_for_ultra(args, path)
         report = analyze(project, path, "spec")
         if not report.ok:
             print(report.render())
@@ -2410,14 +2533,14 @@ def cmd_approve(project: Project, args) -> int:
                            "must be answered first")
         if report.critic:
             raise SddError("spec approval refused: " + "; ".join(report.critic))
-        append_approval(path, "spec", evidence)
+        append_approval(path, "spec (ultra)" if args.ultra else "spec", evidence)
         text = set_front_matter(path.read_text(), "status", "spec-approved")
         path.write_text(text)
         path.write_text(set_front_matter(text, "spec_hash", spec_hash(change_text(path), text)))
         print(f"{path.parent.name}: spec approved → spec-approved (the spec is now locked)")
         return 0
     if args.gate == "results":
-        if size != "standard":
+        if size != "standard" and not run_in_ultra(path.read_text()):  # REQ-APR-007
             raise SddError("mini changes have no results gate: use sdd.py advance verified")
         if status != "verifying":
             raise SddError(f"change is '{status}': results approval applies to a verifying change")
@@ -2440,6 +2563,7 @@ def cmd_approve(project: Project, args) -> int:
                 raise SddError(f"plan approval comes after design: the change is '{status}', "
                                "not 'designed' (sdd.py advance designed)")
             raise SddError(f"change is '{status}': plan approval applies to a draft change")
+        require_intent_for_ultra(args, path)
         report = full_analysis(project, path)
         if report.errors:
             print(render_analysis(report))
@@ -2449,7 +2573,7 @@ def cmd_approve(project: Project, args) -> int:
                            "must be answered first")
         if size != "standard" and report.critic:  # standard met this at the spec gate
             raise SddError("plan approval refused: " + "; ".join(report.critic))
-        append_approval(path, "plan", evidence)
+        append_approval(path, "plan (ultra)" if args.ultra else "plan", evidence)
         text = set_front_matter(path.read_text(), "status", "planned")
         path.write_text(text)
         if size != "standard":  # standard locked its spec at the spec gate
@@ -2457,6 +2581,8 @@ def cmd_approve(project: Project, args) -> int:
         print(f"{path.parent.name}: plan approved → planned")
         return 0
     # amend: the operator accepts a spec change made after approval; status is unchanged.
+    if status in UNLOCKED_STATUSES and "intent" in approvals(path.read_text()):
+        return amend_intent(project, path, status, evidence)
     if status not in AMENDABLE:
         raise SddError(f"change is '{status}': amendments apply to an approved, unfinished change")
     text = path.read_text()
@@ -2501,6 +2627,8 @@ def cmd_advance(project: Project, args) -> int:
         text = drop_front_matter(text, "blocked_from")
     elif size == "standard" and target == "verified":
         raise SddError("standard changes need the operator's results approval: sdd.py approve results")
+    elif status == "verifying" and target == "verified" and run_in_ultra(text):  # REQ-APR-007
+        raise SddError("this change ran in ultra: the operator approves the results (sdd.py approve results)")
     elif status in ("draft", "clarifying") and target not in moves.get(status, set()):
         gate = "spec approval first (sdd.py approve spec)" if size == "standard" \
             else "plan approval first (sdd approve)"
@@ -3891,8 +4019,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_next)
 
     p = sub.add_parser("approve", help="record an operator approval")
-    p.add_argument("gate", choices=["constitution", "spec", "plan", "results", "amend", "design"])
+    p.add_argument("gate", choices=["constitution", "intent", "spec", "plan", "results", "amend", "design"])
     p.add_argument("--evidence", default="")
+    p.add_argument("--ultra", action="store_true", help="mark a spec or plan approval as run in ultra")
     p.add_argument("--change")
     p.set_defaults(func=cmd_approve)
 

@@ -6060,6 +6060,33 @@ class DefectBlockTests(DefectGateBase):
         self.assertEqual(self.status_of(), "blocked")
         self.assertEqual(self.front.read_bytes(), spec)
 
+    def ultra_mini_with_blocking_defect(self):
+        """A mini change 0007-x run in ultra (row "plan (ultra)"), in verifying, verify check OK, D1 open, critical, fix-now."""
+        self.mini_verifying()
+        sdd.append_approval(self.front, "plan (ultra)", "plan approved in ultra (operator)")
+        self.assertTrue(sdd.run_in_ultra(self.front.read_text()))
+        self.log.write_text(defect_log(d1(decision="fix-now")))
+        return snapshot(self.repo.root)
+
+    def test_REQ_DEF_007_N8_approve_results_on_a_mini_change_run_in_ultra_is_refused_for_a_blocking_defect(self):
+        before = self.ultra_mini_with_blocking_defect()
+        code, out = self.repo.run("approve", "results", "--evidence", "ok (operator)")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(out.strip(), "error: " + blocking_line(1, "critical", "fix-now"))
+        self.assertEqual(self.status_of(), "verifying")
+        self.assertEqual(self.results_rows(), 0)
+        self.assertEqual(snapshot(self.repo.root), before)  # spec.md and defects.md are unchanged
+
+    def test_REQ_DEF_007_N9_advance_verified_on_a_mini_change_run_in_ultra_shows_the_ultra_error_and_no_defect_line(self):
+        before = self.ultra_mini_with_blocking_defect()
+        code, out = self.repo.run("advance", "verified")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(out.strip(),
+                         "error: this change ran in ultra: the operator approves the results (sdd.py approve results)")
+        self.assertNotIn("D1", out)
+        self.assertEqual(self.status_of(), "verifying")
+        self.assertEqual(snapshot(self.repo.root), before)
+
     def test_REQ_DEF_007_S2_and_REQ_DEF_007_B1_a_closed_defect_or_no_log_doesnt_block_advance(self):
         self.mini_verifying()
         self.log.write_text(defect_log(drow(1, "critical", "fix-now", status="closed")))  # S2
@@ -8993,6 +9020,988 @@ class ConstitutionVisionTests(DesignBase):
         data = json.loads(self.check("--json")[1])
         self.assertEqual(data["warnings"], [DOMAIN_NOTE])
         self.assertTrue(data["ok"])
+
+
+# ---------------------------------------------------------------- change 0040 ultra mode: approve intent (REQ-APR-008)
+
+INTENT_TEXT = "Operators want durations parsed so reports add up.\n"
+SCOPE_TEXT = "- In: hours and minutes\n- Out: seconds\n"
+
+
+class IntentApproveTests(TopicsBase):
+    """REQ-APR-008: approve intent records an "intent" row on an open change and leaves the status alone."""
+
+    def intent_draft(self, size="standard", kind="feature", topics=COVERED_TOPICS):
+        """The S1 change: a draft 0001-x with covered topics, an Intent and a Scope with text,
+        no marker and no requirement yet."""
+        self.init()
+        extra = ["--size", "standard"] if size == "standard" else []
+        self.repo.ok("new", "x", "--title", "X", "--type", kind, "--capability", "duration=DUR", *extra)
+        main = self.repo.main_file(self.cid)
+        set_file_section(main, "Intent", INTENT_TEXT)
+        set_file_section(main, "Scope", SCOPE_TEXT)
+        self.repo.set_topics(self.cid, topics)
+        return main
+
+    def intent_rows(self, main):
+        return [cells for cells in sdd.approval_rows(main.read_text()) if cells[0] == "intent"]
+
+    def test_REQ_APR_008_S1_S2_S4_approve_intent_records_the_row_and_keeps_the_status(self):
+        cases = {
+            "REQ-APR-008.S1": ("standard", "feature", None, "Approve intent (operator, chat 2026-12-03)"),
+            "REQ-APR-008.S2": ("mini", "hardening", None, "ok (operator)"),
+            "REQ-APR-008.S4": ("standard", "feature", "clarifying", "ok (operator)"),
+        }
+        for scenario, (size, kind, move, evidence) in cases.items():
+            with self.subTest(scenario):
+                self.repo = Repo()
+                self.addCleanup(self.repo.close)
+                main = self.intent_draft(size, kind)
+                if move:
+                    self.repo.ok("advance", move)
+                status = move or "draft"
+                code, out = self.repo.run("approve", "intent", "--evidence", evidence)
+                self.assertEqual(code, 0, out)
+                rows = self.intent_rows(main)
+                self.assertEqual(len(rows), 1, main.read_text())
+                self.assertEqual(rows[0][2], evidence)
+                fm = sdd.read_front_matter(main.read_text())
+                self.assertEqual(fm["status"], status)
+                self.assertNotIn("spec_hash", fm)
+                self.assertEqual(out.strip(),
+                                 f"{self.cid}: intent approved; the intent is locked (status stays '{status}')")
+
+    def defect_draft(self, defect=DEFECT):
+        """The S3 change: a standard defect draft, Defect fields filled but Root cause, no Topics section."""
+        self.init()
+        self.repo.ok("new", "x", "--title", "X", "--type", "defect", "--size", "standard",
+                     "--capability", "duration=DUR")
+        main = self.repo.main_file(self.cid)
+        set_file_section(main, "Intent", INTENT_TEXT)
+        set_file_section(main, "Scope", SCOPE_TEXT)
+        set_file_section(main, "Defect", defect)
+        self.repo.set_topics(self.cid, None)
+        return main
+
+    def test_REQ_APR_008_S3_approve_intent_on_a_defect_checks_its_fields_not_its_topics(self):
+        main = self.defect_draft()
+        code, out = self.repo.run("approve", "intent", "--evidence", "ok (operator)")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.intent_rows(main)), 1, main.read_text())
+        self.assertEqual(sdd.read_front_matter(main.read_text())["status"], "draft")
+
+    def refused(self, main, error, *lines, evidence="ok (operator)"):
+        """approve intent exits 1 with the error, prints the lines, writes no row and leaves the file as it was."""
+        before = main.read_bytes()
+        code, out = self.repo.run("approve", "intent", "--evidence", evidence)
+        self.assertEqual(code, 1, out)
+        self.assertIn(error, out)
+        for line in lines:
+            self.assertIn(line, out.splitlines())
+        self.assertEqual(self.intent_rows(main), [])
+        self.assertEqual(main.read_bytes(), before, "approve intent changed the change file")
+        return out
+
+    def test_REQ_APR_008_N1_empty_evidence_is_refused_and_the_file_is_unchanged(self):
+        main = self.intent_draft()
+        out = self.refused(main, "--evidence", evidence="")
+        self.assertIn("evidence", out)
+
+    def test_REQ_APR_008_N2_an_uncovered_interview_is_refused_with_the_topic_line(self):
+        main = self.intent_draft(topics=covered_except("must-never"))
+        self.refused(main, "intent approval refused: the interview is not covered",
+                     "topic must-never is not covered: answer it or write N/A: <reason>")
+
+    def test_REQ_APR_008_N3_an_open_marker_in_the_scope_is_refused(self):
+        main = self.intent_draft()
+        set_file_section(main, "Scope", SCOPE_TEXT + "- In: guests [NEEDS CLARIFICATION: guests too?]\n")
+        self.refused(main, "intent approval refused: 1 open question(s) in the intent must be answered first")
+
+    def test_REQ_APR_008_N4_an_intent_with_only_the_template_comment_is_refused(self):
+        main = self.intent_draft()
+        set_file_section(main, "Intent", "<!-- what the operator wants, in their words -->\n")
+        self.refused(main, "intent approval refused: the Intent section is empty")
+
+    def test_REQ_APR_008_N8_an_intent_with_only_the_template_comment_in_the_scope_is_refused(self):
+        main = self.intent_draft()
+        set_file_section(main, "Scope", "<!-- what is in and out of the change -->\n")
+        self.refused(main, "intent approval refused: the Scope section is empty")
+
+    def test_REQ_APR_008_N5_a_defect_with_an_empty_field_is_refused_with_the_defect_line(self):
+        main = self.defect_draft(DEFECT.replace("- Expected behavior: returns 90; spaces between parts are allowed",
+                                                "- Expected behavior:"))
+        self.refused(main, "intent approval refused: the Defect section is incomplete",
+                     "Defect: 'Expected behavior' is empty")
+
+    def test_REQ_APR_008_N6_a_change_past_clarifying_is_refused(self):
+        main = self.intent_draft()
+        main.write_text(sdd.set_front_matter(main.read_text(), "status", "spec-approved"))
+        self.refused(main, "change is 'spec-approved': intent approval applies to an open change (draft or clarifying)")
+        self.assertEqual(sdd.read_front_matter(main.read_text())["status"], "spec-approved")
+
+    def test_REQ_APR_008_N7_a_second_intent_approval_is_refused(self):
+        main = self.intent_draft()
+        self.repo.ok("approve", "intent", "--evidence", "ok (operator)")
+        before = main.read_bytes()
+        code, out = self.repo.run("approve", "intent", "--evidence", "again (operator)")
+        self.assertEqual(code, 1, out)
+        self.assertIn("the intent is already approved: change it through an amendment (sdd amend)", out)
+        self.assertEqual(len(self.intent_rows(main)), 1)
+        self.assertEqual(main.read_bytes(), before)
+
+    def test_REQ_APR_008_B1_a_marker_outside_the_intent_does_not_block_it(self):
+        main = self.intent_draft()
+        spec = self.repo.change_dir(self.cid) / "spec-delta.md"
+        set_file_section(spec, "Requirements", VALID_REQS + "\n[NEEDS CLARIFICATION: guests too?]\n")
+        code, out = self.repo.run("approve", "intent", "--evidence", "ok (operator)")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.intent_rows(main)), 1)
+
+    def test_REQ_APR_008_B2_an_unknown_topic_is_a_warning_not_a_refusal(self):
+        main = self.intent_draft(topics=covered_except(extra=[("budget", "no budget set", "product owner")]))
+        code, out = self.repo.run("approve", "intent", "--evidence", "ok (operator)")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.intent_rows(main)), 1)
+
+
+
+class IntentLockTests(TopicsBase):
+    """REQ-APR-009: the approved intent is locked until an amendment is approved."""
+
+    intent_draft = IntentApproveTests.intent_draft
+    intent_rows = IntentApproveTests.intent_rows
+
+    def locked_draft(self):
+        """The REQ-APR-008.S1 change after its intent approval, then requirements added to spec-delta.md
+        (ready for spec approval) and design.md edited."""
+        main = self.intent_draft()
+        self.repo.ok("approve", "intent", "--evidence", "Approve intent (operator, chat 2026-12-03)")
+        folder = self.repo.change_dir(self.cid)
+        set_file_section(folder / "spec-delta.md", "Requirements", VALID_REQS)
+        set_file_section(folder / "spec-delta.md", "Known gaps", "- None\n")
+        set_file_section(folder / "clarifications.md", "Clarifications", ROUND_DONE)
+        design = folder / "design.md"
+        design.write_text(design.read_text() + "\n- Parse with one regular expression.\n")
+        return main
+
+    def amended_draft(self):
+        """The S2 change: one Scope line edited and the A1 entry logged, then approve amend."""
+        main = self.locked_draft()
+        set_file_section(main, "Scope", SCOPE_TEXT.replace("- Out: seconds", "- Out: seconds and days"))
+        set_file_section(main, "Amendments", "- A1 2026-12-03: scope narrowed → one Out line added\n")
+        before = sdd.read_front_matter(main.read_text())["intent_hash"]
+        code, out = self.repo.run("approve", "amend", "--evidence", "Approve amendment (operator, chat)")
+        return main, before, code, out
+
+    def test_REQ_APR_009_S1_requirements_and_design_edits_raise_no_lock_error(self):
+        self.locked_draft()
+        code, out = self.check()
+        self.assertNotIn(sdd.LOCK_ERROR, out)
+
+    def test_REQ_APR_009_S2_approve_amend_relocks_the_intent_of_an_open_change(self):
+        main, before, code, out = self.amended_draft()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.strip(),
+                         f"{self.cid}: amendment approved; the intent is locked again (status stays 'draft')")
+        text = main.read_text()
+        amends = [cells for cells in sdd.approval_rows(text) if cells[0] == "amend"]
+        self.assertEqual(len(amends), 1, text)
+        self.assertEqual(amends[0][2], "Approve amendment (operator, chat)")
+        fm = sdd.read_front_matter(text)
+        self.assertEqual(fm["status"], "draft")
+        self.assertNotEqual(fm["intent_hash"], before)
+        self.assertEqual(fm["intent_hash"], sdd.intent_hash(text))
+        self.assertNotIn("spec_hash", fm)
+        code, out = self.repo.run("check")
+        self.assertNotIn(sdd.LOCK_ERROR, out)
+
+    def test_REQ_APR_009_S3_after_the_amendment_the_spec_gate_approves(self):
+        main, _, code, out = self.amended_draft()
+        self.assertEqual(code, 0, out)
+        code, out = self.repo.run("approve", "spec", "--evidence", "ok (operator)")
+        self.assertEqual(code, 0, out)
+        text = main.read_text()
+        self.assertEqual(sdd.read_front_matter(text)["status"], "spec-approved")
+        self.assertEqual([cells[0] for cells in sdd.approval_rows(text)], ["intent", "amend", "spec"])
+
+    def test_REQ_APR_009_N1_an_edited_intent_word_is_the_lock_error(self):
+        main = self.locked_draft()
+        set_file_section(main, "Intent", INTENT_TEXT.replace("want", "need"))
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("check")
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"  - {sdd.INTENT_LOCK_ERROR}", out.splitlines())
+        self.assertEqual(snapshot(self.repo.root), before, "check changed a file")
+
+    defect_draft = IntentApproveTests.defect_draft
+
+    def assert_lock_error(self):
+        """check exits 1 with the intent lock error and changes no file."""
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("check")
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"  - {sdd.INTENT_LOCK_ERROR}", out.splitlines())
+        self.assertEqual(snapshot(self.repo.root), before, "check changed a file")
+        return out
+
+    def assert_no_lock_error(self):
+        code, out = self.repo.run("check")
+        self.assertNotIn(sdd.INTENT_LOCK_ERROR, out)
+        self.assertNotIn(sdd.LOCK_ERROR, out)
+
+    def test_REQ_APR_009_N2_the_lock_covers_an_edited_topics_answer(self):
+        main = self.locked_draft()
+        main.write_text(main.read_text().replace("the why answer", "another why answer"))
+        self.assert_lock_error()
+
+    def test_REQ_APR_009_N3_the_lock_covers_a_terms_row_added(self):
+        main = self.locked_draft()
+        main.write_text(main.read_text().rstrip("\n") + "\n\n## Terms\n" + TERMS)
+        self.assert_lock_error()
+
+    def test_REQ_APR_009_N4_approve_spec_refuses_an_edited_intent(self):
+        main = self.locked_draft()
+        set_file_section(main, "Intent", INTENT_TEXT.replace("want", "need"))
+        before = main.read_bytes()
+        code, out = self.repo.run("approve", "spec", "--evidence", "ok (operator)")
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"  - {sdd.INTENT_LOCK_ERROR}", out.splitlines())
+        self.assertIn("spec approval refused: fix the check errors first", out)
+        self.assertEqual(main.read_bytes(), before)
+        self.assertEqual(sdd.read_front_matter(main.read_text())["status"], "draft")
+        self.assertEqual([c[0] for c in sdd.approval_rows(main.read_text())], ["intent"])
+
+    def test_REQ_APR_009_N5_approve_amend_without_a_logged_amendment_is_refused(self):
+        main = self.locked_draft()
+        set_file_section(main, "Intent", INTENT_TEXT.replace("want", "need"))
+        before = main.read_bytes()
+        code, out = self.repo.run("approve", "amend", "--evidence", "ok (operator)")
+        self.assertEqual(code, 1, out)
+        self.assertIn("log the amendment first under ## Amendments: '- A<n> <date>: <reason> \u2192 <what changed>'", out)
+        self.assertEqual(main.read_bytes(), before)
+        self.assertEqual([c for c in sdd.approval_rows(main.read_text()) if c[0] == "amend"], [])
+        self.assert_lock_error()
+
+    def test_REQ_APR_009_N6_approve_amend_with_the_intent_unedited_has_nothing_to_amend(self):
+        main = self.locked_draft()
+        before = main.read_bytes()
+        code, out = self.repo.run("approve", "amend", "--evidence", "ok (operator)")
+        self.assertEqual(code, 1, out)
+        self.assertIn("nothing to amend: the spec hasn't changed since it was last approved", out)
+        self.assertEqual(main.read_bytes(), before)
+        self.assertEqual([c for c in sdd.approval_rows(main.read_text()) if c[0] == "amend"], [])
+
+    def test_REQ_APR_009_N7_approve_amend_on_a_draft_with_no_intent_row_keeps_the_amendable_refusal(self):
+        self.standard()
+        main = self.repo.main_file(self.cid)
+        set_file_section(main, "Scope", SCOPE_TEXT.replace("- Out: seconds", "- Out: seconds and days"))
+        set_file_section(main, "Amendments", "- A1 2026-12-03: scope narrowed \u2192 one Out line added\n")
+        before = main.read_bytes()
+        code, out = self.repo.run("approve", "amend", "--evidence", "ok (operator)")
+        self.assertEqual(code, 1, out)
+        self.assertIn("change is 'draft': amendments apply to an approved, unfinished change", out)
+        self.assertEqual(main.read_bytes(), before)
+        self.assertEqual([c for c in sdd.approval_rows(main.read_text()) if c[0] == "amend"], [])
+
+    def test_REQ_APR_009_N8_the_lock_covers_a_defect_symptom(self):
+        main = self.defect_draft()
+        self.repo.ok("approve", "intent", "--evidence", "ok (operator)")
+        main.write_text(main.read_text().replace('"1h 30m" returns 60 instead of 90', '"2h" returns 60 instead of 120'))
+        self.assert_lock_error()
+
+    def test_REQ_APR_009_N9_the_lock_covers_a_mini_intent(self):
+        main = self.intent_draft("mini", "hardening")
+        self.repo.ok("approve", "intent", "--evidence", "ok (operator)")
+        set_file_section(main, "Intent", INTENT_TEXT.replace("want", "need"))
+        self.assert_lock_error()
+
+    def test_REQ_APR_009_B1_filling_in_the_root_cause_raises_no_lock_error(self):
+        main = self.defect_draft()
+        self.repo.ok("approve", "intent", "--evidence", "ok (operator)")
+        main.write_text(main.read_text().replace("- Root cause:\n", "- Root cause: the parser drops the space\n"))
+        self.assertIn("the parser drops the space", main.read_text())
+        self.assert_no_lock_error()
+
+    def test_REQ_APR_009_B2_a_rewrapped_scope_line_and_a_comment_raise_no_lock_error(self):
+        main = self.locked_draft()
+        set_file_section(main, "Scope", SCOPE_TEXT.replace("- In: hours and minutes", "- In:   hours  and\tminutes"))
+        set_file_section(main, "Intent", INTENT_TEXT + "<!-- reviewed with the operator -->\n")
+        self.assert_no_lock_error()
+
+    def test_REQ_APR_009_B3_after_approve_spec_an_edited_scope_shows_only_the_spec_lock(self):
+        main = self.locked_draft()
+        self.repo.ok("approve", "spec", "--evidence", "ok (operator)")
+        set_file_section(main, "Scope", SCOPE_TEXT.replace("- Out: seconds", "- Out: seconds and days"))
+        code, out = self.repo.run("check")
+        self.assertEqual(code, 1, out)
+        lines = [l for l in out.splitlines() if "the spec changed since it was approved" in l]
+        self.assertEqual(len(lines), 1, out)
+        self.assertIn("(Intent, Defect, Scope, Requirements, Known gaps, Topics or Terms)", lines[0])
+
+    def test_REQ_APR_009_B4_an_edit_undone_exactly_raises_no_lock_error(self):
+        main = self.locked_draft()
+        set_file_section(main, "Intent", INTENT_TEXT.replace("want", "need"))
+        self.assert_lock_error()
+        set_file_section(main, "Intent", INTENT_TEXT)
+        self.assert_no_lock_error()
+
+
+ULTRA_EVIDENCE = "intent approved (operator, chat 2026-12-03), ultra requested"
+
+
+class UltraApproveTests(TopicsBase):
+    """REQ-APR-005, REQ-APR-006: spec and plan approvals marked ultra; the operator-only gates refuse the mark."""
+
+    def with_intent(self, evidence="Approve intent (operator, chat 2026-12-03)"):
+        """Fill the Intent and Scope of 0001-x and record a real "intent" row; returns the main file."""
+        main = self.repo.main_file(self.cid)
+        set_file_section(main, "Intent", INTENT_TEXT)
+        set_file_section(main, "Scope", SCOPE_TEXT)
+        self.repo.ok("approve", "intent", "--evidence", evidence)
+        return main
+
+    def ultra_standard(self):
+        """A standard draft ready for spec approval, with an "intent" row."""
+        self.standard()
+        return self.with_intent()
+
+    def ultra_designed(self):
+        """A standard change at designed, ready for plan approval, with "intent" and "spec" rows."""
+        main = self.ultra_standard()
+        self.repo.ok("approve", "spec", "--evidence", "ok (operator)")
+        folder = self.repo.change_dir(self.cid)
+        set_file_section(folder / "design.md", "Test strategy", "- Test command: `python3 -m unittest`\n")
+        self.repo.ok("advance", "designed")
+        set_file_section(folder / "tasks.md", "Tasks", STD_TASKS)
+        return main
+
+    def ultra_mini(self):
+        """A mini draft ready for plan approval, with an "intent" row."""
+        self.mini()
+        return self.with_intent()
+
+    def gates(self, main):
+        return [cells[0] for cells in sdd.approval_rows(main.read_text())]
+
+    def test_REQ_APR_005_S1_S2_S3_ultra_approval_records_the_marked_row_and_moves_and_locks(self):
+        cases = {
+            "REQ-APR-005.S1": (self.ultra_standard, "spec", ULTRA_EVIDENCE, "spec-approved",
+                               ["intent", "spec (ultra)"]),
+            "REQ-APR-005.S2": (self.ultra_designed, "plan", ULTRA_EVIDENCE, "planned",
+                               ["intent", "spec", "plan (ultra)"]),
+            "REQ-APR-005.S3": (self.ultra_mini, "plan",
+                               "intent approved (operator, chat), /sdd fix the parser ultra mode", "planned",
+                               ["intent", "plan (ultra)"]),
+        }
+        for scenario, (given, gate, evidence, status, gates) in cases.items():
+            with self.subTest(scenario):
+                self.repo = Repo()
+                self.addCleanup(self.repo.close)
+                main = given()
+                code, out = self.repo.run("approve", gate, "--ultra", "--evidence", evidence)
+                self.assertEqual(code, 0, out)
+                text = main.read_text()
+                fm = sdd.read_front_matter(text)
+                self.assertEqual(fm["status"], status)
+                self.assertEqual(self.gates(main), gates, text)
+                marked = [cells for cells in sdd.approval_rows(text) if cells[0] == f"{gate} (ultra)"]
+                self.assertEqual(len(marked), 1, text)
+                self.assertEqual(marked[0][2], evidence)
+                self.assertNotIn(gate, self.gates(main))
+                if scenario != "REQ-APR-005.S2":  # the spec is locked by this approval
+                    self.assertEqual(fm.get("spec_hash"), sdd.spec_hash(sdd.change_text(main), text))
+
+
+    def test_REQ_APR_005_S4_a_marked_spec_row_counts_as_the_spec_approval_in_check(self):
+        main = self.ultra_standard()
+        self.repo.ok("approve", "spec", "--ultra", "--evidence", ULTRA_EVIDENCE)
+        code, out = self.repo.run("check")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("no spec approval", out)
+        self.assertEqual(self.gates(main), ["intent", "spec (ultra)"])
+
+    def refused_ultra(self, gate, error, evidence=ULTRA_EVIDENCE):
+        """`approve <gate> --ultra` exits 1 with `error` on its last line and changes no file."""
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("approve", gate, "--ultra", "--evidence", evidence)
+        self.assertEqual(code, 1, out)
+        self.assertIn(error, out)
+        self.assertEqual(snapshot(self.repo.root), before, "a refused approval changed a file")
+
+    def test_REQ_APR_005_B1_a_plan_ultra_after_an_unmarked_spec_row_keeps_both_rows(self):
+        main = self.ultra_designed()
+        self.repo.ok("approve", "plan", "--ultra", "--evidence", ULTRA_EVIDENCE)
+        self.assertEqual(self.gates(main), ["intent", "spec", "plan (ultra)"])
+        self.assertTrue(sdd.run_in_ultra(main.read_text()))
+
+    def test_REQ_APR_005_B2_an_approval_without_ultra_still_writes_the_unmarked_row(self):
+        self.standard()
+        main = self.repo.main_file(self.cid)
+        self.repo.ok("approve", "spec", "--evidence", "ok (operator)")
+        self.assertEqual(self.gates(main), ["spec"])
+        self.assertFalse(sdd.run_in_ultra(main.read_text()))
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+        main = self.ultra_mini()
+        self.repo.ok("approve", "plan", "--evidence", "ok (operator)")
+        self.assertEqual(self.gates(main), ["intent", "plan"])
+        self.assertFalse(sdd.run_in_ultra(main.read_text()))
+
+    def test_REQ_APR_005_N1_spec_ultra_with_empty_evidence_is_refused(self):
+        self.ultra_standard()
+        self.refused_ultra("spec", "approval needs --evidence", evidence=" ")
+
+    def test_REQ_APR_005_N2_spec_ultra_with_an_open_question_is_refused(self):
+        self.ultra_standard()
+        spec = self.repo.change_dir(self.cid) / "spec-delta.md"
+        set_file_section(spec, "Requirements", VALID_REQS + "\n[NEEDS CLARIFICATION: guests too?]\n")
+        self.refused_ultra("spec", "open question(s) must be answered first")
+
+    def test_REQ_APR_005_N3_spec_ultra_on_an_already_approved_change_is_refused(self):
+        main = self.ultra_standard()
+        self.repo.ok("approve", "spec", "--ultra", "--evidence", ULTRA_EVIDENCE)
+        self.refused_ultra("spec", "change is 'spec-approved': spec approval applies to a draft change")
+        self.assertEqual(self.gates(main), ["intent", "spec (ultra)"])
+        self.assertEqual(self.status(main), "spec-approved")
+
+    def test_REQ_APR_005_N4_plan_ultra_before_design_is_refused(self):
+        self.ultra_standard()
+        self.repo.ok("approve", "spec", "--evidence", "ok (operator)")
+        self.refused_ultra("plan", "plan approval comes after design")
+
+    def test_REQ_APR_005_N5_plan_ultra_while_the_analysis_has_an_error_is_refused(self):
+        self.ultra_designed()
+        folder = self.repo.change_dir(self.cid)
+        set_file_section(folder / "tasks.md", "Tasks", "")
+        self.refused_ultra("plan", "plan approval refused: fix the analyze errors first")
+
+    def test_REQ_APR_005_N6_spec_ultra_with_no_intent_row_is_refused_and_nothing_is_written(self):
+        self.standard()
+        self.refused_ultra("spec", "an ultra approval needs the operator's intent approval first")
+
+    def test_REQ_APR_005_N7_plan_ultra_on_a_mini_draft_with_no_intent_row_is_refused(self):
+        self.mini()
+        self.refused_ultra("plan", "an ultra approval needs the operator's intent approval first")
+
+    def test_REQ_APR_005_B4_a_gate_cell_intent_in_another_case_is_not_the_intent_row(self):
+        main = self.ultra_standard()
+        main.write_text(main.read_text().replace("| intent |", "| Intent |"))
+        self.assertEqual(self.gates(main), ["Intent"])
+        self.refused_ultra("spec", "an ultra approval needs the operator's intent approval first")
+
+    def test_REQ_APR_005_B3_a_hand_edited_plan_ultra_cell_is_not_marked(self):
+        self.mini()
+        main = self.repo.main_file(self.cid)
+        self.repo.fill(self.cid, design_and_tasks=DONE_TASKS)
+        self.repo.ok("approve", "plan", "--evidence", "ok (operator)")
+        self.repo.ok("advance", "implementing")
+        main.write_text(main.read_text().replace("| plan |", "| Plan (Ultra) |"))
+        self.assertEqual(self.gates(main), ["Plan (Ultra)"])
+        self.assertEqual(self.status(main), "implementing")
+        self.assertFalse(sdd.run_in_ultra(main.read_text()))
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("check")
+        self.assertEqual(code, 1, out)
+        self.assertIn("status is 'implementing' but no plan approval is recorded in ## Approvals", out)
+        self.assertEqual(snapshot(self.repo.root), before, "check changed a file")
+
+    def ran_in_ultra_standard(self):
+        """A standard change at spec-approved with an "intent" row and a marked spec row."""
+        main = self.ultra_standard()
+        self.repo.ok("approve", "spec", "--ultra", "--evidence", ULTRA_EVIDENCE)
+        return main
+
+    def ran_in_ultra_mini(self):
+        """A mini change at planned with an "intent" row and a marked plan row."""
+        main = self.ultra_mini()
+        self.repo.ok("approve", "plan", "--ultra", "--evidence", ULTRA_EVIDENCE)
+        return main
+
+    def verifying_standard(self):
+        """A standard change run in ultra ("intent", "spec (ultra)", "plan (ultra)"), verify-ready."""
+        return UltraResultsTests.ultra_standard_verifying(self)
+
+    def verifying_mini(self):
+        """A mini change run in ultra ("intent", "plan (ultra)"), verify-ready; returns spec.md."""
+        return UltraResultsTests.ultra_mini_verifying(self)
+
+    def status(self, main):
+        return sdd.read_front_matter(main.read_text())["status"]
+
+    def results_rows(self, main):
+        return [cells for cells in sdd.approval_rows(main.read_text()) if cells[0].startswith("results")]
+
+    def operator_refusal(self, gate, *, evidence=ULTRA_EVIDENCE):
+        """`approve <gate> --ultra` exits 1 with the operator-only error and changes no file."""
+        self.refused_ultra(gate, f"the {gate} approval is the operator's own: it cannot be marked ultra",
+                           evidence=evidence)
+
+    def test_REQ_APR_006_N1_N2_results_ultra_is_refused_for_a_standard_and_a_mini_change_run_in_ultra(self):
+        for scenario, given in (("REQ-APR-006.N1", self.verifying_standard),
+                                ("REQ-APR-006.N2", self.verifying_mini)):
+            with self.subTest(scenario):
+                self.repo = Repo()
+                self.addCleanup(self.repo.close)
+                main = given()
+                self.assertEqual(self.status(main), "verifying")
+                self.assertTrue(sdd.run_in_ultra(main.read_text()))
+                self.operator_refusal("results")
+                self.assertEqual(self.status(main), "verifying")
+                self.assertEqual(self.results_rows(main), [])
+
+    def test_REQ_APR_006_N9_intent_ultra_is_refused_and_no_intent_row_is_written(self):
+        self.standard()
+        main = self.repo.main_file(self.cid)
+        set_file_section(main, "Intent", INTENT_TEXT)
+        set_file_section(main, "Scope", SCOPE_TEXT)
+        self.operator_refusal("intent")
+        self.assertNotIn("intent", self.gates(main))
+
+    def test_REQ_APR_006_N6_the_refusal_comes_before_the_status_error(self):
+        main = self.ultra_designed()
+        self.repo.ok("approve", "plan", "--ultra", "--evidence", ULTRA_EVIDENCE)
+        self.repo.ok("advance", "implementing")
+        self.assertEqual(sdd.read_front_matter(main.read_text())["status"], "implementing")
+        self.operator_refusal("results")
+
+    def test_REQ_APR_006_N8_the_refusal_comes_before_the_evidence_error(self):
+        main = self.verifying_standard()
+        self.assertEqual(self.status(main), "verifying")
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("approve", "results", "--ultra", "--evidence", "")
+        self.assertEqual(code, 1, out)
+        self.assertIn("the results approval is the operator's own: it cannot be marked ultra", out)
+        self.assertNotIn("needs --evidence", out)
+        self.assertEqual(snapshot(self.repo.root), before)
+        self.assertEqual(self.status(main), "verifying")
+        self.assertEqual(self.results_rows(main), [])
+
+    def test_REQ_APR_006_N3_amend_ultra_is_refused_and_the_spec_hash_and_rows_are_unchanged(self):
+        main = self.ultra_designed()
+        self.repo.ok("approve", "plan", "--ultra", "--evidence", ULTRA_EVIDENCE)
+        self.repo.ok("advance", "implementing")
+        self.assertEqual(self.status(main), "implementing")
+        spec = self.repo.change_dir(self.cid) / "spec-delta.md"
+        set_file_section(spec, "Requirements", VALID_REQS.replace("minutes.", "minutes or hours."))
+        set_file_section(main, "Amendments", "- A1 2026-12-03: hours too -> REQ-DUR-001\n")
+        text = main.read_text()
+        self.operator_refusal("amend")
+        self.assertEqual(sdd.read_front_matter(main.read_text()).get("spec_hash"),
+                         sdd.read_front_matter(text).get("spec_hash"))
+        self.assertEqual(self.gates(main), ["intent", "spec", "plan (ultra)"])
+        self.assertEqual(self.status(main), "implementing")
+
+    def test_REQ_APR_006_N4_constitution_ultra_is_refused_and_the_constitution_is_untouched(self):
+        self.init()
+        before = (self.repo.root / "specs/constitution.md").read_bytes()
+        self.operator_refusal("constitution")
+        self.assertEqual((self.repo.root / "specs/constitution.md").read_bytes(), before)
+
+    def test_REQ_APR_006_N5_design_ultra_is_refused_and_the_design_approvals_are_untouched(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        patcher = mock.patch.object(sdd, "UI_DIR", fake_standard(Path(tmp.name) / "ui"))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.init()
+        self.repo.ok("ui", "setup", "web")
+        web = self.repo.root / "web"
+        (web / "components/ui/button.tsx").write_text((web / "components/ui/button.tsx").read_text() + "// edited\n")
+        self.repo.ok("approve", "design", "--evidence", "operator: approved")
+        (web / "components/ui/button.tsx").write_text((web / "components/ui/button.tsx").read_text() + "// again\n")
+        approvals = self.repo.root / "specs/design-approvals.md"
+        before = approvals.read_bytes()
+        self.operator_refusal("design")
+        self.assertEqual(approvals.read_bytes(), before)
+
+    def test_REQ_APR_006_N7_a_hand_written_results_ultra_row_does_not_pass_the_results_gate(self):
+        main = self.verifying_standard()
+        sdd.append_approval(main, "results (ultra)", "hand written")
+        main.write_text(sdd.set_front_matter(main.read_text(), "status", "verified"))
+        self.assertEqual(self.gates(main), ["intent", "spec (ultra)", "plan (ultra)", "results (ultra)"])
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("check")
+        self.assertEqual(code, 1, out)
+        self.assertIn("status is 'verified' but no results approval is recorded in ## Approvals", out)
+        self.assertEqual(snapshot(self.repo.root), before, "check changed a file")
+
+
+class UltraResultsTests(TopicsBase):
+    """REQ-APR-007: a change run in ultra needs the operator's results approval at any size."""
+
+    def ultra_mini_verifying(self):
+        """A mini change 0001-x run in ultra ("intent" and "plan (ultra)" rows), verify-ready; returns spec.md."""
+        self.mini()
+        main = self.repo.main_file(self.cid)
+        self.repo.fill(self.cid, design_and_tasks=DONE_TASKS)  # fill writes Verdict: PASS
+        set_file_section(main, "Intent", INTENT_TEXT)
+        set_file_section(main, "Scope", SCOPE_TEXT)
+        self.repo.ok("approve", "intent", "--evidence", "intent approved (operator)")
+        self.repo.ok("approve", "plan", "--ultra", "--evidence", ULTRA_EVIDENCE)
+        self.repo.ok("advance", "implementing")
+        self.repo.ok("advance", "verifying")
+        self.repo.write("tests/test_dur.py", "REQ_DUR_001_S1 REQ_DUR_001_N1")
+        self.repo.ok("check", "--stage", "verify")  # the verify check is OK
+        return main
+
+    def status_of(self, main):
+        return sdd.read_front_matter(main.read_text()).get("status")
+
+    def results_rows(self, main):
+        return [cells for cells in sdd.approval_rows(main.read_text()) if cells[0] == "results"]
+
+    def test_REQ_APR_007_S1_approve_results_is_accepted_for_a_mini_change_run_in_ultra(self):
+        main = self.ultra_mini_verifying()
+        evidence = "findings F1-F3 accepted (operator, chat 2026-12-04)"
+        code, out = self.repo.run("approve", "results", "--evidence", evidence)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.status_of(main), "verified")
+        rows = self.results_rows(main)
+        self.assertEqual(len(rows), 1, main.read_text())
+        self.assertEqual(rows[0][2], evidence)
+
+
+    def test_REQ_APR_007_S2_archive_accepts_a_mini_change_run_in_ultra_after_its_results_approval(self):
+        self.ultra_mini_verifying()
+        self.repo.ok("approve", "results", "--evidence", "findings F1-F3 accepted (operator, chat 2026-12-04)")
+        code, out = self.repo.run("archive")
+        self.assertEqual(code, 0, out)
+        archived = self.repo.root / "specs/archive" / self.cid
+        self.assertTrue((archived / "spec.md").exists(), out)
+        self.assertFalse((self.repo.root / "specs/changes" / self.cid).exists())
+        self.assertEqual(sdd.read_front_matter((archived / "spec.md").read_text()).get("status"), "archived")
+
+    def ultra_standard_verifying(self):
+        """A standard change 0001-x run in ultra ("intent", "spec (ultra)", "plan (ultra)"), verify-ready."""
+        self.standard()
+        main = self.repo.main_file(self.cid)
+        set_file_section(main, "Intent", INTENT_TEXT)
+        set_file_section(main, "Scope", SCOPE_TEXT)
+        self.repo.ok("approve", "intent", "--evidence", "intent approved (operator)")
+        self.repo.ok("approve", "spec", "--ultra", "--evidence", ULTRA_EVIDENCE)
+        folder = self.repo.change_dir(self.cid)
+        set_file_section(folder / "design.md", "Test strategy", "- Test command: `python3 -m unittest`\n")
+        self.repo.ok("advance", "designed")
+        set_file_section(folder / "tasks.md", "Tasks", STD_DONE_TASKS)
+        self.repo.ok("approve", "plan", "--ultra", "--evidence", ULTRA_EVIDENCE)
+        self.repo.ok("advance", "implementing")
+        self.repo.ok("advance", "verifying")
+        self.repo.write("tests/test_dur.py", "REQ_DUR_001_S1 REQ_DUR_001_N1")
+        set_file_section(folder / "verification.md", "Verification", "Verdict: PASS\n")
+        self.repo.ok("check", "--stage", "verify")  # the verify check is OK
+        return main
+
+    def test_REQ_APR_007_S3_a_standard_change_run_in_ultra_still_approves_results(self):
+        main = self.ultra_standard_verifying()
+        code, out = self.repo.run("approve", "results", "--evidence", "findings accepted (operator)")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.status_of(main), "verified")
+        rows = self.results_rows(main)
+        self.assertEqual(len(rows), 1, main.read_text())
+        self.assertEqual(rows[0][2], "findings accepted (operator)")
+
+    def plain_mini_verifying(self):
+        """A mini change 0001-x not run in ultra (row "plan"), verify-ready; returns spec.md."""
+        self.mini()
+        main = self.repo.main_file(self.cid)
+        self.repo.fill(self.cid, design_and_tasks=DONE_TASKS)
+        self.repo.ok("approve", "plan", "--evidence", "ok (operator)")
+        self.repo.ok("advance", "implementing")
+        self.repo.ok("advance", "verifying")
+        self.repo.write("tests/test_dur.py", "REQ_DUR_001_S1 REQ_DUR_001_N1")
+        self.repo.ok("check", "--stage", "verify")
+        self.assertFalse(sdd.run_in_ultra(main.read_text()))
+        return main
+
+    def refused(self, error, *args):
+        """`args` exits 1 with `error` in the output and changes no file; returns the output."""
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run(*args)
+        self.assertEqual(code, 1, out)
+        self.assertIn(error, out)
+        self.assertEqual(snapshot(self.repo.root), before, "a refused command changed a file")
+        return out
+
+    def test_REQ_APR_007_N7_a_mini_change_not_run_in_ultra_keeps_the_no_results_gate_refusal(self):
+        main = self.plain_mini_verifying()
+        self.refused("mini changes have no results gate: use sdd.py advance verified",
+                     "approve", "results", "--evidence", "ok (operator)")
+        self.assertEqual(self.status_of(main), "verifying")
+        self.assertEqual(self.results_rows(main), [])
+
+    def test_REQ_APR_007_N5_approve_results_at_implementing_is_refused(self):
+        main = self.ultra_mini_verifying()
+        self.repo.ok("advance", "implementing")
+        self.refused("results approval applies to a verifying change",
+                     "approve", "results", "--evidence", "ok (operator)")
+        self.assertEqual(self.status_of(main), "implementing")
+        self.assertEqual(self.results_rows(main), [])
+
+    def test_REQ_APR_007_N4_approve_results_with_a_gaps_verdict_is_refused(self):
+        main = self.ultra_mini_verifying()
+        self.repo.set_section(self.cid, "Verification", "Verdict: GAPS — F1 open\n")
+        self.repo.ok("check", "--stage", "verify")  # the verify check is still OK
+        self.refused("GAPS — F1 open", "approve", "results", "--evidence", "ok (operator)")
+        self.assertEqual(self.status_of(main), "verifying")
+        self.assertEqual(self.results_rows(main), [])
+
+
+    def test_REQ_APR_007_N1_advance_verified_is_refused_for_a_mini_change_run_in_ultra(self):
+        main = self.ultra_mini_verifying()
+        self.refused("this change ran in ultra: the operator approves the results (sdd.py approve results)",
+                     "advance", "verified")
+        self.assertEqual(self.status_of(main), "verifying")
+
+
+    def test_REQ_APR_007_N2_archive_refuses_a_mini_change_run_in_ultra_still_at_verifying(self):
+        main = self.ultra_mini_verifying()
+        self.repo.run("advance", "verified")  # refused (REQ-APR-007.N1)
+        self.refused("archive needs a verified change (status is 'verifying')", "archive")
+        self.assertEqual(self.status_of(main), "verifying")
+        self.assertFalse((self.repo.root / "specs/archive" / self.cid).exists())
+        # no capability spec changed: refused() compares snapshots of the whole repository
+
+    def test_REQ_APR_007_B1_advance_verified_still_works_for_a_mini_change_not_run_in_ultra(self):
+        main = self.plain_mini_verifying()
+        code, out = self.repo.run("advance", "verified")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.status_of(main), "verified")
+
+    def test_REQ_APR_007_N9_a_standard_change_run_in_ultra_keeps_its_own_advance_verified_refusal(self):
+        main = self.ultra_standard_verifying()
+        out = self.refused("standard changes need the operator's results approval: sdd.py approve results",
+                           "advance", "verified")
+        self.assertNotIn("this change ran in ultra", out)
+        self.assertEqual(self.status_of(main), "verifying")
+
+    def test_REQ_APR_007_B4_advance_implementing_from_verifying_is_not_refused_in_ultra(self):
+        main = self.ultra_mini_verifying()
+        code, out = self.repo.run("advance", "implementing")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.status_of(main), "implementing")
+
+
+    def test_REQ_APR_007_N8_check_reports_the_missing_results_row_at_verified(self):
+        main = self.ultra_mini_verifying()
+        main.write_text(sdd.set_front_matter(main.read_text(), "status", "verified"))  # set by hand
+        self.assertEqual(self.results_rows(main), [])
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("check")
+        self.assertEqual(code, 1, out)
+        self.assertIn("status is 'verified' but no results approval is recorded in ## Approvals", out)
+        self.assertEqual(snapshot(self.repo.root), before, "check changed a file")
+
+
+    def test_REQ_APR_007_N3_archive_refuses_a_hand_set_verified_change_run_in_ultra_with_no_results_row(self):
+        main = self.ultra_mini_verifying()
+        main.write_text(sdd.set_front_matter(main.read_text(), "status", "verified"))  # set by hand
+        out = self.refused("archive refused: the verify check fails", "archive")
+        self.assertIn("status is 'verified' but no results approval is recorded in ## Approvals", out)
+        self.assertTrue(main.exists())
+        self.assertFalse((self.repo.root / "specs/archive" / self.cid).exists())
+        # no capability spec changed: refused() compares snapshots of the whole repository
+
+    def test_REQ_APR_007_B2_check_at_verifying_does_not_ask_for_the_results_row(self):
+        main = self.ultra_mini_verifying()
+        self.assertEqual(self.status_of(main), "verifying")
+        code, out = self.repo.run("check", "--stage", "verify")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("no results approval", out)
+
+    def test_REQ_APR_007_N10_advance_verified_from_blocked_with_no_results_row_fails_the_verify_check(self):
+        main = self.ultra_mini_verifying()
+        self.repo.ok("advance", "blocked")
+        self.assertIn("blocked_from: verifying", main.read_text())
+        main.write_text(sdd.set_front_matter(main.read_text(), "blocked_from", "verified"))
+        self.assertEqual(self.results_rows(main), [])
+        self.refused("cannot mark verified: the verify check fails", "advance", "verified")
+        self.assertEqual(self.status_of(main), "blocked")
+
+    def test_REQ_APR_007_B3_a_change_run_in_ultra_blocked_from_verified_returns_with_advance_verified(self):
+        main = self.ultra_mini_verifying()
+        self.repo.ok("advance", "blocked")
+        main.write_text(sdd.set_front_matter(main.read_text(), "blocked_from", "verified"))
+        sdd.append_approval(main, "results", "findings accepted (operator)")
+        self.repo.ok("check", "--stage", "verify")
+        code, out = self.repo.run("advance", "verified")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.status_of(main), "verified")
+        self.assertNotIn("blocked_from", main.read_text())
+
+
+# ---------------------------------------------------------------- execution log (REQ-ORC-013)
+
+LOG_HEADER = ("| Timestamp | Agent model | Effort level | Action | Result |\n"
+              "| --- | --- | --- | --- | --- |\n")
+
+
+class ExecutionLogTests(DefectGateBase):
+    """REQ-ORC-013: every new change starts with an empty execution log."""
+
+    def created(self, *args):
+        self.repo.ok("new", *args)
+        return self.repo.root / "specs/changes" / sorted(
+            p.name for p in (self.repo.root / "specs/changes").iterdir() if p.is_dir())[-1]
+
+    def standard_approved(self):
+        """A standard change 0007-x at spec-approved, its spec unedited since approval."""
+        self.repo.ok("new", "x", "--title", "X", "--size", "standard", "--capability", "duration=DUR")
+        self.dir = self.repo.root / "specs/changes/0007-x"
+        self.front = self.dir / "proposal.md"
+        set_file_section(self.dir / "spec-delta.md", "Requirements", VALID_REQS)
+        set_file_section(self.dir / "spec-delta.md", "Known gaps", "- None\n")
+        set_file_section(self.dir / "clarifications.md", "Clarifications", ROUND_DONE)
+        self.repo.ok("approve", "spec", "--evidence", "ok")
+
+    def test_REQ_ORC_013_S1_S2_S4_new_writes_an_empty_execution_log_for_every_size_and_type(self):
+        for scenario, size, kind in (("REQ-ORC-013.S1", "standard", "feature"),
+                                     ("REQ-ORC-013.S2", "mini", "feature"),
+                                     ("REQ-ORC-013.S4", "standard", "defect")):
+            with self.subTest(scenario):
+                self.setUp()
+                code, out = self.repo.run("new", "parser", "--title", "Parser", "--capability", "parser=PAR",
+                                          "--size", size, "--type", kind)
+                self.assertEqual(code, 0, out)
+                folder = self.repo.root / "specs/changes/0007-parser"
+                self.assertTrue((folder / "execution-log.md").exists(), (size, kind, out))
+                self.assertEqual((folder / "execution-log.md").read_text(), LOG_HEADER, (size, kind))
+                self.assertIn("execution-log.md", out.splitlines()[0])
+                if size == "mini":
+                    self.assertEqual(sorted(p.name for p in folder.iterdir()), ["execution-log.md", "spec.md"])
+                    self.assertIn("(spec.md, execution-log.md)", out)
+                if kind == "defect":
+                    self.assertIn("## Defect", (folder / "proposal.md").read_text())
+
+    def test_REQ_ORC_013_N4_a_refused_new_leaves_no_change_folder_and_no_log(self):
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("new", "Bad Slug", "--title", "x", "--capability", "parser=PAR")
+        self.assertEqual(code, 1, out)
+        self.assertIn("invalid slug", out)
+        self.assertEqual(snapshot(self.repo.root), before)
+        self.assertFalse(list((self.repo.root / "specs/changes").glob("*x*/execution-log.md")))
+        self.assertFalse(list((self.repo.root / "specs/changes").rglob("execution-log.md")))
+
+    def test_REQ_ORC_013_S3_archive_carries_the_log_with_the_folder_byte_for_byte(self):
+        self.standard_verifying()
+        log = LOG_HEADER + "".join(f"| 2026-12-0{i % 9 + 1}T10:00 | opus | high | step {i} | ok |\n" for i in range(12))
+        (self.dir / "execution-log.md").write_text(log)
+        self.repo.ok("approve", "results", "--evidence", "ok (operator)")
+        code, out = self.repo.run("archive")
+        self.assertEqual(code, 0, out)
+        archived = self.repo.root / "specs/archive/0007-x/execution-log.md"
+        self.assertEqual(archived.read_bytes(), log.encode())
+        self.assertFalse((self.dir).exists())
+
+    def test_REQ_ORC_013_N1_rows_added_to_the_log_after_approval_are_no_amendment(self):
+        self.standard_approved()
+        self.assertTrue((self.dir / "execution-log.md").exists())
+        with open(self.dir / "execution-log.md", "a") as f:
+            f.write("".join(f"| t{i} | m | e | a | r |\n" for i in range(3)))
+        code, out = self.repo.run("check")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("amend", out)
+        code, out = self.repo.run("next")
+        self.assertNotIn("amend", out)
+
+    def test_REQ_ORC_013_N2_a_malformed_log_row_is_read_by_no_check(self):
+        self.repo.ok("new", "x", "--title", "X", "--size", "standard", "--capability", "duration=DUR")
+        self.dir = self.repo.root / "specs/changes/0007-x"
+        set_file_section(self.dir / "spec-delta.md", "Requirements", VALID_REQS)
+        set_file_section(self.dir / "spec-delta.md", "Known gaps", "- None\n")
+        set_file_section(self.dir / "clarifications.md", "Clarifications", ROUND_DONE)
+        with open(self.dir / "execution-log.md", "a") as f:
+            f.write("| only | two cells Verdict: GAPS |\n")
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("check", "--stage", "spec")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("execution-log", out)
+        self.assertEqual(snapshot(self.repo.root), before)
+
+    def test_REQ_ORC_013_N3_a_deleted_log_does_not_stop_approve_results_and_is_not_recreated(self):
+        self.standard_verifying()
+        self.assertTrue((self.dir / "execution-log.md").exists())  # written by new
+        (self.dir / "execution-log.md").unlink()
+        code, out = self.repo.run("approve", "results", "--evidence", "ok (operator)")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.status_of(), "verified")
+        self.assertFalse((self.dir / "execution-log.md").exists())
+
+    def test_REQ_ORC_013_B1_a_change_created_before_this_version_checks_clean_and_no_log_is_created(self):
+        self.standard_approved()
+        self.assertTrue((self.dir / "execution-log.md").exists())  # written by new
+        (self.dir / "execution-log.md").unlink()
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("check")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("execution-log", out)
+        self.assertEqual(snapshot(self.repo.root), before)
+        self.assertFalse((self.dir / "execution-log.md").exists())
+
+
+# ---------------------------------------------------------------- agent rules (REQ-ORC-014)
+
+OLD_RULE = ("- When something breaks: stop, analyze, think, plan, execute. No blind\n"
+            "  retries. After two failed fixes for the same problem, report to the operator.\n")
+SECTION_140 = (
+    "<!-- sdd:begin -->\n## Spec-driven development (SDD)\n\n"
+    "This repository uses SDD. Specs in `specs/` are the contract for behavior.\n\n"
+    "- Don't change behavior without an approved change in `specs/changes/`\n"
+    "  (status `planned` or later). Tiny fixes are the exception, but a behavior\n"
+    "  change still needs a failing test first.\n"
+    "- Tests name the scenario they prove, e.g. `test_REQ_CHK_007_N1_invalid_email`.\n"
+    "- Current behavior: `specs/capabilities/`. Project rules and assurance level:\n"
+    "  `specs/constitution.md`.\n" + OLD_RULE +
+    "- Work on changes with the `sdd` skill: `/sdd` in Claude Code, `$sdd` in Codex.\n"
+    "<!-- sdd:end -->\n")
+NEW_RULE = ("When something breaks: stop, analyze, replan, execute. No blind retries and no brute "
+            "force through a defect. After 5 analyses of the same problem, ask the operator for help. "
+            "Report every workaround in the findings.")
+
+
+class AgentsRuleTests(Base):
+    """REQ-ORC-014: init writes the replan rule in the SDD section of AGENTS.md."""
+
+    def section(self):
+        text = (self.repo.root / "AGENTS.md").read_text()
+        return " ".join(text.split())
+
+    def test_REQ_ORC_014_S1_S2_init_writes_the_new_break_rule_on_a_fresh_folder_and_refreshes_a_140_section(self):
+        with self.subTest("REQ-ORC-014.S1"):
+            self.repo.ok("init", "--assurance", "internal")
+            fresh = self.section()
+            self.assertIn(NEW_RULE, fresh)
+            self.assertNotIn("two failed fixes", fresh)
+        with self.subTest("REQ-ORC-014.S2"):
+            self.setUp()
+            self.repo.write("AGENTS.md", "# My project\n\n" + SECTION_140 + "\nAfter the section.\n")
+            self.repo.write("CLAUDE.md", "@AGENTS.md\n")
+            self.init()
+            self.repo.ok("init", "--assurance", "internal", "--force")
+            text = (self.repo.root / "AGENTS.md").read_text()
+            self.assertIn(NEW_RULE, " ".join(text.split()))
+            self.assertNotIn("two failed fixes", text)
+            self.assertTrue(text.startswith("# My project\n\n<!-- sdd:begin -->"), text)
+            self.assertTrue(text.endswith("<!-- sdd:end -->\n\nAfter the section.\n"), text)
+            self.assertEqual((self.repo.root / "CLAUDE.md").read_text().count("@AGENTS.md"), 1)
+
+    def test_REQ_ORC_014_N1_init_without_force_leaves_a_140_agents_file_unchanged(self):
+        self.init()
+        self.repo.write("AGENTS.md", SECTION_140)
+        before = (self.repo.root / "AGENTS.md").read_bytes()
+        code, out = self.repo.run("init", "--assurance", "internal")
+        self.assertEqual(code, 1, out)
+        self.assertIn("already initialized", out)
+        self.assertEqual((self.repo.root / "AGENTS.md").read_bytes(), before)
+
+    def test_REQ_ORC_014_B1_init_force_appends_one_section_when_the_markers_are_missing(self):
+        self.init()
+        old = "# Notes\nAfter two failed fixes, report\n"
+        self.repo.write("AGENTS.md", old)
+        self.repo.ok("init", "--assurance", "internal", "--force")
+        text = (self.repo.root / "AGENTS.md").read_text()
+        self.assertTrue(text.startswith(old), text)
+        self.assertEqual(text.count("<!-- sdd:begin -->"), 1)
+        self.assertIn(NEW_RULE, " ".join(text.split()))
 
 
 if __name__ == "__main__":

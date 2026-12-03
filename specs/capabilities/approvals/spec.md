@@ -14,10 +14,13 @@ Maintained by `sdd.py archive`. Do not edit by hand. -->
 - A constitution approved by an earlier version is unprotected until its first approval under this version; that approval records a fingerprint but cannot label a lowering. (0001-approval-integrity)
 - A constitution that was never approved blocks no gate (Q7); a later change may require the first approval. (0001-approval-integrity)
 - Approvals are plain-text records: a deliberately forged approval row is not detected. Review approval rows in pull requests. (0001-approval-integrity)
+- sdd.py cannot tell who ran a command: an agent can record a spec or plan approval without `--ultra`, or an intent, amend or results approval in the operator's name, and sdd.py doesn't check that the evidence of a spec or plan approval marked ultra quotes the operator's intent approval; approval rows are plain-text records, as for every approval. (0040-ultra-mode)
+- Right after the intent approval, before any requirement exists, the intent cannot be amended: `approve amend` runs the full check and refuses on "no requirements yet". An intent fix waits until the first requirement is written. (0040-ultra-mode)
 
 ## Change history
 - 0001-approval-integrity — Results gate ignores the verdict; constitution edits go undetected (2026-10-14): added REQ-APR-001, added REQ-APR-002, added REQ-APR-003
 - 0032-propose-interview — A formal proposal interview with a full topic set (2026-12-02): added REQ-APR-004
+- 0040-ultra-mode — Ultra mode runs every step after the interview without the operator, and every change keeps an execution log (2026-12-03): added REQ-APR-005, added REQ-APR-006, added REQ-APR-007, added REQ-APR-008, added REQ-APR-009
 
 ## Requirements
 
@@ -164,3 +167,156 @@ exit code; status --json is unchanged.
 
 - N/A dependency: only the constitution is read; a missing one is the existing "not initialized" refusal
 - N/A access: sdd.py runs locally with no users or roles; who may approve is governed by the agent rules
+
+### REQ-APR-005 Spec and plan approvals can be marked ultra
+When the operator approves the spec or the plan with `--ultra`, the evidence
+quoting the operator's intent approval, sdd.py shall refuse it, right after the
+gate's size and status checks and before every later check, unless the change
+holds an "intent" row, then apply every check of the unmarked approval, record the approval row with the gate "spec (ultra)" or
+"plan (ultra)" and that evidence, and move and lock the change as the unmarked
+approval does; the marked row counts as that gate's approval wherever one is
+required, and only a Gate cell equal to "spec (ultra)" or "plan (ultra)" exactly
+is marked.
+
+| ID | Category | Given | When | Then |
+| --- | --- | --- | --- | --- |
+| S1 | happy | a standard draft ready for spec approval | approve spec --ultra --evidence "intent approved (operator, chat 2026-12-03), ultra requested" | exit 0 · status spec-approved · the spec is locked · one row with gate "spec (ultra)" and that evidence · no row with gate "spec" |
+| S2 | happy | a standard change at designed, ready for plan approval | approve plan --ultra --evidence "intent approved (operator, chat 2026-12-03), ultra requested" | exit 0 · status planned · one row with gate "plan (ultra)" and that evidence |
+| S3 | happy | a mini draft ready for plan approval | approve plan --ultra --evidence "intent approved (operator, chat), /sdd fix the parser ultra mode" | exit 0 · status planned · the spec is locked · one row with gate "plan (ultra)" |
+| S4 | state | the S1 change after its approval, unedited | check | exit 0 · no error about a missing spec approval |
+| N1 | validation | a standard draft ready for spec approval | approve spec --ultra --evidence "" | exit 1 · the error asks for --evidence · status stays draft · no approval row |
+| N2 | state | a standard draft with one unanswered question, otherwise ready for spec approval | approve spec --ultra --evidence "/sdd ultra" | exit 1 · error "1 open question(s) must be answered first" · status stays draft · no approval row · no spec_hash in front matter |
+| N3 | state | the S1 change after its approval | approve spec --ultra --evidence "/sdd ultra" | exit 1 · the error says spec approval applies to a draft change · still one "spec (ultra)" row · status stays spec-approved |
+| N4 | state | a standard change at spec-approved (not designed) | approve plan --ultra --evidence "/sdd ultra" | exit 1 · the error says plan approval comes after design · no plan row · status stays spec-approved |
+| N5 | dependency | a standard change at designed whose analysis has an error | approve plan --ultra --evidence "/sdd ultra" | exit 1 · error "plan approval refused: fix the analyze errors first" · no plan row · status stays designed |
+| N6 | state | a standard draft ready for spec approval, with no "intent" row | approve spec --ultra --evidence "/sdd ultra" | exit 1 · error "an ultra approval needs the operator's intent approval first (sdd.py approve intent)" · status stays draft · no approval row · no spec_hash in front matter |
+| N7 | state | a mini draft ready for plan approval, with no "intent" row | approve plan --ultra --evidence "/sdd ultra" | exit 1 · the same error · status stays draft · no approval row · no spec_hash in front matter |
+| B1 | boundary | a standard change at designed whose Approvals hold "intent" and an unmarked "spec", ready for plan approval | approve plan --ultra --evidence "intent approved (operator)" | exit 0 · status planned · Approvals hold "intent", "spec", then "plan (ultra)" · the change counts as run in ultra |
+| B2 | boundary | a standard draft ready for spec approval, with no "intent" row | approve spec --evidence "ok (operator)" with no --ultra | exit 0 · one row with gate "spec" · no row marked ultra (unchanged behavior: the unmarked gate needs no intent row) |
+| B3 | boundary | a mini change at implementing whose only Approvals row was hand-edited to the gate "Plan (Ultra)" | check | exit 1 · error "status is 'implementing' but no plan approval is recorded in ## Approvals" · no file changed |
+| B4 | boundary | a standard draft ready for spec approval whose only Approvals row has the gate "Intent" | approve spec --ultra --evidence "/sdd ultra" | exit 1 · the "needs the operator's intent approval first" error · status stays draft · no spec row |
+
+- N/A access: sdd.py runs locally with no users or roles; that the evidence quotes the operator's own intent approval is governed by the agent rules
+
+### REQ-APR-006 Only spec and plan approvals can be marked ultra
+If an intent, results, amend, constitution or design approval is given with `--ultra`,
+then sdd.py shall exit 1, right after the check that the project is
+initialized and before the evidence check and every other check of that gate,
+with the error "the <gate> approval is the operator's own: it cannot be marked
+ultra", and change no file.
+
+| ID | Category | Given | When | Then |
+| --- | --- | --- | --- | --- |
+| N1 | validation | a standard change run in ultra, verify-ready | approve results --ultra --evidence "/sdd ultra" | exit 1 · error "the results approval is the operator's own: it cannot be marked ultra" · status stays verifying · no results row |
+| N2 | validation | a mini change run in ultra, verify-ready | approve results --ultra --evidence "/sdd ultra" | exit 1 · the same error · status stays verifying · spec.md is unchanged |
+| N3 | validation | a standard change at implementing with an approved spec edited since approval and its Amendments entry logged | approve amend --ultra --evidence "/sdd ultra" | exit 1 · error "the amend approval is the operator's own: it cannot be marked ultra" · spec_hash unchanged · no amend row |
+| N4 | validation | an edited, valid constitution | approve constitution --ultra --evidence "/sdd ultra" | exit 1 · error "the constitution approval is the operator's own: it cannot be marked ultra" · the constitution file is byte-for-byte unchanged |
+| N5 | validation | a project with a UI whose design changed since approval | approve design --ultra --evidence "/sdd ultra" | exit 1 · error "the design approval is the operator's own: it cannot be marked ultra" · specs/design-approvals.md is unchanged |
+| N6 | state | a standard change at implementing (not verifying) | approve results --ultra --evidence "/sdd ultra" | exit 1 · the "cannot be marked ultra" error, not the status error · status stays implementing |
+| N8 | validation | a standard change run in ultra, verify-ready | approve results --ultra --evidence "" | exit 1 · only the "cannot be marked ultra" error, not the error asking for --evidence · status stays verifying · no results row |
+| N9 | validation | a standard feature draft with covered topics and no "intent" row | approve intent --ultra --evidence "/sdd ultra" | exit 1 · error "the intent approval is the operator's own: it cannot be marked ultra" · no "intent" row · proposal.md is byte-for-byte unchanged |
+| N7 | state | a standard change at verified whose Approvals hold "spec (ultra)", "plan (ultra)" and a hand-written "results (ultra)" row, and no "results" row | check | exit 1 · error "status is 'verified' but no results approval is recorded in ## Approvals" · no file changed |
+
+- N/A access: sdd.py runs locally with no users or roles; who may approve is governed by the agent rules
+
+### REQ-APR-007 A change run in ultra needs the operator's results approval at any size
+While a mini change is run in ultra, sdd.py shall refuse to move it from
+verifying to verified with `advance verified` (a standard change, run in ultra
+or not, keeps its current refusal), shall accept `approve results` for it at
+any size, with the checks of the standard results gate (status verifying, the
+defect gate of REQ-DEF-007, the verify check, a PASS verdict), and shall report
+in `check`, and so in every gate that runs it, a mini change run in ultra at
+verified (or blocked from verified) with no "results" row with the standard
+error "status is 'verified' but no results approval is recorded in ## Approvals",
+so that it reaches verified, and can be archived, only through the operator's
+results approval; a change run in ultra blocked from verified may still return
+to verified with `advance verified`, and a mini change not run in ultra keeps
+its single gate.
+
+| ID | Category | Given | When | Then |
+| --- | --- | --- | --- | --- |
+| S1 | happy | a mini change run in ultra, verify-ready | approve results --evidence "findings F1-F3 accepted (operator, chat 2026-12-04)" | exit 0 · status verified · one row with gate "results" and that evidence |
+| S2 | happy | the S1 change after its results approval | archive | exit 0 · the change is archived as a verified mini change is today |
+| S3 | happy | a standard change run in ultra, verify-ready | approve results --evidence "findings accepted (operator)" | exit 0 · status verified · one "results" row (unchanged behavior) |
+| N1 | state | a mini change run in ultra, verify-ready | advance verified | exit 1 · error "this change ran in ultra: the operator approves the results (sdd.py approve results)" · status stays verifying · spec.md is unchanged |
+| N2 | state | a mini change run in ultra, verify-ready | archive | exit 1 · error "archive needs a verified change (status is 'verifying')" · nothing moved to specs/archive/ · no capability spec changed |
+| N3 | state | a mini change run in ultra at verified, its status set by hand, with no "results" row | archive | exit 1 · error "archive refused: the verify check fails" · the check reports "status is 'verified' but no results approval is recorded in ## Approvals" · nothing moved · no capability spec changed |
+| N8 | state | a mini change run in ultra at verified, its status set by hand, with no "results" row | check | exit 1 · error "status is 'verified' but no results approval is recorded in ## Approvals" · no file changed |
+| N4 | validation | a mini change run in ultra at verifying, verify check OK, latest "Verdict: GAPS — F1 open" | approve results --evidence "ok (operator)" | exit 1 · the error contains "GAPS — F1 open" · status stays verifying · no results row |
+| N5 | state | a mini change run in ultra at implementing | approve results --evidence "ok (operator)" | exit 1 · the error says results approval applies to a verifying change · status stays implementing · no results row |
+| N7 | state | a mini change not run in ultra (row "plan"), verify-ready | approve results --evidence "ok (operator)" | exit 1 · error "mini changes have no results gate: use sdd.py advance verified" (unchanged behavior) · status stays verifying |
+| N9 | state | a standard change run in ultra (row "spec (ultra)"), verify-ready | advance verified | exit 1 · error "standard changes need the operator's results approval: sdd.py approve results" (unchanged behavior) · status stays verifying |
+| N10 | state | a mini change run in ultra blocked from verified (blocked_from: verified), its Approvals holding "plan (ultra)" and no "results" row, "Verdict: PASS" | advance verified | exit 1 · error "cannot mark verified: the verify check fails" · status stays blocked · spec.md is byte-for-byte unchanged |
+| B1 | boundary | a mini change not run in ultra, verify-ready | advance verified | exit 0 · status verified (unchanged behavior) |
+| B2 | boundary | a mini change run in ultra at verifying, verify-ready | check --stage verify | exit 0 · no error about a missing results approval before verified |
+| B3 | boundary | a mini change run in ultra blocked from verified (blocked_from: verified), its Approvals holding "plan (ultra)" and "results", verify check OK, "Verdict: PASS" | advance verified | exit 0 · status verified · no blocked_from in front matter |
+| B4 | boundary | a mini change run in ultra (row "plan (ultra)"), verify-ready | advance implementing | exit 0 · status implementing (only the move to verified is refused) |
+
+- N/A dependency: only the change's own files and specs/defects.md are read; a deleted verification file is covered by REQ-APR-001.N4; the defect gate for a mini change run in ultra is REQ-DEF-007.N8
+- N/A access: sdd.py runs locally with no users or roles; that the results evidence is the operator's own words is governed by the agent rules
+
+### REQ-APR-008 The operator approves the documented intent
+When the operator approves the intent with `approve intent --evidence "<their
+words>"` on an open change (draft or clarifying), at any size and type, sdd.py
+shall record a row with the gate "intent" and that evidence, leave the status
+unchanged, print "<id>: intent approved; the intent is locked (status stays
+'<status>')", and lock the intent as REQ-APR-009 says; it shall refuse, printing
+the errors found and changing no file, a change whose Intent or Scope holds no
+text or an open clarification marker, a feature or hardening change
+whose topics check fails, and a defect change whose Defect section has an empty
+field other than Root cause.
+
+| ID | Category | Given | When | Then |
+| --- | --- | --- | --- | --- |
+| S1 | happy | a standard feature draft with covered topics, an Intent and a Scope with text, no marker and no requirement yet | approve intent --evidence "Approve intent (operator, chat 2026-12-03)" | exit 0 · one row with gate "intent" and that evidence · status stays draft · no spec_hash in front matter · the output is "<id>: intent approved; the intent is locked (status stays 'draft')" |
+| S2 | happy | a mini hardening draft with covered topics | approve intent --evidence "ok (operator)" | exit 0 · one "intent" row · status stays draft |
+| S3 | happy | a standard defect draft whose Defect section fills Symptom, Reproduce, Current behavior, Expected behavior and Violates, Root cause empty, with no Topics section | approve intent --evidence "ok (operator)" | exit 0 · one "intent" row · status stays draft (a defect's topics aren't checked) |
+| S4 | state | a standard feature change at clarifying with covered topics | approve intent --evidence "ok (operator)" | exit 0 · one "intent" row · status stays clarifying |
+| N1 | validation | the S1 draft | approve intent --evidence "" | exit 1 · the error asks for --evidence · no "intent" row · proposal.md is byte-for-byte unchanged |
+| N2 | validation | the S1 draft without its must-never row | approve intent --evidence "ok (operator)" | exit 1 · the output has "topic must-never is not covered: answer it or write N/A: <reason>" · error "intent approval refused: the interview is not covered" · no "intent" row · proposal.md is byte-for-byte unchanged |
+| N3 | validation | the S1 draft whose Scope holds one open clarification marker (the question "guests too?") | approve intent --evidence "ok (operator)" | exit 1 · error "intent approval refused: 1 open question(s) in the intent must be answered first" · no "intent" row · proposal.md is byte-for-byte unchanged |
+| N4 | validation | the S1 draft whose Intent holds only the template comment | approve intent --evidence "ok (operator)" | exit 1 · error "intent approval refused: the Intent section is empty" · no "intent" row · proposal.md is byte-for-byte unchanged |
+| N8 | validation | the S1 draft whose Scope holds only the template comment | approve intent --evidence "ok (operator)" | exit 1 · error "intent approval refused: the Scope section is empty" · no "intent" row · proposal.md is byte-for-byte unchanged |
+| N5 | validation | the S3 defect draft with Expected behavior empty | approve intent --evidence "ok (operator)" | exit 1 · the output has "Defect: 'Expected behavior' is empty" · error "intent approval refused: the Defect section is incomplete" · no "intent" row · proposal.md is byte-for-byte unchanged |
+| N6 | state | a standard change at spec-approved | approve intent --evidence "ok (operator)" | exit 1 · error "change is 'spec-approved': intent approval applies to an open change (draft or clarifying)" · no "intent" row · status stays spec-approved |
+| N7 | state | the S1 change after its intent approval | approve intent --evidence "again (operator)" | exit 1 · error "the intent is already approved: change it through an amendment (sdd amend)" · still one "intent" row |
+| B1 | boundary | the S1 draft with requirements whose spec-delta.md holds one open clarification marker, none in Intent or Scope | approve intent --evidence "ok (operator)" | exit 0 · one "intent" row (a marker outside the intent still blocks the spec gate, not this one) |
+| B2 | boundary | the S1 draft with an extra Topics row "budget" | approve intent --evidence "ok (operator)" | exit 0 · one "intent" row (an unknown topic is a warning, as in check) |
+
+- N/A dependency: it reads and writes only the change's own files, as the other approvals do
+- N/A access: sdd.py runs locally with no users or roles; that the evidence is the operator's own words is governed by the agent rules
+
+### REQ-APR-009 The approved intent is locked until an amendment is approved
+If an open change (draft or clarifying) holds an "intent" row and its Intent,
+Defect (its Root cause line excepted), Scope, Topics or Terms differ from their
+text at the last intent or amend approval, compared as the spec lock compares
+(comments ignored, whitespace normalized), then sdd.py shall report in `check`,
+and so in every gate that runs it, "the spec changed since it was approved (the
+approved intent: Intent, Defect, Scope, Topics or Terms): log it under ##
+Amendments and get the operator's approval (sdd amend)", and `approve amend`
+shall accept that open change, with its usual checks, and lock its intent again
+with the status unchanged; once the spec gate locks the spec, the spec lock
+alone covers these sections.
+
+| ID | Category | Given | When | Then |
+| --- | --- | --- | --- | --- |
+| S1 | happy | the REQ-APR-008.S1 change after its intent approval, then requirements added to spec-delta.md and design.md edited | check --stage spec | no "the spec changed since it was approved" error (Requirements and Known gaps stay free until the spec gate) |
+| S2 | happy | the S1 change with one Scope line edited and the entry "- A1 2026-12-03: scope narrowed → one Out line added" under ## Amendments | approve amend --evidence "Approve amendment (operator, chat)" | exit 0 · one "amend" row · status stays draft · check then shows no "the spec changed since it was approved" error |
+| S3 | happy | the S2 change after its amendment, ready for spec approval | approve spec --evidence "ok (operator)" | exit 0 · status spec-approved · Approvals hold "intent", "amend", then "spec" |
+| N1 | state | the S1 change with one word of its Intent changed | check | exit 1 · the "(the approved intent: …)" lock error · no file changed |
+| N2 | state | the S1 change with the answer of its "why" topic edited | check | exit 1 · the same error · no file changed |
+| N3 | state | the S1 change with a Terms row added | check | exit 1 · the same error · no file changed |
+| N4 | state | the N1 change | approve spec --evidence "ok (operator)" | exit 1 · the output has the lock error · error "spec approval refused: fix the check errors first" · status stays draft · no spec row |
+| N5 | state | the N1 change with no new Amendments entry | approve amend --evidence "ok (operator)" | exit 1 · error "log the amendment first under ## Amendments: '- A<n> <date>: <reason> → <what changed>'" · no "amend" row · check still shows the lock error |
+| N6 | state | the S1 change, its intent unedited | approve amend --evidence "ok (operator)" | exit 1 · error "nothing to amend: the spec hasn't changed since it was last approved" · no "amend" row |
+| N7 | state | a standard draft with no "intent" row, its Scope edited and an Amendments entry logged | approve amend --evidence "ok (operator)" | exit 1 · error "change is 'draft': amendments apply to an approved, unfinished change" (unchanged behavior) · no "amend" row |
+| N8 | state | the REQ-APR-008.S3 defect change after its intent approval, its Symptom edited | check | exit 1 · the lock error · no file changed |
+| N9 | state | the REQ-APR-008.S2 mini change after its intent approval, its Intent edited | check | exit 1 · the lock error · no file changed |
+| B1 | boundary | the REQ-APR-008.S3 defect change after its intent approval, its Root cause filled in | check | no lock error |
+| B2 | boundary | the S1 change with one Scope line re-wrapped and an HTML comment added to its Intent | check | no lock error |
+| B3 | boundary | the S1 change after approve spec, then one Scope line edited | check | exit 1 · exactly one "the spec changed since it was approved" error, the spec lock's "(Intent, Defect, Scope, Requirements, Known gaps, Topics or Terms)" one |
+| B4 | boundary | the N1 change with the edit undone exactly | check | no lock error |
+
+- N/A validation: check takes no new input, and amend's evidence check is unchanged
+- N/A dependency: only the change's own files are read; no other component is called
+- N/A access: sdd.py runs locally with no users or roles; that only the operator approves an amendment is governed by the agent rules
