@@ -36,7 +36,8 @@ as an open question.
 - **Tier per task.** `light` for mechanical work (a message, a guard, a
   refusal that copies an existing one), `mid` by default, `strong` for a new
   mechanism or a tricky rule. The tier picks the Implementer's model, and a
-  task that fails twice moves up one tier (`light → mid`).
+  task moves up one tier after each failed analysis, until `strong`
+  (`light → mid → strong`; SKILL.md, Orchestration, "Escalation").
 - **Group triangulating examples.** When several happy or boundary scenarios
   of one rule are satisfied by the same minimal code, put them in **one**
   task (list all their refs), so that one red run covers them. Otherwise the
@@ -66,3 +67,7 @@ first and last backtick, leading spaces included. For a **changed** rule,
 write the whole entry now. For a **new** rule the code doesn't exist yet:
 leave the entry to the Implementer, who adds it once that task is green.
 `SDD mutate` runs them.
+
+**Log your steps.** Before you report back, append one execution-log entry
+per step you ran (each check, each decision and its reason, each result) to
+the change's `execution-log.md` (`method/format.md`, "execution-log.md").

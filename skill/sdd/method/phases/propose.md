@@ -28,5 +28,13 @@ then intent and scope. Role: **Spec Author** (`method/roles/spec-author.md`).
    the change builds screens from the catalog (`method/ui.md`), and any change
    to the theme or components is a design change that ends with
    `SDD approve design`.
-6. Report: the change ID, the intent in one sentence, the in/out list, and
-   the topics answered N/A with their reasons. Next: `sdd specify`.
+6. **Intent approval.** Show the operator the documented intent: Intent,
+   Scope, Topics and Terms (for a defect, the Defect section). Ask "Approve
+   this intent?" and stop. On a clear yes, record it with
+   `SDD approve intent --evidence "<the operator's words, where and when>"`;
+   the status stays `draft` and the intent is locked. In a normal run the
+   operator may go on without it. In ultra it is required, and it starts the
+   run (`method/ultra.md`).
+7. Report: the change ID, the intent in one sentence, the in/out list, the
+   topics answered N/A with their reasons, and whether the intent is
+   approved. Next: `sdd specify`; in ultra, the run continues on its own.

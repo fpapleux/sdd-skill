@@ -48,3 +48,7 @@ the spec doesn't ask for.
   (project rules, dependency policy). Call out anything that needs an
   exception.
 - **Keep it short.** Counted spec/design content stays under 400 lines; task bookkeeping and review records are excluded.
+
+**Log your steps.** Before you report back, append one execution-log entry
+per step you ran (each check, each decision and its reason, each result) to
+the change's `execution-log.md` (`method/format.md`, "execution-log.md").

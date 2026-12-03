@@ -1,0 +1,574 @@
+<!-- Planner: one task per scenario (several happy or boundary examples of one rule grouped), each negative right after its happy path. Core mechanism first (the intent approval and the intent lock, which the ultra approvals need; then the marked rows, the operator-gate refusal, the mini results gate), then the log and the AGENTS.md rule. Tasks that already pass with earlier code say so on their `also:` line. Method text and release work (design.md, "Method changes": method/ultra.md, SKILL.md, format.md, the phases and roles, README, RELEASE_NOTES 1.5.0, version 1.5.0) are project rule 1: verified by review, no test; noted on the last task. Amendment A2 added the intent tasks first (REQ-APR-008, REQ-APR-009), then REQ-APR-005 N6, N7, B4 and REQ-APR-006 N9 beside their rules. -->
+
+## Tasks
+- [x] T1 REQ-APR-008.S1 REQ-APR-008.S2 REQ-APR-008.S4 approve intent records the row on an open change and leaves the status alone (standard feature draft, mini hardening draft, standard change at clarifying)
+  - tier: strong
+  - also: new mechanism: the `intent` gate on the approve parser, a cmd_approve intent branch after project.current (status check, the empty-evidence check first), intent_problems, intent_hash and the front-matter key, append_approval(path, "intent", evidence); scaffolding folded in: INTENT_LOCK_ERROR constant, the IntentApproveTests helpers (the S1 change, covered topics via topics_table and covered_except)
+  - test: tests/test_sdd.py::IntentApproveTests.test_REQ_APR_008_S1_S2_S4_approve_intent_records_the_row_and_keeps_the_status
+  - red: AssertionError: 2 != 0 : usage: sdd.py approve [-h] [--evidence EVIDENCE] [--change CHANGE] (1 tests, failures=1: the approve parser has no intent gate)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T2 REQ-APR-008.S3 approve intent on a defect change checks its Defect fields, not its topics (Root cause may be empty)
+  - tier: mid
+  - also: changes the code of the first APR-008 task: intent_problems takes the defect branch (DEFECT_FIELDS but Root cause) and skips check_topics
+  - test: tests/test_sdd.py::IntentApproveTests.test_REQ_APR_008_S3_approve_intent_on_a_defect_checks_its_fields_not_its_topics
+  - red: pre-existing (after T1) — intent_problems checks only the Intent and Scope, so no topic or field check blocks a defect yet; T4 and T7 add them and this test guards the defect branch
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T3 REQ-APR-008.N1 Refuse approve intent with empty evidence, proposal.md unchanged
+  - tier: light
+  - also: expect pre-existing after the first APR-008 task: the evidence check comes first
+  - test: tests/test_sdd.py::IntentApproveTests.test_REQ_APR_008_N1_empty_evidence_is_refused_and_the_file_is_unchanged
+  - red: pre-existing (after T1) — cmd_approve checks the evidence before every gate, so the empty evidence is already refused
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T4 REQ-APR-008.N2 Refuse approve intent when the interview is not covered (must-never row removed), the topic line printed
+  - tier: mid
+  - also: changes existing code: intent_problems runs check_topics on a scratch Report and drops its warnings
+  - test: tests/test_sdd.py::IntentApproveTests.test_REQ_APR_008_N2_an_uncovered_interview_is_refused_with_the_topic_line
+  - red: AssertionError: 0 != 1 : 0001-x: intent approved; the intent is locked (1 tests, failures=1: intent_problems runs no topic check yet)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T5 REQ-APR-008.N3 Refuse approve intent with an open clarification marker in Scope
+  - tier: mid
+  - also: changes existing code: intent_problems counts open-question markers (the NEEDS-CLARIFICATION form) in Intent and Scope only
+  - test: tests/test_sdd.py::IntentApproveTests.test_REQ_APR_008_N3_an_open_marker_in_the_scope_is_refused
+  - red: AssertionError: 0 != 1 : 0001-x: intent approved; the intent is locked (1 tests, failures=1: no open-question count in intent_problems)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T6 REQ-APR-008.N4 Refuse approve intent when the Intent section holds only the template comment
+  - tier: light
+  - also: expect pre-existing after the first APR-008 task if intent_problems tests the Intent first; otherwise add the check there (the Scope-empty refusal of design.md goes in the same place)
+  - test: tests/test_sdd.py::IntentApproveTests.test_REQ_APR_008_N4_an_intent_with_only_the_template_comment_is_refused
+  - red: pre-existing (after T1) — intent_problems tests the Intent first and a comment-only Intent has no text after the comments are stripped
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T7 REQ-APR-008.N5 Refuse approve intent for a defect change with an empty field (Expected behavior), the Defect line printed
+  - tier: mid
+  - also: expect pre-existing after the APR-008 S3 task if the defect branch prints Defect lines through the existing field check; otherwise add the refusal
+  - test: tests/test_sdd.py::IntentApproveTests.test_REQ_APR_008_N5_a_defect_with_an_empty_field_is_refused_with_the_defect_line
+  - red: AssertionError: 0 != 1 : 0001-x: intent approved; the intent is locked (1 tests, failures=1: no Defect field check yet)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T8 REQ-APR-008.N6 Refuse approve intent past clarifying (spec-approved)
+  - tier: light
+  - also: expect pre-existing after the first APR-008 task: the status check
+  - test: tests/test_sdd.py::IntentApproveTests.test_REQ_APR_008_N6_a_change_past_clarifying_is_refused
+  - red: pre-existing (after T1) — approve_intent checks the status before anything else, so a spec-approved change is already refused
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T9 REQ-APR-008.N7 Refuse a second approve intent, still one intent row
+  - tier: light
+  - also: expect pre-existing after the first APR-008 task if the branch checks for an existing row; otherwise add the check
+  - test: tests/test_sdd.py::IntentApproveTests.test_REQ_APR_008_N7_a_second_intent_approval_is_refused
+  - red: pre-existing (after T1) — approve_intent already refuses when the approvals hold an intent row
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T10 REQ-APR-008.B1 A marker outside the intent (spec-delta.md) does not block approve intent
+  - tier: light
+  - also: expect pre-existing after the first APR-008 task: guard, intent_problems reads the intent only (no analyze())
+  - test: tests/test_sdd.py::IntentApproveTests.test_REQ_APR_008_B1_a_marker_outside_the_intent_does_not_block_it
+  - red: pre-existing (after T1) — intent_problems reads only the main file's Intent and Scope, so a marker in spec-delta.md is never seen
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T11 REQ-APR-008.B2 An unknown topic row is a warning: approve intent still succeeds
+  - tier: light
+  - also: expect pre-existing after the APR-008 N2 task: guard, warnings are dropped
+  - test: tests/test_sdd.py::IntentApproveTests.test_REQ_APR_008_B2_an_unknown_topic_is_a_warning_not_a_refusal
+  - red: pre-existing (after T4) — the scratch Report from check_topics keeps its warnings out of the refusal, so an unknown topic is only a warning
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T12 REQ-APR-009.S1 Requirements and design edits after approve intent raise no lock error at the spec stage
+  - tier: light
+  - also: expect pre-existing: guard, nothing locks Requirements before the spec gate (REQ-APR-008 S1 stores no spec_hash)
+  - test: tests/test_sdd.py::IntentLockTests.test_REQ_APR_009_S1_requirements_and_design_edits_raise_no_lock_error
+  - red: pre-existing (after T1) — nothing locks Requirements or design.md before the spec gate: approve intent (T1) stores no spec_hash and the intent lock is not built yet
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T13 REQ-APR-009.S2 approve amend accepts an open change that holds an intent row: one amend row, status unchanged, new intent_hash
+  - tier: strong
+  - also: changes existing code: the amend branch of cmd_approve gains the open-change path (status draft or clarifying with an "intent" cell) that compares and relocks intent_hash, restores the file when analyze() fails, prints the intent-locked message; without an intent row the AMENDABLE refusal stays
+  - test: tests/test_sdd.py::IntentLockTests.test_REQ_APR_009_S2_approve_amend_relocks_the_intent_of_an_open_change
+  - red: AssertionError: 1 != 0 : error: change is 'draft': amendments apply to an approved, unfinished change (1 tests, failures=1: the amend branch has no open-change path)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T14 REQ-APR-009.S3 After the amendment the spec gate approves: Approvals hold intent, amend, spec
+  - tier: light
+  - also: expect pre-existing after the APR-009 S2 task
+  - test: tests/test_sdd.py::IntentLockTests.test_REQ_APR_009_S3_after_the_amendment_the_spec_gate_approves
+  - red: pre-existing (after T13) — the open-change amend path writes the amend row and the new intent_hash, and the spec gate reads neither, so it approves
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T15 REQ-APR-009.N1 check reports the intent lock error when one word of the Intent changed, no file changed
+  - tier: strong
+  - also: new mechanism: in analyze(), after the spec lock, effective in UNLOCKED_STATUSES and an "intent" cell and intent_hash and intent_hash(text) != stored raise INTENT_LOCK_ERROR
+  - test: tests/test_sdd.py::IntentLockTests.test_REQ_APR_009_N1_an_edited_intent_word_is_the_lock_error
+  - red: AssertionError: 0 != 1 : check 0001-x (stage: spec, assurance: internal) (1 tests, failures=1: analyze() has no intent lock yet)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T16 REQ-APR-009.N2 The lock covers an edited Topics answer
+  - tier: light
+  - also: expect pre-existing after the APR-009 N1 task if intent_hash covers Topics; otherwise extend it
+  - test: tests/test_sdd.py::IntentLockTests.test_REQ_APR_009_N2_the_lock_covers_an_edited_topics_answer
+  - red: pre-existing (after T15) — intent_hash already hashes the Topics rows (OPTIONAL_LOCKED), so an edited answer is the lock error
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T17 REQ-APR-009.N3 The lock covers a Terms row added
+  - tier: light
+  - also: expect pre-existing after the APR-009 N1 task if intent_hash covers Terms; otherwise extend it
+  - test: tests/test_sdd.py::IntentLockTests.test_REQ_APR_009_N3_the_lock_covers_a_terms_row_added
+  - red: pre-existing (after T15) — intent_hash already hashes a Terms section once it holds text
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T18 REQ-APR-009.N4 approve spec refuses an edited intent: the lock error printed, status stays draft
+  - tier: light
+  - also: expect pre-existing after the APR-009 N1 task: every gate runs analyze()
+  - test: tests/test_sdd.py::IntentLockTests.test_REQ_APR_009_N4_approve_spec_refuses_an_edited_intent
+  - red: pre-existing (after T15) — every gate runs analyze(), which reports the intent lock error and refuses
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T19 REQ-APR-009.N5 approve amend without a new Amendments entry is refused, the lock error stays
+  - tier: light
+  - also: expect pre-existing after the APR-009 S2 task: the log-the-amendment check
+  - test: tests/test_sdd.py::IntentLockTests.test_REQ_APR_009_N5_approve_amend_without_a_logged_amendment_is_refused
+  - red: pre-existing (after T15) — the amend path already requires a logged Amendments entry before it relocks
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T20 REQ-APR-009.N6 approve amend with the intent unedited: nothing to amend
+  - tier: light
+  - also: expect pre-existing after the APR-009 S2 task
+  - test: tests/test_sdd.py::IntentLockTests.test_REQ_APR_009_N6_approve_amend_with_the_intent_unedited_has_nothing_to_amend
+  - red: pre-existing (after T15) — the open-change amend path already refuses when the intent hash is unchanged
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T21 REQ-APR-009.N7 approve amend on a draft with no intent row keeps today's AMENDABLE refusal
+  - tier: light
+  - also: expect pre-existing: guard for unchanged behavior (mutation M3)
+  - test: tests/test_sdd.py::IntentLockTests.test_REQ_APR_009_N7_approve_amend_on_a_draft_with_no_intent_row_keeps_the_amendable_refusal
+  - red: pre-existing (after T15) — the AMENDABLE check still refuses a draft with no intent row
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T22 REQ-APR-009.N8 The lock covers a defect change's Symptom
+  - tier: mid
+  - also: expect pre-existing after the APR-009 N1 task if the Defect section is hashed; otherwise extend intent_hash
+  - test: tests/test_sdd.py::IntentLockTests.test_REQ_APR_009_N8_the_lock_covers_a_defect_symptom
+  - red: pre-existing (after T15) — intent_hash already hashes the Defect section, Symptom included
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T23 REQ-APR-009.N9 The lock covers a mini change's Intent
+  - tier: light
+  - also: expect pre-existing after the APR-009 N1 task: intent_hash reads the main file of either size
+  - test: tests/test_sdd.py::IntentLockTests.test_REQ_APR_009_N9_the_lock_covers_a_mini_intent
+  - red: pre-existing (after T15) — intent_hash reads the main file of either size, so a mini Intent edit is locked
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T24 REQ-APR-009.B1 Filling in a defect change's Root cause raises no lock error
+  - tier: mid
+  - also: changes existing code of the APR-009 N8 task if it hashed the whole Defect section: intent_hash drops the Root cause field line
+  - test: tests/test_sdd.py::IntentLockTests.test_REQ_APR_009_B1_filling_in_the_root_cause_raises_no_lock_error
+  - red: pre-existing (after T15) — intent_hash already drops the Root cause field line
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T25 REQ-APR-009.B2 A re-wrapped Scope line and an HTML comment in the Intent raise no lock error
+  - tier: light
+  - also: expect pre-existing after the APR-009 N1 task: same comment stripping and whitespace normalization as spec_hash
+  - test: tests/test_sdd.py::IntentLockTests.test_REQ_APR_009_B2_a_rewrapped_scope_line_and_a_comment_raise_no_lock_error
+  - red: pre-existing (after T15) — intent_hash strips comments and normalizes whitespace as spec_hash does
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T26 REQ-APR-009.B3 After approve spec an edited Scope line shows exactly one lock error (the spec lock's)
+  - tier: mid
+  - also: changes existing behavior if the intent lock fires after the spec gate: it must apply only while the effective status is draft or clarifying (UNLOCKED_STATUSES)
+  - test: tests/test_sdd.py::IntentLockTests.test_REQ_APR_009_B3_after_approve_spec_an_edited_scope_shows_only_the_spec_lock
+  - red: pre-existing (after T15) — the intent lock applies only while the effective status is in UNLOCKED_STATUSES, so only the spec lock fires
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T27 REQ-APR-009.B4 An edit undone exactly raises no lock error
+  - tier: light
+  - also: expect pre-existing after the APR-009 N1 task: the hash compares text
+  - test: tests/test_sdd.py::IntentLockTests.test_REQ_APR_009_B4_an_edit_undone_exactly_raises_no_lock_error
+  - red: pre-existing (after T15) — the hash compares text, so an undone edit matches the stored hash
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T28 REQ-APR-005.S1 REQ-APR-005.S2 REQ-APR-005.S3 A spec or plan approval with --ultra records the marked row, moves and locks as the unmarked one (standard spec, standard plan, mini plan)
+  - tier: strong
+  - also: changes existing code: the --ultra flag on the approve parser, cmd_approve passes "spec (ultra)"/"plan (ultra)" to append_approval; the Givens now hold an "intent" row (a real approve intent where the change allows it); scaffolding folded in: ULTRA_GATES, run_in_ultra, the UltraApproveTests helpers
+  - test: tests/test_sdd.py::UltraApproveTests.test_REQ_APR_005_S1_S2_S3_ultra_approval_records_the_marked_row_and_moves_and_locks
+  - red: AssertionError: 2 != 0 : usage: sdd.py [-h] [--root ROOT] (1 tests, failures=1: approve has no --ultra flag)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T29 REQ-APR-005.S4 A change approved with a marked spec row passes check: the marked row counts as the spec approval
+  - tier: mid
+  - also: given gains the intent row (S1 change); changes existing behavior: analyze() maps each marked cell to its gate before the required-approvals loop
+  - test: tests/test_sdd.py::UltraApproveTests.test_REQ_APR_005_S4_a_marked_spec_row_counts_as_the_spec_approval_in_check
+  - red: AssertionError: 1 != 0 : check ... status is 'spec-approved' but no spec approval is recorded (1 tests, failures=1: a marked row is not counted as the spec)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T30 REQ-APR-005.B1 A plan --ultra after an unmarked spec row: both rows kept, the change counts as run in ultra
+  - tier: light
+  - also: expect pre-existing after the first APR-005 task; the Given holds the "intent" row
+  - test: tests/test_sdd.py::UltraApproveTests.test_REQ_APR_005_B1_a_plan_ultra_after_an_unmarked_spec_row_keeps_both_rows
+  - red: pre-existing (after T28) — the plan branch already writes the marked row beside the kept rows and run_in_ultra reads it
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T31 REQ-APR-005.B2 An approval without --ultra still writes the unmarked row
+  - tier: light
+  - also: expect pre-existing: guard for unchanged behavior (FM5)
+  - test: tests/test_sdd.py::UltraApproveTests.test_REQ_APR_005_B2_an_approval_without_ultra_still_writes_the_unmarked_row
+  - red: pre-existing (after T28) — the unmarked approval already writes the plain row (unchanged behavior guard)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T32 REQ-APR-005.N1 Refuse spec --ultra with empty evidence
+  - tier: light
+  - also: expect pre-existing after the first APR-005 task: the evidence check comes first
+  - test: tests/test_sdd.py::UltraApproveTests.test_REQ_APR_005_N1_spec_ultra_with_empty_evidence_is_refused
+  - red: pre-existing (after T28) — the evidence check comes first and already refuses
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T33 REQ-APR-005.N2 Refuse spec --ultra with an open question
+  - tier: light
+  - also: the fixture holds an intent row so the later error shows (the intent refusal now comes first); expect pre-existing after the first APR-005 task
+  - test: tests/test_sdd.py::UltraApproveTests.test_REQ_APR_005_N2_spec_ultra_with_an_open_question_is_refused
+  - red: pre-existing (after T28) — the open-question refusal is shared with the unmarked gate
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T34 REQ-APR-005.N3 Refuse spec --ultra on an already approved change
+  - tier: light
+  - also: the fixture holds an intent row so the later error shows (the intent refusal now comes first); expect pre-existing after the first APR-005 task
+  - test: tests/test_sdd.py::UltraApproveTests.test_REQ_APR_005_N3_spec_ultra_on_an_already_approved_change_is_refused
+  - red: pre-existing (after T28) — the status check is shared with the unmarked gate
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T35 REQ-APR-005.N4 Refuse plan --ultra before design
+  - tier: light
+  - also: the fixture holds an intent row so the later error shows (the intent refusal now comes first); expect pre-existing after the first APR-005 task
+  - test: tests/test_sdd.py::UltraApproveTests.test_REQ_APR_005_N4_plan_ultra_before_design_is_refused
+  - red: pre-existing (after T28) — the design-first check is shared with the unmarked gate
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T36 REQ-APR-005.N5 Refuse plan --ultra while the analysis has an error
+  - tier: light
+  - also: the fixture holds an intent row so the later error shows (the intent refusal now comes first); expect pre-existing after the first APR-005 task
+  - test: tests/test_sdd.py::UltraApproveTests.test_REQ_APR_005_N5_plan_ultra_while_the_analysis_has_an_error_is_refused
+  - red: pre-existing (after T28) — the analyze refusal is shared with the unmarked gate
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T37 REQ-APR-005.N6 Refuse approve spec --ultra with no intent row, nothing written
+  - tier: mid
+  - also: changes existing code: in the spec branch, right after the size and status checks, `if args.ultra and "intent" not in approvals(...)` raises the error; the open-question and every later check stay after it; fixtures of N2-N5 (and S4, B1) get the intent row from a real approve intent where the change allows, a written row otherwise
+  - test: tests/test_sdd.py::UltraApproveTests.test_REQ_APR_005_N6_spec_ultra_with_no_intent_row_is_refused_and_nothing_is_written
+  - red: AssertionError: 0 != 1 : 0001-x: spec approved → spec-approved (1 tests, failures=1: --ultra accepted with no intent row)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T38 REQ-APR-005.N7 Refuse approve plan --ultra on a mini draft with no intent row
+  - tier: light
+  - also: expect pre-existing after the APR-005 N6 task if the plan branch got the same check; otherwise add it there
+  - test: tests/test_sdd.py::UltraApproveTests.test_REQ_APR_005_N7_plan_ultra_on_a_mini_draft_with_no_intent_row_is_refused
+  - red: AssertionError: 0 != 1 : 0001-x: plan approved → planned (1 tests, failures=1: --ultra accepted on a mini draft with no intent row)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T39 REQ-APR-005.B4 A Gate cell "Intent" (case variant) does not count as the intent row
+  - tier: light
+  - also: expect pre-existing after the APR-005 N6 task: exact-cell match, as the ultra cells (FM32)
+  - test: tests/test_sdd.py::UltraApproveTests.test_REQ_APR_005_B4_a_gate_cell_intent_in_another_case_is_not_the_intent_row
+  - red: AssertionError: 0 != 1 : 0001-x: spec approved → spec-approved (1 tests, failures=1: a case variant of the intent cell accepted)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T40 REQ-APR-005.B3 A hand-edited "Plan (Ultra)" cell is not marked: check reports the missing plan approval
+  - tier: light
+  - also: expect pre-existing: exact-match guard (FM4)
+  - test: tests/test_sdd.py::UltraApproveTests.test_REQ_APR_005_B3_a_hand_edited_plan_ultra_cell_is_not_marked
+  - red: pre-existing (after T29) — marked cells are matched exactly, so a case variant is an ordinary cell and check misses the plan row
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T41 REQ-APR-006.N1 REQ-APR-006.N2 results --ultra is refused for a standard and a mini change run in ultra, before any other error, no file changed
+  - tier: mid
+  - also: changes existing code: OPERATOR_GATES and the refusal in cmd_approve right after require_init()
+  - test: tests/test_sdd.py::UltraApproveTests.test_REQ_APR_006_N1_N2_results_ultra_is_refused_for_a_standard_and_a_mini_change_run_in_ultra
+  - red: AssertionError: ... not found in 'error: mini changes have no results gate' (1 tests, failures=1: results --ultra not refused as the operator's own)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T42 REQ-APR-006.N9 approve intent --ultra is refused, no intent row, proposal.md unchanged
+  - tier: light
+  - also: expect pre-existing after the APR-006 N1 task: OPERATOR_GATES lists intent
+  - test: tests/test_sdd.py::UltraApproveTests.test_REQ_APR_006_N9_intent_ultra_is_refused_and_no_intent_row_is_written
+  - red: AssertionError: 0 != 1 : 0001-x: intent approved (1 tests, failures=1: intent --ultra accepted)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T43 REQ-APR-006.N6 The refusal comes before the status error (results --ultra at implementing)
+  - tier: light
+  - also: expect pre-existing after the APR-006 N1 task
+  - test: tests/test_sdd.py::UltraApproveTests.test_REQ_APR_006_N6_the_refusal_comes_before_the_status_error
+  - red: AssertionError: ... not found in "error: change is 'implementing': results approval applies to a verifying change" (1 tests, failures=1: the status error came first)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T44 REQ-APR-006.N8 The refusal comes before the --evidence error (empty evidence)
+  - tier: mid
+  - also: changes existing behavior: the refusal must sit before the evidence check; moves the first lines of cmd_approve
+  - test: tests/test_sdd.py::UltraApproveTests.test_REQ_APR_006_N8_the_refusal_comes_before_the_evidence_error
+  - red: AssertionError: ... not found in "error: approval needs --evidence" (1 tests, failures=1: the evidence error came first)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T45 REQ-APR-006.N3 amend --ultra is refused, spec_hash and rows unchanged
+  - tier: light
+  - also: expect pre-existing after the APR-006 N1 task
+  - test: tests/test_sdd.py::UltraApproveTests.test_REQ_APR_006_N3_amend_ultra_is_refused_and_the_spec_hash_and_rows_are_unchanged
+  - red: AssertionError: 0 != 1 : 0001-x: amendment approved (1 tests, failures=1: amend --ultra accepted)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T46 REQ-APR-006.N4 constitution --ultra is refused, the constitution file untouched
+  - tier: light
+  - also: expect pre-existing after the APR-006 N1 task
+  - test: tests/test_sdd.py::UltraApproveTests.test_REQ_APR_006_N4_constitution_ultra_is_refused_and_the_constitution_is_untouched
+  - red: AssertionError: 0 != 1 : constitution approved (1 tests, failures=1: constitution --ultra accepted)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T47 REQ-APR-006.N5 design --ultra is refused, design-approvals.md untouched
+  - tier: light
+  - also: expect pre-existing after the APR-006 N1 task
+  - test: tests/test_sdd.py::UltraApproveTests.test_REQ_APR_006_N5_design_ultra_is_refused_and_the_design_approvals_are_untouched
+  - red: AssertionError: ... not found in 'error: no UI is set up' (1 tests, failures=1: design --ultra not refused as the operator's own)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T48 REQ-APR-006.N7 A hand-written "results (ultra)" row does not pass the results gate at verified
+  - tier: light
+  - also: expect pre-existing: the row is not a key of ULTRA_GATES
+  - test: tests/test_sdd.py::UltraApproveTests.test_REQ_APR_006_N7_a_hand_written_results_ultra_row_does_not_pass_the_results_gate
+  - red: pre-existing (after T29) — a "results (ultra)" cell is not a key of ULTRA_GATES, so it is never read as the results gate
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T49 REQ-APR-007.S1 approve results is accepted for a verify-ready mini change run in ultra, with the standard results checks
+  - tier: strong
+  - also: changes existing code: the size check in the results branch passes when run_in_ultra(text); the standard checks follow
+  - test: tests/test_sdd.py::UltraResultsTests.test_REQ_APR_007_S1_approve_results_is_accepted_for_a_mini_change_run_in_ultra
+  - red: AssertionError: 1 != 0 : error: mini changes have no results gate: use sdd.py advance verified (1 tests, failures=1: results refused as mini)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T50 REQ-APR-007.S2 archive accepts a mini change run in ultra after its results approval
+  - tier: light
+  - also: expect pre-existing after the APR-007 S1 task
+  - test: tests/test_sdd.py::UltraResultsTests.test_REQ_APR_007_S2_archive_accepts_a_mini_change_run_in_ultra_after_its_results_approval
+  - red: pre-existing (after T49) — archive takes any verified change whose verify check passes
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T51 REQ-APR-007.S3 A standard change run in ultra still approves results as before
+  - tier: light
+  - also: expect pre-existing: guard for unchanged behavior
+  - test: tests/test_sdd.py::UltraResultsTests.test_REQ_APR_007_S3_a_standard_change_run_in_ultra_still_approves_results
+  - red: pre-existing (after T28) — the standard results branch never read the ultra rows; the test needs --ultra approval from T28
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T52 REQ-APR-007.N7 A mini change not run in ultra keeps the "no results gate" refusal
+  - tier: light
+  - also: expect pre-existing: guard (FM11)
+  - test: tests/test_sdd.py::UltraResultsTests.test_REQ_APR_007_N7_a_mini_change_not_run_in_ultra_keeps_the_no_results_gate_refusal
+  - red: pre-existing (after T28) — the mini size check still refuses a change with no marked row; the test reads run_in_ultra, added in T28
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T53 REQ-APR-007.N5 approve results on a mini change run in ultra at implementing is refused (status error)
+  - tier: light
+  - also: expect pre-existing after the APR-007 S1 task
+  - test: tests/test_sdd.py::UltraResultsTests.test_REQ_APR_007_N5_approve_results_at_implementing_is_refused
+  - red: pre-existing (after T49) — the standard status check follows the size check
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T54 REQ-APR-007.N4 approve results on a mini change run in ultra with a GAPS verdict is refused
+  - tier: light
+  - also: expect pre-existing after the APR-007 S1 task
+  - test: tests/test_sdd.py::UltraResultsTests.test_REQ_APR_007_N4_approve_results_with_a_gaps_verdict_is_refused
+  - red: pre-existing (after T49) — the standard verdict check follows the size check
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T55 REQ-APR-007.N1 advance verified is refused for a mini change run in ultra at verifying
+  - tier: strong
+  - also: changes existing code: cmd_advance gains the verifying-to-verified branch for run_in_ultra, before defect_gate
+  - test: tests/test_sdd.py::UltraResultsTests.test_REQ_APR_007_N1_advance_verified_is_refused_for_a_mini_change_run_in_ultra
+  - red: AssertionError: 0 != 1 : 0001-x: verifying → verified (1 tests, failures=1: advance verified accepted in ultra)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T56 REQ-APR-007.N2 archive refuses a mini change run in ultra still at verifying
+  - tier: light
+  - also: expect pre-existing after the APR-007 N1 task: archive needs a verified change
+  - test: tests/test_sdd.py::UltraResultsTests.test_REQ_APR_007_N2_archive_refuses_a_mini_change_run_in_ultra_still_at_verifying
+  - red: pre-existing (after T55) — archive already needs a verified change, and advance verified is now refused
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T57 REQ-APR-007.B1 advance verified still works for a mini change not run in ultra
+  - tier: light
+  - also: expect pre-existing: guard
+  - test: tests/test_sdd.py::UltraResultsTests.test_REQ_APR_007_B1_advance_verified_still_works_for_a_mini_change_not_run_in_ultra
+  - red: pre-existing (after T28) — a mini change with no marked row passes run_in_ultra (added in T28) as false
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T58 REQ-APR-007.N9 A standard change run in ultra keeps its own advance verified refusal
+  - tier: light
+  - also: expect pre-existing: guard on the standard branch, which comes first
+  - test: tests/test_sdd.py::UltraResultsTests.test_REQ_APR_007_N9_a_standard_change_run_in_ultra_keeps_its_own_advance_verified_refusal
+  - red: pre-existing (after T28) — the standard verified branch comes before the ultra branch; the test needs --ultra approval from T28
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T59 REQ-APR-007.B4 advance implementing from verifying is not refused for a mini change run in ultra
+  - tier: light
+  - also: expect pre-existing after the APR-007 N1 task: the refusal is for the move to verified only (FM27)
+  - test: tests/test_sdd.py::UltraResultsTests.test_REQ_APR_007_B4_advance_implementing_from_verifying_is_not_refused_in_ultra
+  - red: pre-existing (after T55) — the ultra refusal tests the target verified only
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T60 REQ-APR-007.N8 check reports the missing results row for a mini change run in ultra at verified
+  - tier: strong
+  - also: changes existing code: analyze() adds ("verified", "results") to the required approvals of a mini change run in ultra
+  - test: tests/test_sdd.py::UltraResultsTests.test_REQ_APR_007_N8_check_reports_the_missing_results_row_at_verified
+  - red: AssertionError: 0 != 1 : check 0001-x (stage: verify, assurance: internal) (1 tests, failures=1: verified with no results row passes check)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T61 REQ-APR-007.N3 archive refuses a hand-set verified mini change run in ultra with no results row
+  - tier: light
+  - also: expect pre-existing after the APR-007 N8 task: archive runs the verify check
+  - test: tests/test_sdd.py::UltraResultsTests.test_REQ_APR_007_N3_archive_refuses_a_hand_set_verified_change_run_in_ultra_with_no_results_row
+  - red: pre-existing (after T60) — archive runs the verify check, which now asks for the results row
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T62 REQ-APR-007.B2 check at verifying does not ask for the results row
+  - tier: light
+  - also: expect pre-existing after the APR-007 N8 task
+  - test: tests/test_sdd.py::UltraResultsTests.test_REQ_APR_007_B2_check_at_verifying_does_not_ask_for_the_results_row
+  - red: pre-existing (after T60) — the results row is required at verified only
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T63 REQ-APR-007.N10 advance verified from blocked, with no results row, fails the verify check for a mini change run in ultra
+  - tier: mid
+  - also: expect pre-existing after the APR-007 N8 task if analyze() uses the effective status; otherwise fix there
+  - test: tests/test_sdd.py::UltraResultsTests.test_REQ_APR_007_N10_advance_verified_from_blocked_with_no_results_row_fails_the_verify_check
+  - red: pre-existing (after T60) — analyze() uses the effective status of a blocked change
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T64 REQ-APR-007.B3 A mini change run in ultra blocked from verified returns with advance verified when the results row exists
+  - tier: light
+  - also: expect pre-existing: the blocked branch comes first (FM14)
+  - test: tests/test_sdd.py::UltraResultsTests.test_REQ_APR_007_B3_a_change_run_in_ultra_blocked_from_verified_returns_with_advance_verified
+  - red: pre-existing (after T28) — the blocked branch of advance runs the verify check, which the results row satisfies; the test needs --ultra approval from T28
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T65 REQ-DEF-007.N8 approve results on a mini change run in ultra is refused for a blocking defect, and nothing else is shown
+  - tier: mid
+  - also: expect pre-existing after the APR-007 S1 task if defect_gate runs there first; otherwise place it before the verify check
+  - test: tests/test_sdd.py::DefectBlockTests.test_REQ_DEF_007_N8_approve_results_on_a_mini_change_run_in_ultra_is_refused_for_a_blocking_defect
+  - red: pre-existing (after T55) — the results branch runs defect_gate before the verify check
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T66 REQ-DEF-007.N9 advance verified on a mini change run in ultra shows the ultra error, never a defect line
+  - tier: light
+  - also: expect pre-existing after the APR-007 N1 task: the ultra branch comes before defect_gate
+  - test: tests/test_sdd.py::DefectBlockTests.test_REQ_DEF_007_N9_advance_verified_on_a_mini_change_run_in_ultra_shows_the_ultra_error_and_no_defect_line
+  - red: pre-existing (after T55) — the ultra advance branch comes before defect_gate
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T67 REQ-DEF-007.S1 REQ-DEF-007.S2 REQ-DEF-007.S3 REQ-DEF-007.N1 REQ-DEF-007.N2 REQ-DEF-007.N3 REQ-DEF-007.N4 REQ-DEF-007.N5 REQ-DEF-007.N6 REQ-DEF-007.N7 REQ-DEF-007.B1 REQ-DEF-007.B2 REQ-DEF-007.B3 REQ-DEF-007.B4 REQ-DEF-007.B5 The existing defect gate keeps its behavior under the amended wording
+  - tier: light
+  - also: expect pre-existing: the amended requirement only adds the run-in-ultra case; these tests already exist, re-run them as a guard
+  - test: tests/test_sdd.py::DefectBlockTests
+  - red: pre-existing (after T66) — the amended requirement adds only the run-in-ultra case; the existing defect tests are the guard, and the class also holds the N8 and N9 tests of T65 and T66, which need this change's code
+  - green: 15 passed, 0 failed, 0 errors, 0 skipped (15 tests) in 2.6s
+- [x] T68 REQ-ORC-013.S1 REQ-ORC-013.S2 REQ-ORC-013.S4 new writes execution-log.md (header and separator only) for standard, mini and defect changes and names it
+  - tier: mid
+  - also: changes existing code: EXECUTION_LOG_TEXT and EXECUTION_LOG constants, cmd_new writes it and the created line names it
+  - test: tests/test_sdd.py::ExecutionLogTests.test_REQ_ORC_013_S1_S2_S4_new_writes_an_empty_execution_log_for_every_size_and_type
+  - red: AssertionError: False is not true : ('standard', 'feature', ...) (1 tests, failures=1: new writes no execution-log.md)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T69 REQ-ORC-013.N4 A refused new leaves no change folder and no log
+  - tier: light
+  - also: expect pre-existing: the slug check comes before the folder is made
+  - test: tests/test_sdd.py::ExecutionLogTests.test_REQ_ORC_013_N4_a_refused_new_leaves_no_change_folder_and_no_log
+  - red: pre-existing — the slug check comes before the folder is made
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T70 REQ-ORC-013.S3 archive carries execution-log.md with the folder, byte for byte
+  - tier: light
+  - also: expect pre-existing after the ORC-013 S1 task: the folder move carries every file
+  - test: tests/test_sdd.py::ExecutionLogTests.test_REQ_ORC_013_S3_archive_carries_the_log_with_the_folder_byte_for_byte
+  - red: pre-existing (after T68) — archive moves the whole folder, log included
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T71 REQ-ORC-013.N1 Rows added to the log after approval are no amendment
+  - tier: light
+  - also: expect pre-existing: the log is not in STANDARD_FILES
+  - test: tests/test_sdd.py::ExecutionLogTests.test_REQ_ORC_013_N1_rows_added_to_the_log_after_approval_are_no_amendment
+  - red: AssertionError: False is not true (1 tests, failures=1: no log exists to gain rows)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T72 REQ-ORC-013.N2 A malformed log row is read by no check
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::ExecutionLogTests.test_REQ_ORC_013_N2_a_malformed_log_row_is_read_by_no_check
+  - red: pre-existing — no check reads execution-log.md
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T73 REQ-ORC-013.N3 A deleted log does not stop approve results and is not recreated
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::ExecutionLogTests.test_REQ_ORC_013_N3_a_deleted_log_does_not_stop_approve_results_and_is_not_recreated
+  - red: AssertionError: False is not true (1 tests, failures=1: new writes no log to delete)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T74 REQ-ORC-013.B1 A change created before this version, with no log, checks clean and no log is created
+  - tier: light
+  - also: expect pre-existing
+  - test: tests/test_sdd.py::ExecutionLogTests.test_REQ_ORC_013_B1_a_change_created_before_this_version_checks_clean_and_no_log_is_created
+  - red: AssertionError: False is not true (1 tests, failures=1: new writes no log to delete)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T75 REQ-ORC-014.S1 REQ-ORC-014.S2 init writes the new break rule in the SDD section, on a fresh folder and on a 1.4.0 section refreshed with --force
+  - tier: light
+  - also: changes existing code: templates/agents-section.md carries the REQ-ORC-014 text in place of the two-failed-fixes rule; the tests copy the 1.4.0 section text
+  - test: tests/test_sdd.py::AgentsRuleTests.test_REQ_ORC_014_S1_S2_init_writes_the_new_break_rule_on_a_fresh_folder_and_refreshes_a_140_section
+  - red: AssertionError: 'When something breaks: stop, analyze, replan, execute. ...' not found in the AGENTS.md text (1 tests, failures=1: init still writes the two-failed-fixes rule)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T76 REQ-ORC-014.N1 init without --force leaves a 1.4.0 AGENTS.md unchanged
+  - tier: light
+  - also: expect pre-existing: guard
+  - test: tests/test_sdd.py::AgentsRuleTests.test_REQ_ORC_014_N1_init_without_force_leaves_a_140_agents_file_unchanged
+  - red: pre-existing — init without --force refuses before writing AGENTS.md
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T77 REQ-ORC-014.B1 init --force appends one section when the markers are missing and keeps the old line
+  - tier: light
+  - also: expect pre-existing: guard; also the method text and release work listed in design.md (rule 1: verified by review, no test): method/ultra.md, SKILL.md, format.md (the intent and ultra Gate cells, the intent lock, the execution log, the ultra Answer form, the tier line), the phases (propose, quick, next, approve, clarify, tasks, implement, verify, amend, archive), the roles (implementer, planner, overview), the templates' gate comments, README, RELEASE_NOTES 1.5.0, version 1.5.0
+  - test: tests/test_sdd.py::AgentsRuleTests.test_REQ_ORC_014_B1_init_force_appends_one_section_when_the_markers_are_missing
+  - red: AssertionError: the appended section lacks the new rule (1 tests, failures=1: the template still holds the old rule; the append and the kept line already work)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T78 REQ-ORC-013.S2 REQ-ORC-013.S4 REQ-ORC-014.S2 Name these scenarios in their tests (Verifier gap F1: check --stage verify finds no test naming them)
+  - tier: light
+  - also: gap task from verification; the combined tests test_REQ_ORC_013_S1_S2_S4_… and test_REQ_ORC_014_S1_S2_… cover the behavior but the file never writes REQ_ORC_013_S2, REQ_ORC_013_S4 or REQ_ORC_014_S2 in a form the scenario pattern matches (for example subTest labels "REQ-ORC-013.S2", as the APR-008 test does)
+  - test: tests/test_sdd.py::ExecutionLogTests.test_REQ_ORC_013_S1_S2_S4_new_writes_an_empty_execution_log_for_every_size_and_type
+  - red: pre-existing (after T68) — the behavior is covered by the combined tests; only the scenario names were missing, now subTest labels REQ-ORC-013.S2, S4 and REQ-ORC-014.S2 (AgentsRuleTests also run: 3 passed)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T79 REQ-APR-005.N3 REQ-APR-005.B3 Set up the Givens these tests skip and assert the missing Then parts (Verifier gap F2)
+  - tier: light
+  - also: gap task from verification; N3: approve the spec with --ultra first, assert still exactly one "spec (ultra)" row; B3: a mini change at implementing whose only row is hand-edited to "Plan (Ultra)", assert the exact error "status is 'implementing' but no plan approval is recorded in ## Approvals" and no file changed
+  - test: tests/test_sdd.py::UltraApproveTests
+  - red: pre-existing (after T28) — the strengthened N3 (a marked spec row first) and B3 (a mini at implementing with one 'Plan (Ultra)' row, exact error, no file changed) pass at once: the refusals already exist
+  - green: 21 passed, 0 failed, 0 errors, 0 skipped (21 tests) in 1.2s
+- [x] T80 REQ-APR-006.N1 REQ-APR-006.N2 REQ-APR-006.N3 REQ-APR-006.N5 REQ-APR-006.N7 REQ-APR-006.N8 Set up the Givens these tests skip and assert the missing Then parts (Verifier gap F3)
+  - tier: light
+  - also: gap task from verification; N1, N2, N8: verify-ready changes run in ultra (status verifying, assert it stays verifying); N3: a change at implementing; N5: a project with a UI whose design changed since approval, specs/design-approvals.md byte-for-byte unchanged; N7: Approvals holding "spec (ultra)", "plan (ultra)" and "results (ultra)", and no file changed by check
+  - test: tests/test_sdd.py::UltraApproveTests
+  - red: pre-existing (after T28) — the strengthened N1, N2, N3, N5, N7 and N8 Givens (verify-ready changes, implementing, a UI with a changed design, marked rows) pass at once: the operator-only refusal already exists
+  - green: 21 passed, 0 failed, 0 errors, 0 skipped (21 tests) in 1.2s
+- [x] T81 REQ-APR-008.N8 approve intent refuses an empty Scope (amendment A3, Verifier finding F5)
+  - tier: light
+  - also: expect pre-existing (after T1): intent_problems already refuses an empty Scope; add a Mutations entry for that refusal once green
+  - test: tests/test_sdd.py::IntentApproveTests.test_REQ_APR_008_N8_an_intent_with_only_the_template_comment_in_the_scope_is_refused
+  - red: pre-existing (after T1) — intent_problems already refuses a Scope holding only the template comment
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+
+## Mutations
+
+<!-- New rules (the approve intent branch and each intent refusal, intent_hash, the intent lock in analyze, the open-change amend path, the ultra intent-row refusal, run_in_ultra, the marked-row mapping in analyze, the OPERATOR_GATES refusal, the advance refusal, the mini results size check, the mini results requirement, the log write): the Implementer adds one entry each once its task is green (planner.md). Changed rules whose line stays as is, written now: -->
+- M1 REQ-APR-007.N9 skill/sdd/scripts/sdd.py
+  - find: `    elif size == "standard" and target == "verified":`
+  - replace: `    elif False:`
+- M2 REQ-DEF-007.N8 skill/sdd/scripts/sdd.py
+  - find: `        defect_gate(project, path.parent.name)`
+  - replace: `        pass`
+- M3 REQ-APR-009.N7 skill/sdd/scripts/sdd.py
+  - find: `    if status not in AMENDABLE:`
+  - replace: `    if False:`
+- M4 REQ-APR-008.S1 skill/sdd/scripts/sdd.py
+  - find: `    append_approval(path, "intent", evidence)`
+  - replace: `    pass`
+- M5 REQ-APR-008.N6 skill/sdd/scripts/sdd.py
+  - find: `    if status not in UNLOCKED_STATUSES:`
+  - replace: `    if False:`
+- M6 REQ-APR-008.N7 skill/sdd/scripts/sdd.py
+  - find: `    if "intent" in approvals(text):`
+  - replace: `    if False:`
+- M7 REQ-APR-008.N4 skill/sdd/scripts/sdd.py
+  - find: `    if not secs.get("Intent", "").strip():`
+  - replace: `    if False:`
+- M8 REQ-APR-009.N1 skill/sdd/scripts/sdd.py
+  - find: `[(name, secs) for name in INTENT_SECTIONS]`
+  - replace: `[(name, secs) for name in ()]`
+- M9 REQ-APR-009.B1 skill/sdd/scripts/sdd.py
+  - find: `!= "root cause"]`
+  - replace: `!= "never"]`
+- M10 REQ-APR-008.N2 skill/sdd/scripts/sdd.py
+  - find: `        if found:`
+  - replace: `        if False:`
+- M11 REQ-APR-008.S3 skill/sdd/scripts/sdd.py
+  - find: `    elif fm.get("type") in ("feature", "hardening"):`
+  - replace: `    if fm.get("type") in ("feature", "hardening", "defect"):`
+- M12 REQ-APR-008.N3 skill/sdd/scripts/sdd.py
+  - find: `    if open_questions:`
+  - replace: `    if False:`
+- M13 REQ-APR-008.N5 skill/sdd/scripts/sdd.py
+  - find: `        if empty:`
+  - replace: `        if False:`
+- M14 REQ-APR-009.S2 skill/sdd/scripts/sdd.py
+  - find: `        return amend_intent(project, path, status, evidence)`
+  - replace: `        pass`
+- M15 REQ-APR-009.N1 skill/sdd/scripts/sdd.py
+  - find: `        err(INTENT_LOCK_ERROR)`
+  - replace: `        pass`
+- M16 REQ-APR-009.B3 skill/sdd/scripts/sdd.py
+  - find: `    if (effective in UNLOCKED_STATUSES and "intent" in recorded and fm.get("intent_hash")`
+  - replace: `    if ("intent" in recorded and fm.get("intent_hash")`
+- M17 REQ-APR-005.S1 skill/sdd/scripts/sdd.py
+  - find: `"spec (ultra)" if args.ultra else "spec"`
+  - replace: `"spec"`
+- M18 REQ-APR-005.S2 skill/sdd/scripts/sdd.py
+  - find: `"plan (ultra)" if args.ultra else "plan"`
+  - replace: `"plan"`
+- M19 REQ-APR-005.S4 skill/sdd/scripts/sdd.py
+  - find: `ULTRA_GATES.get(gate.strip(), gate)`
+  - replace: `gate`
+- M20 REQ-APR-005.N6 skill/sdd/scripts/sdd.py
+  - find: `    if args.ultra and "intent" not in [gate.strip() for gate in approvals(path.read_text())]:`
+  - replace: `    if False:`
+- M21 REQ-APR-006.N1 skill/sdd/scripts/sdd.py
+  - find: `    if args.ultra and args.gate in OPERATOR_GATES:`
+  - replace: `    if False:`
+- M22 REQ-APR-007.S1 skill/sdd/scripts/sdd.py
+  - find: `        if size != "standard" and not run_in_ultra(path.read_text()):  # REQ-APR-007`
+  - replace: `        if size != "standard":`
+- M23 REQ-APR-007.N1 skill/sdd/scripts/sdd.py
+  - find: `    elif status == "verifying" and target == "verified" and run_in_ultra(text):  # REQ-APR-007`
+  - replace: `    elif False:`
+- M24 REQ-APR-007.N1 skill/sdd/scripts/sdd.py
+  - find: `    return any(gate.strip() in ULTRA_GATES for gate in approvals(text))`
+  - replace: `    return False`
+- M25 REQ-APR-007.N8 skill/sdd/scripts/sdd.py
+  - find: `    if size == "mini" and run_in_ultra(text):  # REQ-APR-007: the operator approves its results too`
+  - replace: `    if False:`
+- M26 REQ-ORC-013.S1 skill/sdd/scripts/sdd.py
+  - find: `    (folder / EXECUTION_LOG).write_text(EXECUTION_LOG_TEXT)  # REQ-ORC-013`
+  - replace: `    pass`
+- M27 REQ-APR-008.N8 skill/sdd/scripts/sdd.py
+  - find: `    if not secs.get("Scope", "").strip():`
+  - replace: `    if False:`

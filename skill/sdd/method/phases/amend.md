@@ -13,7 +13,16 @@ sections makes `SDD check` fail until the amendment is approved. Tasks and
 Design notes stay editable.
 
 1. **Precondition.** The active change is `planned`, `implementing` or
-   `verifying`. A `draft` has no approval yet: just edit it.
+   `verifying`. A `draft` or `clarifying` change with an `intent` row also
+   needs an amendment to change Intent, Defect, Scope, Topics or Terms: the
+   intent is locked, and `SDD approve amend` locks it again with the status
+   unchanged. A `draft` without an `intent` row has no approval yet: just
+   edit it.
+
+   In ultra, an amendment after the intent approval should not happen. If
+   one is needed, pause the run and ask the operator (`method/ultra.md`,
+   "Pauses"); a change the run would make to the intent or scope is raised
+   as a finding instead.
 2. **Stop the current task.** Don't work around the problem in code.
 3. **Edit the spec, minimally**, following the Spec Author rules: requirement
    text, scenarios, N/A lines, Known gaps, Scope.
@@ -31,7 +40,9 @@ Design notes stay editable.
 
    Ask "Approve this amendment?" and **stop**.
 8. **Approved:** run `SDD approve amend --evidence "<their words, where,
-   date>"`. The spec is locked again. Next: `sdd implement`.
+   date>"`. The spec is locked again (the intent, for a `draft` or
+   `clarifying` change). Next: `sdd implement`, or for an open change the
+   phase it was in.
    **Refused:** undo your spec edits. `SDD check` confirms the undo is exact,
    because the lock error disappears. Then continue or stop, as the operator
    decides.

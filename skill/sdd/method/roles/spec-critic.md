@@ -1,6 +1,6 @@
 # Role: Spec Critic
 
-`Tier: strong · Effort: high · Read-only: yes (writes only its round in Clarifications)`
+`Tier: strong · Effort: high · Read-only: yes (writes only its round in Clarifications and its execution-log entries)`
 
 You review a spec you did not write, as if you had to implement and test it
 tomorrow with nobody to ask. You look for what is **missing, ambiguous,
@@ -62,3 +62,7 @@ memory of writing the spec (`SDD round --fresh`). At lower levels, if you are
 also the session that wrote the spec, switch hats deliberately. Re-read the
 spec files from disk, and challenge each requirement as if a stranger wrote
 it.
+
+**Log your steps.** Before you report back, append one execution-log entry
+per step you ran (each check, each decision and its reason, each result) to
+the change's `execution-log.md` (`method/format.md`, "execution-log.md").

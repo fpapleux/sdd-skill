@@ -30,12 +30,14 @@ the full study in [sdd-skill-study.md](sdd-skill-study.md).
 | **Cheaper models for routine work** | Strong models are kept for hard tasks and review. In change 0005, 65 of 71 tasks ran on cheaper models. |
 | **Plain files, no lock-in** | Specs and state are plain files in git. Work moves between Claude Code and Codex. The script uses only the Python standard library. |
 
-> **Status: version 1.4.0, v1 complete.** The `mini` and `standard` sizes
+> **Status: version 1.5.0, v1 complete.** The `mini` and `standard` sizes
 > work end to end at every assurance level, and a scripted test runner runs
 > a task, a component or the full suite and reports the failed tests. Each
 > change starts with a proposal interview on a fixed set of topics, and
-> each project keeps a lexicon of its domain terms. A UI standard ships
-> with the skill (1.2.0). SDD is developed with SDD, at `production`
+> each project keeps a lexicon of its domain terms. On request, ultra mode
+> runs every step after your intent approval without you, up to a findings
+> report after verification, and every change keeps an execution log
+> (1.5.0). A UI standard ships with the skill (1.2.0). SDD is developed with SDD, at `production`
 > assurance. Next, in v2: impact-targeted testing, retiring resolved known
 > gaps, `harden`, releases, deploy and the rest of `production` assurance. One developer per codebase
 > today. What each version changed is in the [release notes](RELEASE_NOTES.md);
@@ -201,6 +203,18 @@ into `specs/lexicon.md`. This repository's own lexicon is
   until you approve a logged amendment (`/sdd amend`).
 - Results need a PASS verdict from the Verifier.
 - Each failure found during a run is logged as a defect for you to decide.
+- After the interview you can approve the documented intent
+  (`approve intent`); it is then locked like the spec.
+- **Ultra**, only when you ask for it (`/sdd ultra`, or "run this in
+  ultra"): after your intent approval the agent runs every step up to the
+  end of verification without you, records the spec and plan approvals as
+  `spec (ultra)` and `plan (ultra)` with your intent approval as evidence,
+  and answers the Critic's questions with the recommended option. It then
+  reports every finding, assumption, workaround and open defect, and goes
+  through each with you; the results approval stays yours, at any size.
+  Nothing is archived, merged, pushed or tagged before it.
+- Every change has an `execution-log.md`: one entry per agent step, with
+  timestamp, model, effort, action and result. The script never checks it.
 
 ### Roles
 
@@ -226,8 +240,8 @@ Where the host has subagents (Claude Code), the model you talk to is the
 hands each role's work to a subagent that reads the rest from `specs/`.
 
 - **Model by tier.** Each task in the plan carries a tier (`light`, `mid` or
-  `strong`), and the Implementer runs on that model. A task that fails twice
-  moves up one tier.
+  `strong`), and the Implementer runs on that model. A task moves up one
+  tier after each failed analysis, until `strong`.
 - **Independent review.** At `production` and above, the Spec Critic and the
   Verifier run as strong read-only subagents, and the review record says so.
   The script warns when it says otherwise.
@@ -433,7 +447,7 @@ script checks that it was done, the same way each time.
 | The approved spec is fingerprinted; any edit fails the check until amended. | Every scenario has a task, and a test that names its ID. | `mutate` breaks each rule in a scratch copy and expects a test to fail. |
 | Results need a PASS verdict, or nothing is marked verified. | The script merges each change into the living spec. | `analyze`, `next`, `sort-failures` and `defect` do the mechanical parts of review, so the model spends no tokens on them. |
 
-As of 1.4.0 the script is about 4,000 lines with 18 commands and 732 tests
+As of 1.5.0 the script is about 4,100 lines with 18 commands and 809 tests
 of its own. In change 0005, `replay` confirmed all 71 tasks and `mutate` caught
 all 59 planned mutations.
 
@@ -573,7 +587,7 @@ approval. Projects without a UI are not affected.
 | `sdd tasks` | Test-first plan, then the plan gate |
 | `sdd analyze` | Cross-artifact check: the design traces to the requirements, every failure mode has an outcome, every listed interface has a contract, plus clause and balance warnings. The plan gate runs it too. |
 | `sdd next` | List the steps to the next gate, then run them one by one; it stops at the gate |
-| `sdd approve` | Record your approval of the pending gate: constitution, spec, plan, results, an amendment, or the UI design |
+| `sdd approve` | Record your approval of the pending gate: constitution, intent, spec, plan, results, an amendment, or the UI design |
 | `sdd implement [T3\|T1-T45\|next\|all]` | Red → green → refactor, task by task; a range runs to its end on one authorization, with task, component and full-suite test levels |
 | `sdd amend "<reason>"` | Change the approved spec mid-work: logged, shown to you, approved |
 | `sdd bug "<symptom>"` | Defect change: reproduce, trace to the spec (violated requirement or spec gap), regression test first |
@@ -584,14 +598,17 @@ approval. Projects without a UI are not affected.
 ### Rules the agent follows
 
 Defined in [`skill/sdd/SKILL.md`](skill/sdd/SKILL.md):
-- Only you approve. Approvals are recorded with your words.
+- Only you approve. Approvals are recorded with your words. In ultra,
+  your intent approval is the evidence for the spec and plan approvals.
 - No production code before the plan is approved.
 - Test-first, always.
 - Files are the memory.
 - When the spec and reality disagree, the agent stops and asks.
-- **When something breaks: stop, analyze, think, plan, execute.** No blind
-  retries. After two failed fixes for the same problem, the agent reports to
-  you.
+- **When something breaks: stop, analyze, replan, execute.** No blind
+  retries and no brute force through a defect. Every workaround is reported
+  in the findings. After 5 analyses of the same problem, the agent asks you
+  for help; in ultra the run pauses until you can attend.
+- Every agent step is logged in the change's execution log.
 
 ## Current limitations
 
@@ -664,6 +681,7 @@ planned) or `specs/archive/` (done):
 | 0012 | The UI standard | done (1.2.0) |
 | 0032 | The proposal interview, the vision and domain in the constitution, the lexicon; carries 0019 (versioning and a GitHub tag per MINOR) | done (1.3.0) |
 | 0039 | Questions to the operator: no limit of 5, only substantive ones | done (1.4.0) |
+| 0040 | Ultra mode: every step after the intent approval runs without the operator, up to a findings report; an execution log in every change | done (1.5.0) |
 | 0009, 0010 | Retiring resolved known gaps; impact-targeted testing | draft, v2 |
 | 0013–0018, 0037 | UI: screen specs, other frameworks, template packs, visual tests, design import, existing projects, `ui update` by files | draft |
 | 0020, 0021 | Releases built once; deploy with its own approval, receipt and rollback | draft, v2 |

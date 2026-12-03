@@ -68,6 +68,15 @@ Maintained by `sdd.py archive`. Do not edit by hand. -->
 - The known gaps that 0008-run-plan left for the run plan, the baseline, run reuse and the red and green writer describe behavior this change removes. They stay in the living spec until a change can retire gaps (0009), and some then contradict it: "a large last-run.log is committed", "the project folder's absolute path is written as `.`", the run-of files, and the orchestration gaps about the run plan. Gaps this change repeats (a run that never ends, duplicate names, no platform) will be carried twice. (0011-trim-test-runner)
 - Whether a question is substantive is not checked by sdd.py; the rule is method text, verified by review and a dogfood run (project rule 1). (0039-substantive-questions)
 - The known-gap lines carried from 0003 in the analysis and orchestration capabilities still mention "more than 5 questions" until change 0009 retires known gaps. (0039-substantive-questions)
+- Ultra's agent behavior is method text, design work verified by review and a dogfood run under project rule 1, not sdd.py behavior: recognizing an ultra request in any words and never suggesting ultra; running clarify, design, tasks, analyze, implement and verify without the operator; answering the Critic's questions with the recommended option and recording each answer as an assumption and a finding; the single findings report after verification and the disposition discussion; raising a change to the approved intent or scope as a finding instead of amending it. (0040-ultra-mode)
+- Writing the execution log, one entry per agent step (every action, decision, test, plan and result) with timestamp, agent model, effort level, action and result, in normal and ultra mode, is method text under project rule 1; sdd.py does not check it (operator's answer). (0040-ultra-mode)
+- The replan rule and "after 5 analyses of the same problem, ask for help; in ultra, pause until the operator can attend" in SKILL.md, the implementer role and the next phase are method text under project rule 1. (0040-ultra-mode)
+- Tier escalation is method text under project rule 1, for design: after every failed analysis of a task, the Implementer moves up one tier (light to mid to strong) until strong, then keeps analyzing on strong up to 5 analyses of the same problem and asks the operator for help (operator's answer to Q1). This replaces "after two failed attempts" in the implementer role, in format.md's tier escalation line and in SKILL.md's Orchestration "Escalation"; sdd.py still only reads a task's tier history. (0040-ultra-mode)
+- In ultra, the run pauses at an amend, constitution or design approval as it does after 5 analyses, until the operator decides (Article 3); open defects stay undecided and go into the findings report, and the agent never runs `defect decide` in ultra; this is method text, not sdd.py behavior. (0040-ultra-mode)
+- Merging, pushing and tagging are not sdd.py commands: that ultra does none of them before the findings discussion is an agent rule, not enforced. (0040-ultra-mode)
+- `next` and `status` don't show that a change runs in ultra: `next` still prints the review gate for a mini change run in ultra, where `advance verified` refuses and points to `approve results`, and its gate lines still say the operator approves the spec and plan; neither names the intent approval step, and `next` does not show an intent edited after its approval at all: it still lists `sdd specify` and the spec gate, while `status` and `check` report the lock error. (0040-ultra-mode)
+- Changes created before this version, 0040 included, have no execution-log.md; the agent creates it when it starts logging. (0040-ultra-mode)
+- An ultra request made after a change's last marked gate is not seen by sdd.py, which knows ultra only from a "spec (ultra)" or "plan (ultra)" row: a mini change asked into ultra after its plan gate can still reach verified with `advance verified`. The agent rule still holds the results back until the findings discussion, but nothing enforces it. (0040-ultra-mode)
 
 ## Change history
 - 0002-subagent-fanout — Subagent fan-out: prime orchestrator, role tiers, scripted verification evidence (2026-10-18): added REQ-ORC-001, added REQ-ORC-002, added REQ-ORC-003
@@ -76,6 +85,7 @@ Maintained by `sdd.py archive`. Do not edit by hand. -->
 - 0011-trim-test-runner — Trim the test runner to run one step and report failures (2026-11-30): removed REQ-ORC-009, removed REQ-ORC-010, removed REQ-ORC-011
 - 0032-propose-interview — A formal proposal interview with a full topic set (2026-12-02): modified REQ-ORC-004, modified REQ-ORC-005
 - 0039-substantive-questions — Questions are limited to substantive ones, not to a count of five (2026-12-02): added REQ-ORC-012
+- 0040-ultra-mode — Ultra mode runs every step after the interview without the operator, and every change keeps an execution log (2026-12-03): added REQ-ORC-013, added REQ-ORC-014
 
 ## Requirements
 
@@ -275,4 +285,46 @@ its printed line shall end "then findings and the substantive questions".
 
 - N/A validation: only the count of questions changes; how a question and its answer are read is unchanged
 - N/A dependency: only the change's own files are read and written; nothing else is called
+- N/A access: sdd.py runs locally with no users or roles; who may run it is governed by the agent rules
+
+### REQ-ORC-013 Every new change starts with an empty execution log
+When the operator creates a change, at any size and type, sdd.py shall also
+create `execution-log.md` in the change's folder, holding a table header with
+the columns Timestamp, Agent model, Effort level, Action and Result and no
+entry, and name it in the output; sdd.py shall not read the log in any check,
+analysis, lock or gate, and archive shall carry it with the change's folder.
+
+| ID | Category | Given | When | Then |
+| --- | --- | --- | --- | --- |
+| S1 | happy | an initialized project | new parser --title "Parser" --capability parser=PAR --size standard | exit 0 · the change folder holds execution-log.md with the header row "\| Timestamp \| Agent model \| Effort level \| Action \| Result \|", its separator row and no other row · the output names execution-log.md |
+| S2 | happy | an initialized project | new fix --title "Fix" --capability parser=PAR (mini) | exit 0 · the folder holds spec.md and execution-log.md with the same header and no entry · the output names execution-log.md |
+| S4 | happy | an initialized project | new crash --title "Crash" --capability parser=PAR --type defect --size standard | exit 0 · the folder holds execution-log.md with the same header and no entry · proposal.md has its ## Defect section as today |
+| S3 | happy | a verified standard change whose execution-log.md holds 12 entries | archive | exit 0 · specs/archive/<id>/execution-log.md holds the same 12 entries byte-for-byte |
+| N1 | state | an otherwise clean standard change at spec-approved, its spec unedited since approval, whose execution-log.md gained 3 rows after approval | check | exit 0 · no amendment is reported · next prints no amend step |
+| N2 | validation | a standard draft, otherwise clean, whose execution-log.md holds a row with 2 cells and the text "Verdict: GAPS" | check --stage spec | exit 0 · no line mentions execution-log.md · no file changed |
+| N3 | dependency | a verifying standard change, verify-ready, whose execution-log.md was deleted | approve results --evidence "ok (operator)" | exit 0 · status verified · no file is created for the log |
+| N4 | validation | an initialized project | new "Bad Slug" --title "x" --capability parser=PAR | exit 1 · the slug error as today · no change folder · no execution-log.md |
+| B1 | boundary | a project with change 0040 created before this version, with no execution-log.md | check | exit 0 · no line mentions the log · no file is created |
+
+- N/A access: sdd.py runs locally with no users or roles; who writes log entries is governed by the agent rules
+
+### REQ-ORC-014 The agent rules written by init say to replan and ask for help after 5 analyses
+When the operator initializes a project, or refreshes it with `init --force`,
+sdd.py shall write in the SDD section of AGENTS.md the rule "When something
+breaks: stop, analyze, replan, execute. No blind retries and no brute force
+through a defect. After 5 analyses of the same problem, ask the operator for
+help. Report every workaround in the findings." in place of the rule "When
+something breaks: stop, analyze, think, plan, execute. No blind retries. After
+two failed fixes for the same problem, report to the operator.", leaving every
+line outside the section unchanged.
+
+| ID | Category | Given | When | Then |
+| --- | --- | --- | --- | --- |
+| S1 | happy | an empty folder | init --assurance internal | exit 0 · AGENTS.md's SDD section holds the new rule, ending "Report every workaround in the findings." · no line holds "two failed fixes" |
+| S2 | state | a project whose AGENTS.md holds "# My project" and the SDD section written by 1.4.0 between its markers | init --force | exit 0 · the section holds the new rule, ending "Report every workaround in the findings.", and not "two failed fixes" · "# My project" and every line outside the markers are unchanged · CLAUDE.md still holds one "@AGENTS.md" line |
+| N1 | state | an initialized project whose AGENTS.md holds the 1.4.0 section | init (no --force) | exit 1 · the "already initialized" error as today · AGENTS.md is byte-for-byte unchanged |
+| B1 | boundary | an initialized project whose AGENTS.md has no sdd:begin/sdd:end markers and holds the line "After two failed fixes, report" | init --force | exit 0 · the line is kept · one SDD section, holding the new rule, is appended at the end |
+
+- N/A validation: init takes no new input; --assurance is checked as before
+- N/A dependency: init writes the same files as before; only the section's text changes
 - N/A access: sdd.py runs locally with no users or roles; who may run it is governed by the agent rules

@@ -10,6 +10,72 @@ v1 increments 1–3 = 0.2–0.4).
 **Behavior** marks changes to what the skill or `sdd.py` does. Other entries
 are planning, specs and documentation.
 
+## 1.5.0 — 2026-12-03
+
+Ultra mode and an execution log in every change, by change 0040 (a
+`standard` change, 8 requirements, 100 scenarios, 81 tasks). On the
+operator's request, ultra runs every step after the operator's approval of
+the documented intent without them, up to the end of verification, then
+reports the findings and discusses their disposition with the operator. The
+suite is now 809 tests.
+
+- **Behavior:** `approve spec --ultra` and `approve plan --ultra` refuse a
+  change with no "intent" row, right after the gate's size and status
+  checks; otherwise they apply every check of the unmarked approval, record
+  the row as "spec (ultra)" or "plan (ultra)", and move and lock the change
+  as the unmarked approval does. A marked row counts as its gate's approval;
+  only those exact cells are marked (REQ-APR-005).
+- **Behavior:** the intent, results, amend, constitution and design
+  approvals refuse `--ultra`, right after the init check, with "the <gate>
+  approval is the operator's own: it cannot be marked ultra" (REQ-APR-006).
+- **Behavior:** a `mini` change run in ultra needs the operator's results
+  approval: `advance verified` from verifying refuses it with "this change
+  ran in ultra: the operator approves the results (sdd.py approve
+  results)", `approve results` accepts it with the standard checks, and
+  `check` reports it at verified with no "results" row. A change blocked
+  from verified still returns with `advance verified`; a `mini` change not
+  run in ultra keeps its single gate (REQ-APR-007).
+- **Behavior:** `approve intent --evidence "…"` records the operator's
+  approval of the documented intent on a draft or clarifying change, at any
+  size and type, and leaves the status as it is. It refuses an empty Intent
+  or Scope, an uncovered interview, an open question in the intent, or a
+  defect's incomplete Defect section, and a second intent approval
+  (REQ-APR-008).
+- **Behavior:** the approved intent (Intent, Defect without Root cause,
+  Scope, Topics, Terms) is locked while the change is open: an edit makes
+  `check`, and so every gate, report "the spec changed since it was
+  approved (the approved intent: …)". `approve amend` now accepts a draft or
+  clarifying change with an "intent" row and locks its intent again; from
+  the spec gate the spec lock alone covers those sections (REQ-APR-009).
+- **Behavior:** the defect gate of `approve results` also applies to a
+  `mini` change run in ultra, and comes after the run-in-ultra check
+  (REQ-DEF-007).
+- **Behavior:** `new` writes `execution-log.md` in every change folder, a
+  table header (Timestamp, Agent model, Effort level, Action, Result) and no
+  entry, and names it in its output. No check, analysis, lock or gate reads
+  it; `archive` carries it with the folder (REQ-ORC-013).
+- **Behavior:** the SDD section `init` writes in AGENTS.md now says "When
+  something breaks: stop, analyze, replan, execute. No blind retries and no
+  brute force through a defect. After 5 analyses of the same problem, ask
+  the operator for help. Report every workaround in the findings." in place
+  of the two-failed-fixes rule (REQ-ORC-014).
+- Method: the new `method/ultra.md` holds the ultra run: how a request is
+  recognized (in any words, never suggested), the intent approval at the end
+  of the interview, the prime session as orchestrator with every role in a
+  background subagent, resuming from the execution log, the gates recorded
+  with `--ultra`, Critic questions answered with the recommended option as
+  assumptions, the pauses (an amendment, a constitution change, a design
+  approval, 5 failed analyses, 5 verify rounds that still find gaps, a gate
+  left with the operator, a fresh session on a host without subagents), progress answered from the log, and the
+  findings report and discussion before the operator's results approval.
+  `SKILL.md`, `method/format.md` (the execution log, the intent and ultra
+  Gate cells, the intent lock, the ultra answer form), `method/overview.md`,
+  the phases and every role point to it, and every role appends its own
+  execution-log entries. "When
+  something breaks" becomes stop, analyze, replan, execute, with a request
+  for help after 5 analyses; an Implementer moves up one tier after every
+  failed analysis until `strong`, in place of after two failed attempts.
+
 ## 1.4.0 — 2026-12-03
 
 Questions to the operator are no longer capped at 5 per round; only

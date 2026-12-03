@@ -24,3 +24,7 @@ Read each touched capability spec in full, and look for:
 
 Report each finding with the requirement IDs involved, and propose a
 follow-up `mini` change to fix it. The operator decides.
+
+**Log your steps.** Before you report back, append one execution-log entry
+per step you ran (each check, each decision and its reason, each result) to
+the change's `execution-log.md` (`method/format.md`, "execution-log.md").
