@@ -254,7 +254,7 @@ every requirement:
 - **Finding outcomes:** `→ fixed: …`, `→ accepted: …`,
   `→ rejected: <reason>`, or `→ Q<n>`. A finding without an outcome, or
   waiting on an unanswered question, fails the check.
-- **Questions:** at most 5 per round. Each needs an `Answer:` line; an
+- **Questions:** only substantive ones (`method/overview.md`, "Asking questions"). Each needs an `Answer:` line; an
   unanswered question counts as an open question and blocks the gate.
 - **The gate:** when a Critic round is required, the **latest** round must
   audit every current requirement.

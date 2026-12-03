@@ -1713,13 +1713,43 @@ class ClarifyMiniTests(Base):
         self.assertEqual(code, 1)
         self.assertIn("vibes", out)
 
-    def test_at_most_five_questions_per_round(self):
-        extra = "".join(f"- Q{i} Question {i}? A) x B) y — recommended: A\n  - Answer: A (operator)\n"
-                        for i in range(2, 7))
-        self.clar(ROUND_DONE + extra)
+    def _extra_questions(self, last, first=2, answer_last=True):
+        out = ""
+        for i in range(first, last + 1):
+            ans = "A (operator)" if (i < last or answer_last) else "pending"
+            out += f"- Q{i} Question {i}? A) x B) y — recommended: A\n  - Answer: {ans}\n"
+        return out
+
+    def test_REQ_ORC_012_S1_six_answered_questions_pass(self):
+        self.clar(ROUND_DONE + self._extra_questions(6))
         code, out = self.repo.run("check")
-        self.assertEqual(code, 1)
-        self.assertIn("at most 5", out)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("questions:", out)
+        self.assertNotIn("at most", out)
+
+    def test_REQ_ORC_012_N1_sixth_unanswered_question_is_only_open(self):
+        self.clar(ROUND_DONE + self._extra_questions(6, answer_last=False))
+        code, out = self.repo.run("check")
+        self.assertEqual(code, 0, out)
+        self.assertIn("1 open question", out)
+        self.assertNotIn("questions:", out)
+        self.assertNotIn("at most", out)
+
+    def test_REQ_ORC_012_B1_twenty_answered_questions_pass(self):
+        self.clar(ROUND_DONE + self._extra_questions(20))
+        code, out = self.repo.run("check")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("questions:", out)
+        self.assertNotIn("at most", out)
+
+    def test_REQ_ORC_012_S2_round_command_names_no_question_limit(self):
+        code, out = self.repo.run("round")
+        self.assertEqual(code, 0, out)
+        self.assertTrue(out.strip().endswith("then findings and the substantive questions"), out)
+        self.assertNotIn("at most", out)
+        text = self.repo.spec(self.cid).read_text()
+        self.assertIn("Questions (substantive only, any number)", text)
+        self.assertNotIn("at most", text[text.index("### Round 1"):])
 
     def test_clarifications_are_not_locked_or_counted(self):
         self.repo.ok("approve", "plan", "--evidence", "ok")

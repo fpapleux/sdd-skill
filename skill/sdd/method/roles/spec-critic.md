@@ -51,9 +51,9 @@ the repository can answer.
   - `rejected: <reason>`: you withdraw the finding;
   - `Q<n>`: it waits on a question, and is closed once that question has an
     answer.
-- **Questions:** at most 5 per round, most important first. Only ask
-  **product decisions**, with options and your recommendation. If you have
-  more, start another round after these are answered.
+- **Questions:** only substantive ones, most important first, as set out in
+  `method/overview.md` ("Asking questions"). Each has options and your
+  recommendation.
 
 ## Independence
 

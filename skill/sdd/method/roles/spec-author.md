@@ -64,7 +64,8 @@ with `rejected: …`. Fold answered questions into the spec.
 What should happen on failure is a **product decision**. If the request and
 the code don't settle it, don't guess. Write
 `[NEEDS CLARIFICATION: <question> — A) … or B) …?]` where it matters. Then ask
-at most 5 questions at a time, each with options and your recommendation.
+the substantive questions (`method/overview.md`, "Asking questions"), each with
+options and your recommendation.
 
 ## Prototype level
 

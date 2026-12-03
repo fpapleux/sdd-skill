@@ -28,8 +28,8 @@ unfamiliar, or failure behavior was hard to pin down.
    appends a round that lists every requirement with verdict `?`. A
    `standard` change moves to `clarifying`.
 4. **As Spec Critic:** audit every requirement using the role checklist. Give
-   each a verdict (`ok` or `issues`), write the findings, and write **at most
-   5** questions, most important first.
+   each a verdict (`ok` or `issues`), write the findings, and write the
+   substantive questions (`method/overview.md`, "Asking questions").
 5. **Ask the operator** the questions. Give options (A/B) and your
    recommendation. Record each answer under its question:
    `  - Answer: <answer> (operator, <date>)`.
@@ -39,7 +39,6 @@ unfamiliar, or failure behavior was hard to pin down.
 7. Run `SDD check`. It must report OK: no open findings and no unanswered
    questions.
 8. **Run another round** (step 3) if:
-   - more than 5 questions were needed;
    - the answers raised new issues;
    - requirements were added.
 

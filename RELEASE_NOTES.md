@@ -10,6 +10,25 @@ v1 increments 1–3 = 0.2–0.4).
 **Behavior** marks changes to what the skill or `sdd.py` does. Other entries
 are planning, specs and documentation.
 
+## 1.4.0 — 2026-12-03
+
+Questions to the operator are no longer capped at 5 per round; only
+substantive questions are asked, by change 0039 (a `mini` change, 1
+requirement, 4 scenarios, 4 tasks). The suite is now 732 tests.
+
+- **Behavior:** `check` no longer refuses a Critic round with more than 5
+  questions, so neither `approve` nor `next` reacts to the number of
+  questions; a question without an answer still counts as open. `round`
+  writes "Questions (substantive only, any number)" and its printed line
+  ends "then findings and the substantive questions" (REQ-ORC-012).
+- Method: a new "Asking questions" rule in `method/overview.md`: ask every
+  substantive question and only those. A question is substantive when only
+  the operator can answer it and its answer changes a requirement, a
+  scenario, the scope, a must-never or the plan; what the code, the
+  repository, an earlier answer or a safe default settles is decided and
+  shown as an assumption at the gate. The roles, phases, `SKILL.md` and the
+  README point to it in place of "at most 5".
+
 ## 1.3.0 — 2026-12-02
 
 Every change now starts from the same complete intent, by change 0032 (a
