@@ -112,7 +112,11 @@ answer, in these cases only:
 - **An amendment or a constitution change.** After the intent approval it
   should not happen. If one is needed, stop until the operator decides
   (`method/phases/amend.md`).
-- **A UI design approval** (`SDD approve design`, `method/ui.md`).
+- **A UI design approval** (`SDD approve design`, `method/ui.md`),
+  including the first one after the run sets up the UI standard for a
+  change that adds a screen. An opt-out of the standard (`declined` under
+  the constitution's `## UI`) is a constitution change and pauses as above;
+  the run never records one on its own.
 - **A constitution exception**: work outside the Design notes that the
   constitution doesn't allow, such as a dependency rule 2 forbids
   (`method/phases/implement.md`, step 6). Work it allows is a decision,

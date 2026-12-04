@@ -31,6 +31,11 @@ spec. Roles: **Spec Author** for the defect record and requirements, and
 
    The defect intake replaces the proposal interview: leave the file's
    `## Topics` table unfilled (`SDD check` does not read it for a defect).
+   Propose step 5 doesn't run, so when the fix changes a screen, follow
+   `method/ui.md`: build only from the UI standard's catalog, and with no
+   `design:` line in `SDD status` and no `declined` under the
+   constitution's `## UI`, set up the standard first (`method/ui.md`,
+   "Set up").
 4. **Requirements.** Give `R1` the category of the failure (validation, state,
    dependency…). At `internal` and above, the usual coverage walk applies to
    every new or modified requirement.

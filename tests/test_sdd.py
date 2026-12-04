@@ -9022,6 +9022,248 @@ class ConstitutionVisionTests(DesignBase):
         self.assertTrue(data["ok"])
 
 
+UI_ERROR = "the constitution's UI section must be empty or 'declined'"
+UI_DECLINED_LINE = "ui: declined in the constitution (screens are not built from the UI standard)"
+
+
+class ConstitutionUiTests(DesignBase):
+    """REQ-UIK-007 and REQ-UIK-008: the constitution's UI section records the operator's opt-out."""
+
+    @property
+    def c(self):
+        return self.repo.root / "specs/constitution.md"
+
+    def rows(self):
+        return [line for line in self.c.read_text().splitlines() if line.startswith("| constitution")]
+
+    def ui_comment(self):
+        return re.search(r"^## UI\n(<!--.*?-->)", self.c.read_text(), re.S | re.M).group(1)
+
+    def write_constitution(self, extra="", ui=True):
+        """The S2 constitution: a Vision, a Domain Source line and the template's UI comment, then `extra`;
+        ui=False removes the UI heading."""
+        self.init(declined=False)
+        bodies = dict(Vision="A helper", Domain="- Source: the SDD method docs")
+        if ui:
+            bodies["UI"] = self.ui_comment() + extra
+        else:
+            bodies["UI"] = None
+        constitution_sections(self.c, **bodies)
+
+    def approved(self, extra="", ui=True):
+        self.write_constitution(extra, ui)
+        self.repo.ok("approve", "constitution", "--evidence", "ok")
+
+    def set_ui(self, text):
+        comment = self.ui_comment()
+        constitution_sections(self.c, UI=comment + text)
+
+    def fresh_repo(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+
+    def test_REQ_UIK_007_S1_init_writes_an_empty_ui_section_after_the_domain(self):
+        code, out = self.repo.run("init", "--assurance", "internal")
+        self.assertEqual(code, 0, out)
+        text = self.c.read_text()
+        lines = text.splitlines()
+        self.assertIn("## UI", lines)
+        self.assertLess(lines.index("## Domain"), lines.index("## UI"))
+        self.assertLess(lines.index("## UI"), lines.index("## Assurance level: `internal`"))
+        body = sdd.constitution_parts(text)["UI"]
+        self.assertEqual(body.strip(), "")
+        self.assertIn("approved: no", lines)
+
+
+    def test_REQ_UIK_007_S2_S3_B1_B2_an_empty_or_declined_ui_section_is_approved(self):
+        """REQ-UIK-007.S2, REQ-UIK-007.S3, REQ-UIK-007.B1 and REQ-UIK-007.B2."""
+        cases = {
+            "REQ-UIK-007.S2 only the template comment": "",
+            "REQ-UIK-007.S3 declined": "\ndeclined",
+            "REQ-UIK-007.B1 Declined. under the comment": "\nDeclined.",
+            "REQ-UIK-007.B2 a blank line and a comment": "\n\n",
+        }
+        for name, extra in cases.items():
+            with self.subTest(name):
+                self.fresh_repo()
+                self.write_constitution(extra)
+                code, out = self.repo.run("approve", "constitution", "--evidence", "ok")
+                self.assertEqual(code, 0, out)
+                self.assertEqual(len(self.rows()), 1, self.c.read_text())
+                self.assertIn("fingerprint", self.rows()[0])
+                self.assertIn("approved: yes", self.c.read_text())
+
+
+    def refused(self, extra):
+        self.write_constitution(extra)
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("approve", "constitution", "--evidence", "ok")
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"error: {UI_ERROR}", out.splitlines())
+        self.assertEqual(self.rows(), [])
+        self.assertEqual(snapshot(self.repo.root), before, "the refusal changed a file")
+        self.assertIn("approved: no", self.c.read_text())
+
+    def test_REQ_UIK_007_N1_other_text_in_the_ui_section_is_refused_and_nothing_changes(self):
+        self.refused("\nwe use our own components")
+
+
+    def test_REQ_UIK_007_N2_a_reason_after_declined_is_refused(self):
+        self.refused("\ndeclined: we use our own components")
+
+    def test_REQ_UIK_007_S4_a_constitution_without_the_ui_heading_is_reapproved(self):
+        self.approved(ui=False)  # as approved by 1.5.0
+        self.assertNotIn("## UI", self.c.read_text())
+        text = self.c.read_text()
+        self.c.write_text(text.replace("## Project rules", "## Project rules\n10. Anything goes.", 1))
+        code, out = self.repo.run("approve", "constitution", "--evidence", "ok")
+        self.assertEqual(code, 0, out)
+        self.assertTrue(any(r.startswith("| constitution (re-approval) |") for r in self.rows()), self.rows())
+
+    def mini_ready(self, slug="demo"):
+        self.repo.ok("new", slug, "--title", "Demo", "--capability", "duration=DUR")
+        cid = sorted(p.name for p in (self.repo.root / "specs/changes").iterdir() if p.is_dir())[-1]
+        self.repo.fill(cid)
+        return self.repo.spec(cid)
+
+    def test_REQ_UIK_007_N3_an_edited_ui_section_is_a_constitution_change(self):
+        self.approved()
+        spec = self.mini_ready()
+        self.set_ui("\ndeclined")
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("approve", "plan", "--evidence", "ok")
+        self.assertEqual(code, 1, out)
+        self.assertIn("the constitution changed since approval", out)
+        self.assertNotIn("Traceback", out)
+        self.assertEqual(snapshot(self.repo.root), before)
+        text = spec.read_text()
+        self.assertEqual(re.search(r"^status: (\S+)", text, re.M).group(1), "draft")
+        self.assertNotIn("| plan |", text)
+
+
+    def status(self, *args):
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("status", *args)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(snapshot(self.repo.root), before, "status changed a file")
+        return out
+
+    def test_REQ_UIK_008_S1_status_prints_the_declined_line(self):
+        self.approved("\ndeclined")
+        out = self.status()
+        self.assertEqual(out.splitlines().count(UI_DECLINED_LINE), 1, out)
+
+
+    def assert_no_ui_mention(self, out):
+        """No line mentions the UI choice or the UI, in any case ("ui:", "UI: ...", "the UI standard")."""
+        for text in (UI_DECLINED_LINE, "declined in the constitution", UI_ERROR):
+            self.assertNotIn(text, out)
+        mentions = [line for line in out.splitlines()
+                    if re.search(r"\bui\b|user interface", line, re.I)]
+        self.assertEqual(mentions, [], out)
+
+    def test_REQ_UIK_008_S3_S4_status_says_nothing_about_a_missing_or_empty_ui_section(self):
+        """REQ-UIK-008.S3 and REQ-UIK-008.S4."""
+        with self.subTest("REQ-UIK-008.S3"):
+            self.approved(ui=False)  # an approved constitution with no UI heading
+            out = self.status()
+            self.assert_no_ui_mention(out)  # no "ui:" line and no note about the UI
+            self.assertNotIn("UI", out)
+        with self.subTest("REQ-UIK-008.S4"):
+            self.fresh_repo()  # a project just initialized
+            self.init(declined=False)
+            out = self.status()
+            self.assert_no_ui_mention(out)  # no "ui:" line and no note about the UI
+            self.assertNotIn("UI", out)
+
+    def check_run(self, *args):
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("check", *args)
+        self.assertEqual(snapshot(self.repo.root), before, "check changed a file")
+        return code, out
+
+    def check_mini(self, extra="", ui=True):
+        """check on an approved constitution (UI body `extra`, or no UI heading) and an active mini draft."""
+        self.fresh_repo()
+        self.approved(extra, ui)
+        self.repo.fill(self.new())
+        code, out = self.check_run()
+        code_json, raw = self.check_run("--json")
+        return code, out, json.loads(raw)
+
+    def test_REQ_UIK_008_S2_S5_check_never_reports_the_ui_choice(self):
+        """REQ-UIK-008.S2 and REQ-UIK-008.S5; the baseline is the same repository without the UI heading."""
+        _, base_out, base = self.check_mini(ui=False)
+        self.assert_no_ui_mention(base_out)
+        for name, extra in (("REQ-UIK-008.S2 empty", ""), ("REQ-UIK-008.S5 declined", "\ndeclined")):
+            with self.subTest(name):
+                code, out, data = self.check_mini(extra)
+                self.assertEqual(code, 0, out)
+                self.assert_no_ui_mention(out)
+                self.assertTrue(data["ok"])
+                self.assertEqual(data["warnings"], base["warnings"])  # no warning added
+                self.assertEqual(out, base_out)  # line for line the output without the UI heading
+
+    def test_REQ_UIK_008_N1_status_json_is_unchanged_by_the_ui_section(self):
+        data = {}
+        for name, extra in (("empty", ""), ("declined", "\ndeclined")):
+            self.fresh_repo()
+            self.approved(extra)
+            data[name] = json.loads(self.status("--json"))
+        self.assertEqual(data["declined"], data["empty"])
+        self.assertNotIn("ui", data["declined"])
+        self.assertNotIn("declined in the constitution", json.dumps(data["declined"]))
+
+
+    def test_REQ_UIK_008_B1_the_declined_line_sits_beside_the_design_line(self):
+        self.fresh_repo()
+        self.set_up_ui()
+        self.repo.ok("approve", "design", "--evidence", "ok")
+        constitution_sections(self.c, Vision="A helper", Domain="- Source: the SDD method docs")
+        self.set_ui("\ndeclined")
+        self.repo.ok("approve", "constitution", "--evidence", "ok")
+        lines = self.status().splitlines()
+        self.assertEqual(sum(1 for line in lines if line.startswith("design: web · standard ")
+                             and line.endswith(" · approved")), 1, lines)
+        self.assertEqual(lines.count(UI_DECLINED_LINE), 1, lines)
+
+    def test_REQ_UIK_008_B2_ui_setup_ignores_the_declined_section(self):
+        self.approved("\ndeclined")
+        code, out = self.repo.run("ui", "setup", "web")
+        self.assertEqual(code, 0, out)
+        for rel in FAKE_APP:
+            self.assertTrue((self.web / rel).is_file(), rel)
+        self.assertEqual(self.record()["folder"], "web")
+        self.assertNotIn("declined", out)
+
+    def test_REQ_UIK_008_B3_B4_approve_plan_ignores_the_ui_section(self):
+        """REQ-UIK-008.B3 and REQ-UIK-008.B4."""
+        for name, extra in (("REQ-UIK-008.B3 empty", ""), ("REQ-UIK-008.B4 declined", "\ndeclined")):
+            with self.subTest(name):
+                self.fresh_repo()
+                self.approved(extra)
+                spec = self.mini_ready()
+                code, out = self.repo.run("approve", "plan", "--evidence", "ok")
+                self.assertEqual(code, 0, out)
+                self.assertEqual(re.search(r"^status: (\S+)", spec.read_text(), re.M).group(1), "planned")
+
+    def test_REQ_UIK_008_B5_check_without_a_change_says_nothing_about_the_ui_choice(self):
+        self.fresh_repo()
+        self.set_up_ui()
+        self.repo.ok("approve", "design", "--evidence", "ok")
+        constitution_sections(self.c, Vision="A helper", Domain="- Source: the SDD method docs")
+        self.set_ui("\ndeclined")
+        self.repo.ok("approve", "constitution", "--evidence", "ok")
+        (self.repo.root / "specs/.sdd/active").write_text("\n")  # no active change
+        code, out = self.check_run()
+        self.assertEqual(code, 0, out)
+        self.assertIn("check design (no active change)", out)
+        self.assert_no_ui_mention(out)
+        self.assertNotIn("warning", out.replace("0 warnings", ""))
+        self.assertIn("result: OK", out)
+
+
+
 # ---------------------------------------------------------------- change 0040 ultra mode: approve intent (REQ-APR-008)
 
 INTENT_TEXT = "Operators want durations parsed so reports add up.\n"

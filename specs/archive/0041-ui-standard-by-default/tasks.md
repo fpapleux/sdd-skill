@@ -1,0 +1,114 @@
+<!-- Planner: one task per scenario (several happy or boundary examples of one rule grouped), each negative right after its happy path. Tasks that already pass with earlier code say so on their `also:` line; the two new mechanisms are T3 (the UI check at approve constitution) and T7 (the status line). Method text and release work (design.md, "Method changes") are project rule 1: verified by review, noted in the `also:` of the last task, T14. -->
+
+## Tasks
+- [x] T1 REQ-UIK-007.S1 init writes a ## UI section after ## Domain with only a comment, approved: no
+  - tier: mid
+  - also: changes existing code: templates/constitution.md gains the `## UI` section between Domain and Assurance level, holding one comment (leave empty: the default; write declined only when the operator opts out); scaffolding folded in: the ConstitutionUiTests class on DesignBase, a helper writing a constitution from constitution_sections with the UI body as a parameter (UI=None omits the heading)
+  - test: tests/test_sdd.py::ConstitutionUiTests.test_REQ_UIK_007_S1_init_writes_an_empty_ui_section_after_the_domain
+  - red: AssertionError: '## UI' not found in the constitution lines (1 test, failures=1: the template has no UI section)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests)
+- [x] T2 REQ-UIK-007.S2 REQ-UIK-007.S3 REQ-UIK-007.B1 REQ-UIK-007.B2 approve constitution accepts a UI section that is only a comment, "declined", "Declined." or a blank line and a comment
+  - tier: light
+  - also: grouped: four accepted forms of one rule; expect pre-existing: the approval reads no UI section yet, so all four pass and guard the check added by the next task
+  - test: tests/test_sdd.py::ConstitutionUiTests.test_REQ_UIK_007_S2_S3_B1_B2_an_empty_or_declined_ui_section_is_approved
+  - red: pre-existing (after T1) — approve constitution runs no UI check yet, so every UI body is approved; the test needs T1's UI section in the template
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests)
+- [x] T3 REQ-UIK-007.N1 Refuse approve constitution when the UI section reads "we use our own components", no row, front matter unchanged
+  - tier: mid
+  - also: new rule: UI_SECTION_ERROR and the UI test in constitution_section_error after the Domain test (`ui = parts.get("UI")`, text that is not empty and not is_declined); the Implementer adds the Mutations entries for the presence, empty and declined tests once green
+  - test: tests/test_sdd.py::ConstitutionUiTests.test_REQ_UIK_007_N1_other_text_in_the_ui_section_is_refused_and_nothing_changes
+  - red: AssertionError: 0 != 1 (the constitution is approved: no UI check yet)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests)
+- [x] T4 REQ-UIK-007.N2 Refuse "declined: we use our own components" with the same error, no row, front matter unchanged
+  - tier: light
+  - also: expect pre-existing after the previous task: is_declined accepts only the bare word and a final period, so a reason is refused
+  - test: tests/test_sdd.py::ConstitutionUiTests.test_REQ_UIK_007_N2_a_reason_after_declined_is_refused
+  - red: pre-existing (after T3): is_declined rejects a body with more than the word
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests)
+- [x] T5 REQ-UIK-007.S4 A constitution approved with no UI heading is re-approved after a rule edit: exit 0, a "constitution (re-approval)" row
+  - tier: light
+  - also: expect pre-existing: guard, a missing heading is skipped by the UI check (parts.get returns None)
+  - test: tests/test_sdd.py::ConstitutionUiTests.test_REQ_UIK_007_S4_a_constitution_without_the_ui_heading_is_reapproved
+  - red: pre-existing (after T1) — no code reads the heading, and the UI test skips a missing one; the test needs T1's UI section in the template
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests)
+- [x] T6 REQ-UIK-007.N3 Refuse approve plan on a mini draft when the approved constitution's empty UI section was changed to "declined": the constitution changed since approval
+  - tier: light
+  - also: expect pre-existing: guard, constitution_fingerprint already covers the whole body, so an edited UI section makes the gate refuse
+  - test: tests/test_sdd.py::ConstitutionUiTests.test_REQ_UIK_007_N3_an_edited_ui_section_is_a_constitution_change
+  - red: pre-existing (after T1) — the fingerprint covers every section; the test needs T1's UI section in the template
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests)
+- [x] T7 REQ-UIK-008.S1 status prints the declined line when the UI section reads "declined", no file changed
+  - tier: mid
+  - also: new rule: UI_DECLINED_LINE and ui_declined(text) (`is_declined(constitution_parts(text).get("UI", ""))`); cmd_status prints the line after the design and "to review" lines, text mode only; the Implementer adds the Mutations entry for the status condition once green
+  - test: tests/test_sdd.py::ConstitutionUiTests.test_REQ_UIK_008_S1_status_prints_the_declined_line
+  - red: AssertionError: 0 != 1 (1 test, failures=1: status prints no declined line yet)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests)
+- [x] T8 REQ-UIK-008.S3 REQ-UIK-008.S4 status prints no ui line and no note for a constitution with no UI heading, and for a project just initialized
+  - tier: light
+  - also: grouped: two cases of one rule (nothing to report); expect pre-existing: guard, ui_declined is False for a missing or empty section and CONSTITUTION_NOTES gains no UI entry
+  - test: tests/test_sdd.py::ConstitutionUiTests.test_REQ_UIK_008_S3_S4_status_says_nothing_about_a_missing_or_empty_ui_section
+  - red: pre-existing (after T1) — no code prints a UI line; the test guards the condition added by T7; the test needs T1's UI section in the template
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests)
+- [x] T9 REQ-UIK-008.S2 REQ-UIK-008.S5 check mentions nothing about the UI choice, with an empty UI section and with "declined", no warning added
+  - tier: light
+  - also: grouped: two cases of one rule; expect pre-existing: guard, cmd_check and analyze read no UI section; compares the warnings with those of the same repository with an empty section
+  - test: tests/test_sdd.py::ConstitutionUiTests.test_REQ_UIK_008_S2_S5_check_never_reports_the_ui_choice
+  - red: pre-existing (after T1) — check reads no UI section; the test needs T1's UI section in the template
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests)
+- [x] T10 REQ-UIK-008.N1 status --json is the same with "declined" and with an empty UI section (no ui key, same notes)
+  - tier: light
+  - also: expect pre-existing: guard, only the text branch of cmd_status prints the line
+  - test: tests/test_sdd.py::ConstitutionUiTests.test_REQ_UIK_008_N1_status_json_is_unchanged_by_the_ui_section
+  - red: pre-existing (after T1) — the JSON data never held the UI choice; the test needs T1's UI section in the template
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests)
+- [x] T11 REQ-UIK-008.B1 With "declined" and a UI set up in web with an approved design, status shows the design line and the declined line
+  - tier: light
+  - also: expect pre-existing after T7: guard, the declined line neither replaces nor hides the design line
+  - test: tests/test_sdd.py::ConstitutionUiTests.test_REQ_UIK_008_B1_the_declined_line_sits_beside_the_design_line
+  - red: pre-existing (after T7): the line prints after the design lines
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests)
+- [x] T12 REQ-UIK-008.B2 ui setup web succeeds with "declined": every manifest file, the UI record names web
+  - tier: light
+  - also: expect pre-existing: guard, ui setup reads no UI section
+  - test: tests/test_sdd.py::ConstitutionUiTests.test_REQ_UIK_008_B2_ui_setup_ignores_the_declined_section
+  - red: pre-existing (after T1) — ui setup does not read the constitution's UI section; the test needs T1's UI section in the template
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests)
+- [x] T13 REQ-UIK-008.B3 REQ-UIK-008.B4 approve plan on a mini draft succeeds with an empty UI section and with "declined", the change is planned
+  - tier: light
+  - also: grouped: two cases of one rule; expect pre-existing: guard, no gate reads the UI section (an approved constitution's own text is the same as at approval in both)
+  - test: tests/test_sdd.py::ConstitutionUiTests.test_REQ_UIK_008_B3_B4_approve_plan_ignores_the_ui_section
+  - red: pre-existing (after T1) — no gate reads the UI section; the test needs T1's UI section in the template
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests)
+- [x] T14 REQ-UIK-008.B5 check with no active change prints "check design (no active change)", no UI line, no warning, result: OK, with "declined" and a UI set up
+  - tier: mid
+  - also: expect pre-existing: guard, check_design_only reads only Vision and Domain. Last task, so it also carries the method and release work: no test, and no scenario: method text and release work named in design.md "Method changes" are verified by review and a dogfood run. Method: method/ui.md "Set up" (the standard is the default; read the opt-out from the constitution's ## UI section or the text of status, never status --json; only the operator declines), method/phases/propose.md step 5, method/phases/init.md (steps 1, 6, 8), SKILL.md UI paragraph, method/interview.md `ui` topic, method/format.md ("Vision, Domain and UI"), method/ultra.md Pauses. Release: SKILL.md metadata.version 1.6.0; README status 1.6.0, the roadmap row 0041 done (1.6.0), the counts; RELEASE_NOTES.md 1.6.0 with the two Behavior entries (REQ-UIK-007, REQ-UIK-008) and the method entries. This repository's constitution keeps no UI heading
+  - test: tests/test_sdd.py::ConstitutionUiTests.test_REQ_UIK_008_B5_check_without_a_change_says_nothing_about_the_ui_choice
+  - red: pre-existing (after T1) — check_design_only reads no UI section; the test needs T1's UI section in the template
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests)
+- [x] T15 REQ-UIK-007.S3 REQ-UIK-007.B1 REQ-UIK-007.B2 REQ-UIK-008.S4 REQ-UIK-008.S5 REQ-UIK-008.B4 Name these scenarios in their tests (Verifier gap F1: check --stage verify finds no test naming them)
+  - tier: light
+  - also: gap task from verification; the combined tests test_REQ_UIK_007_S2_S3_B1_B2_…, test_REQ_UIK_008_S3_S4_…, test_REQ_UIK_008_S2_S5_… and test_REQ_UIK_008_B3_B4_… cover the behavior, but the file never writes REQ_UIK_007_S3, B1, B2 or REQ_UIK_008_S4, S5, B4 in a form the scenario pattern matches (a docstring such as "REQ-UIK-007.S2, REQ-UIK-007.S3, REQ-UIK-007.B1 and REQ-UIK-007.B2", as test_REQ_UIK_004_S1_S2_S3 does, or subTest labels)
+  - test: tests/test_sdd.py::ConstitutionUiTests.test_REQ_UIK_007_S2_S3_B1_B2_an_empty_or_declined_ui_section_is_approved
+  - red: pre-existing (after T1) — the behavior was already tested; this task only names REQ-UIK-007.S3, B1, B2 and REQ-UIK-008.S4, S5, B4 in docstrings and subTest labels
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests)
+- [x] T16 REQ-UIK-008.S2 REQ-UIK-008.S5 REQ-UIK-008.B5 REQ-UIK-008.S4 Assert "no line mentions the UI choice" and "no note about the UI" in full (Verifier gap F2)
+  - tier: light
+  - also: gap task from verification; assert_no_ui_mention checks fixed strings and a lowercase "ui:" only, so a check that prints "UI: the standard is the default for every screen" passes the S2/S5 and B5 tests (tried in a scratch copy); S2's "no warning added" is compared only with the declined case, so a warning added in both cases passes; the S4 half of test_REQ_UIK_008_S3_S4_… does not assert "no note about the UI" (only the S3 half asserts "UI" is absent). Fix: compare the output case-insensitively for a UI mention (or line for line with the same repository without the UI heading), and compare S2's warnings with the same repository without the UI heading
+  - test: tests/test_sdd.py::ConstitutionUiTests.test_REQ_UIK_008_S2_S5_check_never_reports_the_ui_choice
+  - red: pre-existing (after T1) — check never mentions the UI; the stronger assertions (no UI mention in any case, output and warnings equal to the repository without the UI heading) failed in a scratch mutant that prints "UI: ..." and in one that adds a warning whenever the heading exists
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests)
+
+## Mutations
+<!-- Both rules are new, so their entries are left to the Implementer, who adds them once T3 and T7 are green (find texts must match exactly once in skill/sdd/scripts/sdd.py): the UI check's presence test (`ui is not None`), its empty test (`ui.strip()`), its declined test (`not is_declined(ui)`), and the status condition (`if ui_declined(state["text"]):`). -->
+- M1 REQ-UIK-007.S4 skill/sdd/scripts/sdd.py
+  - find: `ui is not None`
+  - replace: `True`
+- M2 REQ-UIK-007.S2 skill/sdd/scripts/sdd.py
+  - find: `ui.strip()`
+  - replace: `True`
+- M3 REQ-UIK-007.S3 skill/sdd/scripts/sdd.py
+  - find: `not is_declined(ui)`
+  - replace: `True`
+- M4 REQ-UIK-008.S1 skill/sdd/scripts/sdd.py
+  - find: `if ui_declined(state["text"]):`
+  - replace: `if not ui_declined(state["text"]):`

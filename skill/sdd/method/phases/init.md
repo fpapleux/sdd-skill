@@ -11,6 +11,10 @@ You are setting up the repository with the operator.
      the questions of step 6 and add the `## Vision` and `## Domain`
      sections after the constitution's introduction, or write `declined` in
      a section the operator declines. Then ask for re-approval (step 7).
+   - A constitution without a `## UI` section (written before 1.6.0) needs
+     nothing: it is the default, and every screen is built from the UI
+     standard. Add the heading, after `## Domain`, only to record an
+     operator's opt-out (`method/ui.md`).
    - If `specs/lexicon.md` is missing, run `SDD init --force` to create it.
    - Otherwise stop.
 2. Make sure you are at the repository root (usually the git root). If that's
@@ -45,17 +49,23 @@ You are setting up the repository with the operator.
      later taken only from these sources (`method/interview.md`).
 
    If the operator has no answer or declines, write `declined` as the
-   section's text. `SDD approve constitution` refuses an empty Vision, and a
-   Domain with no `- Source:` line that is not `declined`.
+   section's text. `SDD approve constitution` refuses an empty Vision, a
+   Domain with no `- Source:` line that is not `declined`, and a `## UI`
+   section holding anything other than nothing or `declined`.
 7. **Gate: constitution.** Ask the operator to approve it. When they approve,
    run `SDD approve constitution --evidence "<their words, where, date>"`.
-8. **UI.** Ask whether the project has a user interface. If yes, agree on a
-   folder outside `specs/` (for example `web`) and run
-   `SDD ui setup <folder>`. It prints an install command
-   (`install: cd <folder> && npm install`) that `SDD` does not run: run it
-   yourself or ask the operator to. Then follow `method/ui.md`: theme, gallery,
-   `SDD approve design`. Until that approval every gate refuses. If no, skip
-   this step; it can be done at a later `propose`.
+8. **UI.** Don't ask whether the project has a user interface. The
+   constitution's `## UI` section stays empty: the default, every screen is
+   built from the UI standard (`method/ui.md`). Only the operator opts out,
+   by having `declined` written there. If the operator has already said the
+   project has screens, set up the standard now: agree on a folder outside
+   `specs/` (for example `web`) and run `SDD ui setup <folder>`. It prints
+   an install command (`install: cd <folder> && npm install`) that `SDD`
+   does not run: run it yourself or ask the operator to. Then follow
+   `method/ui.md`: theme, gallery, `SDD approve design`. Until that approval
+   every gate refuses. Otherwise skip this step: the standard is set up at
+   the first change that adds a screen (`method/phases/propose.md`,
+   step 5), and a project with no screens is never asked.
 9. Report what was created (`specs/`, `specs/lexicon.md`, the AGENTS.md
    section, `@AGENTS.md` in CLAUDE.md). Remind them to commit `specs/` with the code. Next:
    `sdd quick "<idea>"`.
