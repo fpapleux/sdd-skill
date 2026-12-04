@@ -59,6 +59,16 @@ the task up one tier (`light → mid → strong`) and spawns it again; on
 Evidence is the **real output**, shortened to one line. Never write evidence
 you didn't see.
 
+## A task that builds or changes a screen
+
+Read `method/ui.md` and build the screen only from the UI standard's
+catalog. When `SDD status` shows no `design:` line and the constitution's
+`## UI` section doesn't read `declined`, the task's first step is
+`SDD ui setup`, as `method/ui.md` "Set up" says: set-up comes first. In
+ultra, the first design approval after it pauses the run
+(`method/ultra.md`, "Pauses"). Never skip the set-up or decline the
+standard on your own.
+
 ## When something breaks
 
 Follow the protocol in `SKILL.md`: stop, analyze, replan, execute. No brute

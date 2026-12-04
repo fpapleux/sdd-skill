@@ -30,14 +30,15 @@ the full study in [sdd-skill-study.md](sdd-skill-study.md).
 | **Cheaper models for routine work** | Strong models are kept for hard tasks and review. In change 0005, 65 of 71 tasks ran on cheaper models. |
 | **Plain files, no lock-in** | Specs and state are plain files in git. Work moves between Claude Code and Codex. The script uses only the Python standard library. |
 
-> **Status: version 1.5.0, v1 complete.** The `mini` and `standard` sizes
+> **Status: version 1.6.0, v1 complete.** The `mini` and `standard` sizes
 > work end to end at every assurance level, and a scripted test runner runs
 > a task, a component or the full suite and reports the failed tests. Each
 > change starts with a proposal interview on a fixed set of topics, and
 > each project keeps a lexicon of its domain terms. On request, ultra mode
 > runs every step after your intent approval without you, up to a findings
 > report after verification, and every change keeps an execution log
-> (1.5.0). A UI standard ships with the skill (1.2.0). SDD is developed with SDD, at `production`
+> (1.5.0). A UI standard ships with the skill (1.2.0), and every screen is
+> built from it unless you record an opt-out in the constitution (1.6.0). SDD is developed with SDD, at `production`
 > assurance. Next, in v2: impact-targeted testing, retiring resolved known
 > gaps, `harden`, releases, deploy and the rest of `production` assurance. One developer per codebase
 > today. What each version changed is in the [release notes](RELEASE_NOTES.md);
@@ -447,7 +448,7 @@ script checks that it was done, the same way each time.
 | The approved spec is fingerprinted; any edit fails the check until amended. | Every scenario has a task, and a test that names its ID. | `mutate` breaks each rule in a scratch copy and expects a test to fail. |
 | Results need a PASS verdict, or nothing is marked verified. | The script merges each change into the living spec. | `analyze`, `next`, `sort-failures` and `defect` do the mechanical parts of review, so the model spends no tokens on them. |
 
-As of 1.5.0 the script is about 4,100 lines with 18 commands and 809 tests
+As of 1.6.0 the script is about 4,100 lines with 18 commands and 823 tests
 of its own. In change 0005, `replay` confirmed all 71 tasks and `mutate` caught
 all 59 planned mutations.
 
@@ -682,6 +683,7 @@ planned) or `specs/archive/` (done):
 | 0032 | The proposal interview, the vision and domain in the constitution, the lexicon; carries 0019 (versioning and a GitHub tag per MINOR) | done (1.3.0) |
 | 0039 | Questions to the operator: no limit of 5, only substantive ones | done (1.4.0) |
 | 0040 | Ultra mode: every step after the intent approval runs without the operator, up to a findings report; an execution log in every change | done (1.5.0) |
+| 0041 | The UI standard is the default for every screen; only the operator opts out, in the constitution's UI section | done (1.6.0) |
 | 0009, 0010 | Retiring resolved known gaps; impact-targeted testing | draft, v2 |
 | 0013–0018, 0037 | UI: screen specs, other frameworks, template packs, visual tests, design import, existing projects, `ui update` by files | draft |
 | 0020, 0021 | Releases built once; deploy with its own approval, receipt and rollback | draft, v2 |

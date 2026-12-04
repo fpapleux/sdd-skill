@@ -3,7 +3,7 @@ name: sdd
 description: Spec-driven development. Turns the operator's intent into a reviewed spec (EARS requirements with Given/When/Then scenarios and IDs), then derives test-first tasks, code and verification from it, and keeps a living spec in specs/. Use when the user invokes sdd (/sdd in Claude Code, $sdd in Codex) with a phase such as init, quick, propose, specify, clarify, design, tasks, analyze, approve, implement, amend, bug, verify, archive, status or next, or asks to work spec-first in a repository that has a specs/ folder.
 license: MIT
 metadata:
-  version: "1.5.0"
+  version: "1.6.0"
 ---
 
 # SDD — spec-driven development
@@ -62,11 +62,13 @@ the proposal interview (`method/interview.md`), recorded in the change's
 are merged into `specs/lexicon.md`, the project's lexicon, at archive. Use
 the lexicon's meanings when writing specs.
 
-**UI.** A project with a user interface builds it from the UI standard
-shipped with the skill: `SDD ui setup <folder>` once, `SDD ui update` after a
-new SDD version, and `SDD approve design` after the operator has seen the
-gallery. Before building or changing any screen, theme or component, read
-`method/ui.md`.
+**UI.** Every screen is built from the UI standard shipped with the skill:
+`SDD ui setup <folder>` once, `SDD ui update` after a new SDD version, and
+`SDD approve design` after the operator has seen the gallery. A change that
+adds or changes a screen sets the standard up first, unless the
+constitution's `## UI` section reads `declined`, which only the operator
+decides. A project with no screens is never asked about a UI. Before
+building or changing any screen, theme or component, read `method/ui.md`.
 
 **Not built yet:** the `full` size, and the phases `baseline` and `harden`.
 If the operator asks for one, say so and offer the closest available path.

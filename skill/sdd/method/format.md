@@ -210,9 +210,10 @@ The project's terms, written by `SDD init` and merged by `SDD archive`:
 - A lexicon with no Terms table, or with a bad row, fails the check of any
   change that has terms.
 
-## Constitution: Vision and Domain
+## Constitution: Vision, Domain and UI
 
-`specs/constitution.md` has two sections the operator fills at `init`:
+`specs/constitution.md` has two sections the operator fills at `init`, and
+a UI section that stays empty unless the operator opts out:
 
 ```markdown
 ## Vision
@@ -222,6 +223,10 @@ A booking service for small venues and their customers.
 Event venue booking.
 - Source: booking policy v3
 - Source: the venue manager
+
+## UI
+<!-- Leave this section empty: every screen is built from the UI standard
+(method/ui.md). Write "declined" only when the operator opts out. -->
 ```
 
 - `## Vision`: what the project is for and who it serves, or `declined`.
@@ -232,6 +237,19 @@ Event venue booking.
   Source line. A constitution without these headings (written before 1.3.0)
   is approved as before; `status` and `check` then print a note asking for
   them.
+- `## UI`, after `## Domain`: empty (the default: every screen is built
+  from the UI standard, `method/ui.md`) or `declined` (the operator's
+  opt-out, for the whole project; no reason after it). Comments and fenced
+  code are ignored, case too, and a final period is allowed.
+  `SDD approve constitution` refuses any other text with "the
+  constitution's UI section must be empty or 'declined'", after the Vision
+  and Domain checks. A constitution without the heading (written before
+  1.6.0) is the default and gets no note.
+- While the UI section reads `declined`, `SDD status` prints
+  `ui: declined in the constitution (screens are not built from the UI standard)`.
+  `status --json`, `check` and the gates never report it. Editing the
+  section in an approved constitution is a constitution change: every gate
+  refuses until it is approved again.
 
 ## Clarifications (Spec Critic rounds)
 

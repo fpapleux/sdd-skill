@@ -21,13 +21,25 @@ then intent and scope. Role: **Spec Author** (`method/roles/spec-author.md`).
    this point; fix every Topics and Terms error. `SDD next` lists
    `sdd propose: finish the interview (missing: …)` while a core topic is
    not covered.
-5. **UI.** If the change adds screens and `SDD status` shows no `design:`
-   line, ask whether the project should have a UI. If yes, run
-   `SDD ui setup <folder>`, run the install command it prints (or ask the
-   operator to), and follow `method/ui.md`. If the project already has a UI,
-   the change builds screens from the catalog (`method/ui.md`), and any change
-   to the theme or components is a design change that ends with
-   `SDD approve design`.
+5. **UI.** The UI standard is the default for every screen
+   (`method/ui.md`). If the change adds or changes a screen and
+   `SDD status` shows no `design:` line, set up the standard first: agree on
+   a folder, run `SDD ui setup <folder>`, run the install command it prints
+   (or ask the operator to), and follow `method/ui.md` to the design
+   approval. Skip the set-up only when the constitution's `## UI` section
+   reads `declined` (or the text output of `SDD status` shows
+   `ui: declined in the constitution …`; never read it from
+   `status --json`). Only the operator declines; never decline on your own.
+   A change with no screen asks nothing about a UI.
+   - If the project already has its own hand-made UI and no `design:` line,
+     tell the operator the standard is the default and ask which to keep:
+     set up the standard (the recommended choice), or record `declined`
+     (`method/ui.md`). Upgrading
+     such a UI is change 0018.
+
+   If the project already has the UI standard, the change builds screens
+   from the catalog (`method/ui.md`), and any change to the theme or
+   components is a design change that ends with `SDD approve design`.
 6. **Intent approval.** Show the operator the documented intent: Intent,
    Scope, Topics and Terms (for a defect, the Defect section). Ask "Approve
    this intent?" and stop. On a clear yes, record it with

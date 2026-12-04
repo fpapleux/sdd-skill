@@ -34,6 +34,11 @@ the spec doesn't ask for.
 
 ## Rules
 
+- **Screens.** A design that touches a screen reads `method/ui.md`: screens
+  are built only from the UI standard's catalog, and with no `design:` line
+  in `SDD status` and no `declined` under the constitution's `## UI`, the
+  set-up (`SDD ui setup`, `method/ui.md` "Set up") comes first.
+
 - **Trace to the spec.** Each component you list serves at least one
   requirement. Name the IDs, e.g. "parser (REQ-DUR-001, REQ-DUR-002)".
   `SDD analyze` reports an ID that doesn't exist (an error) and a

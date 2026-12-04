@@ -17,6 +17,10 @@ the operator's words. Write "declined" if the operator declines. -->
 from: one bullet line per source, "- Source: <document, person or system>".
 Write "declined" if the operator declines. -->
 
+## UI
+<!-- Leave this section empty: every screen is built from the UI standard
+(method/ui.md). Write "declined" only when the operator opts out. -->
+
 ## Assurance level: `{{assurance}}`
 
 {{assurance_meaning}}

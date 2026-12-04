@@ -41,7 +41,7 @@ asked.
 | `systems` | Another system, service or file format is involved. | Which systems, and in which direction information flows. Not the API. |
 | `constraints` | Something is fixed: a deadline, a platform, a law, a budget, a technology already chosen by the project. | The constraint as stated, and who set it. |
 | `quality` | The person cares about speed, availability, accessibility, security or similar. | The expectation in their words ("search answers within a second"). Never a design ("add a cache"). |
-| `ui` | The change adds or changes screens. | Which screens, and what the person does on them. Also run the UI step of `propose` (`method/ui.md`). |
+| `ui` | The change adds or changes screens. | Which screens, and what the person does on them. Also run the UI step of `propose` (`method/ui.md`): it sets up the UI standard before any screen is built, unless the constitution declines it. Never ask whether the project wants a UI standard. |
 | `risk` | The change touches money, security, personal data, safety or anything irreversible. | What could go wrong, and a suggested assurance level for the change (`SDD new --assurance <level>` when it is higher than the project's). |
 | `impact` | The change alters something that already exists. | What changes for existing users, data or behavior. Each change in behavior also becomes a `- Changes existing behavior: <old> → <new>` line in Scope. |
 

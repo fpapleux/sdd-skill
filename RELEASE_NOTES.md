@@ -10,6 +10,45 @@ v1 increments 1–3 = 0.2–0.4).
 **Behavior** marks changes to what the skill or `sdd.py` does. Other entries
 are planning, specs and documentation.
 
+## 1.6.0 — 2026-12-04
+
+The UI standard is the default for every screen, by change 0041 (a
+`standard` change, 2 requirements, 20 scenarios, 16 tasks). Testing SDD on
+another project, the operator saw an agent design a page on its own
+without the shadcn components. A change that adds or changes a screen now
+sets up the UI standard first; the only opt-out is a "declined" the
+operator records in the constitution. The suite is now 823 tests.
+
+- **Behavior:** the constitution `init` writes has a `## UI` section after
+  `## Domain`, holding only a comment. `approve constitution` refuses, with
+  "the constitution's UI section must be empty or 'declined'" and changing
+  nothing, a UI section holding any other text (comments and fenced code
+  removed, spacing collapsed, case ignored, a final period allowed). The
+  check runs after the Vision and Domain checks, and only when the heading
+  is present, so a constitution written before 1.6.0 is approved as before
+  (REQ-UIK-007).
+- **Behavior:** while the UI section reads "declined", `status` prints
+  "ui: declined in the constitution (screens are not built from the UI
+  standard)" after the design lines. An empty or missing section prints
+  nothing about the UI choice. `status --json`, `check`, the gates and
+  `ui setup` do not refuse or warn because of it, apart from the existing
+  "the constitution changed since approval" refusal (REQ-UIK-008).
+- Method: `method/ui.md` "Set up" no longer asks whether the project should
+  have a UI: a change that adds or changes a screen sets up the standard
+  first, unless the constitution's `## UI` reads "declined"; only the
+  operator declines, the agent reads the opt-out from that section or the
+  text of `status` (never `status --json`), and a project with no screens
+  is never asked. A project with its own hand-made UI is told the standard
+  is the default and asked which to keep, the standard recommended
+  (upgrades are change 0018). `method/phases/propose.md` step 5,
+  `method/phases/init.md` (init no longer asks about a UI), `SKILL.md`, the
+  interview's `ui` topic, `method/format.md` ("Vision, Domain and UI") and
+  the pauses in `method/ultra.md` say the same. Where screens are built or
+  fixed, the Implementer and Architect role files, `method/phases/implement.md`,
+  `method/phases/design.md` and the defect intake in `method/phases/bug.md`
+  point to `method/ui.md`: build only from the catalog, and set up the
+  standard first when there is no `design:` line and no "declined".
+
 ## 1.5.0 — 2026-12-03
 
 Ultra mode and an execution log in every change, by change 0040 (a

@@ -10,6 +10,10 @@ Decide **how** the approved spec will be built. Role: **Architect**
    `- interface: <name>` line for each new interface), Test strategy with a
    real `- Test command:` line, `## Failure modes` and `## Contracts`. The
    grammar of the last two is in `method/format.md` ("design.md").
+   A design that touches a screen reads `method/ui.md`: screens are built
+   only from the UI standard's catalog, and with no `design:` line in
+   `SDD status` and no `declined` under the constitution's `## UI`, the
+   set-up (`SDD ui setup`, `method/ui.md` "Set up") comes first.
 3. **Anything the spec doesn't cover is a question, not a design decision.**
    If you find behavior the spec lacks (an error case, a limit, a timeout),
    don't design it in quietly. Raise it with the operator. If they want it,

@@ -9,12 +9,41 @@ interface from scratch.
 
 ## Set up
 
-Ask the operator whether the project has a UI (at `init`, or at the first
-`propose` that adds one). If yes, agree on a folder (for example `web`) and
-run `SDD ui setup <folder>`. It writes the app, the design profile
+The UI standard is the default for every screen. When a change adds or
+changes a screen and `SDD status` shows no `design:` line, set up the
+standard before any screen is built, unless the operator has declined it
+(below). Don't ask whether the project should have a UI or a UI standard.
+
+Agree on a folder with the operator (for example `web`) and run
+`SDD ui setup <folder>`. It writes the app, the design profile
 `<folder>/design/theme.css` and the UI record `specs/ui.json`, then prints a
 line `install: cd <folder> && npm install`. `SDD` never installs packages:
-run that command yourself, or ask the operator to run it.
+run that command yourself, or ask the operator to run it. Then set the theme
+and get the design approval (below).
+
+**The opt-out.** Only the operator declines the standard, for the whole
+project. It is recorded in the constitution's `## UI` section, which is
+empty by default. When it reads `declined`, `SDD status` prints
+`ui: declined in the constitution (screens are not built from the UI standard)`,
+and screens follow the project's own conventions. Read the opt-out from the
+`## UI` section or from the text output of `SDD status`, never from
+`SDD status --json`, which does not report it. A constitution without the
+`## UI` heading (written before 1.6.0) has no opt-out.
+- If the operator says the project's screens should not use the standard,
+  write `declined` under `## UI` (add the heading after `## Domain` if it is
+  missing) and ask for the constitution approval. `SDD approve constitution`
+  refuses any other text there.
+- Never write `declined`, or skip the set-up, on your own judgment.
+- A project with no screens (a CLI, a library) is never asked about a UI,
+  and its `## UI` section stays empty.
+
+**A project that already has its own UI.** When the project has hand-made
+screens and `SDD status` shows no `design:` line, tell the operator that the
+UI standard is the default and ask which to keep: set up the standard (the
+recommended choice), or record `declined`. Upgrading an existing UI to the standard is change 0018,
+not built yet. `SDD ui setup` refuses a folder that is not empty, and a
+project whose UI is already set up, so it never replaces an approved theme
+or components; changing them takes a design approval (below).
 
 A UI that was set up but never approved counts as drift: every gate refuses
 until the first design approval (below). `SDD new` and

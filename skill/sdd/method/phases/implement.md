@@ -15,6 +15,12 @@ Deliver tasks test-first. Role: **Implementer**
    in the task's `test:` / `red:` / `green:` lines. Run the task's test with
    `SDD test T<n>` and write the red and green lines by hand from what the
    report shows. Tick the box only after green.
+   A task that builds or changes a screen reads `method/ui.md` and builds
+   only from the UI standard's catalog. With no `design:` line in
+   `SDD status` and no `declined` under the constitution's `## UI`, its
+   first step is `SDD ui setup`, as `method/ui.md` "Set up" says; in ultra
+   the first design approval after it pauses the run (`method/ultra.md`,
+   "Pauses").
 4. After each task, run `SDD check`. It must show no error about that task.
 5. **Run the tests at three levels.**
    - **Task:** the task's own test, with the design's `Test one:` command, at

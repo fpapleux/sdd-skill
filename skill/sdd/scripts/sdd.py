@@ -906,8 +906,12 @@ def is_declined(body: str) -> bool:
     return (text[:-1] if text.endswith(".") else text) == "declined"
 
 
+UI_SECTION_ERROR = "the constitution's UI section must be empty or 'declined'"
+UI_DECLINED_LINE = "ui: declined in the constitution (screens are not built from the UI standard)"
+
+
 def constitution_section_error(text: str):
-    """Why approve constitution refuses its Vision or Domain, or None (REQ-APR-004)."""
+    """Why approve constitution refuses its Vision, Domain or UI, or None (REQ-APR-004, REQ-UIK-007)."""
     parts = constitution_parts(text)
     if "Vision" in parts and not parts["Vision"].strip():
         return "the constitution's Vision is empty"
@@ -915,7 +919,15 @@ def constitution_section_error(text: str):
     if domain is not None and not is_declined(domain) and \
             not re.search(r"^[ \t]*[-*][ \t]+source:[ \t]*\S", domain, re.I | re.M):
         return "the constitution's Domain names no source"
+    ui = parts.get("UI")
+    if ui is not None and ui.strip() and not is_declined(ui):
+        return UI_SECTION_ERROR
     return None
+
+
+def ui_declined(text: str) -> bool:
+    """True when the constitution's UI section reads "declined" (REQ-UIK-008); a missing or empty one is False."""
+    return is_declined(constitution_parts(text).get("UI", ""))
 
 
 CONSTITUTION_NOTES = (
@@ -1848,6 +1860,8 @@ def cmd_status(project: Project, args) -> int:
     if design["review"]:  # REQ-UIK-005: until the next design approval
         folder = design["record"]["folder"]
         print("to review: " + ", ".join(f"{folder}/{rel} ({why})" for rel, why in sorted(design["review"].items())))
+    if ui_declined(state["text"]):  # REQ-UIK-008: the operator's opt-out; text mode only
+        print(UI_DECLINED_LINE)
     change = data["change"]
     if change:
         sc, tk = change["scenarios"], change["tasks"]
