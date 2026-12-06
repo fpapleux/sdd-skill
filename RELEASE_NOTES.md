@@ -10,6 +10,93 @@ v1 increments 1–3 = 0.2–0.4).
 **Behavior** marks changes to what the skill or `sdd.py` does. Other entries
 are planning, specs and documentation.
 
+## 1.7.0 — 2026-12-04
+
+Stakeholders contribute to a change's intent through one interview file,
+by change 0033 (a `standard` change, 10 requirements (7 new, 3 modified),
+143 scenarios, 110 tasks). The product owner wanted to integrate input and
+feedback from stakeholders who are not in the session. After the proposal
+interview, the agent writes one file the product owner emails to every
+stakeholder; each runs it in their own Claude or Codex chat and sends back
+a return file. When the product owner says every return is in, the round
+is closed; the returns are then reconciled with the product owner point by
+point, and the product owner approves the final intent before `specify`.
+The suite is now 924 tests.
+
+- **Behavior:** `stakeholders interview` writes
+  `stakeholders/interview.md` in the active change's folder: the shipped
+  interview instructions (one generic interview for every stakeholder,
+  ending with the return layout and the line "Change: <id>"), then the
+  change's Intent, Scope, Topics and Terms, with comments, sources and the
+  "stakeholders" answer removed. It applies to an open feature or
+  hardening change with no "intent" row, and refuses, writing nothing, an
+  empty Intent or Scope or an uncovered interview. A second run writes the
+  file again from the current text (REQ-STK-001).
+- **Behavior:** the interview file never carries private details: an
+  absolute path of two or more segments, a home or drive path, an email
+  address or a fenced code block in the carried text is printed with its
+  section, every finding at once, and the file is not written, an earlier
+  one left unchanged (REQ-STK-002).
+- **Behavior:** `stakeholders return <file>` copies a stakeholder's return
+  byte for byte to `stakeholders/returns/<label>.md` and records the label
+  and a fingerprint under `stakeholder_returns` in the front matter,
+  recording the source path nowhere. It reads only the `Change:` line, the
+  `Stakeholder:` line (1 to 40 lowercase letters, digits and hyphens) and
+  the point lines `- P<n> <text>`. It refuses, storing nothing, a file that
+  is not UTF-8 text, another change, no label, no point, a point listed
+  twice, a line that looks like a point but is not written as one, a label
+  already stored (a correction needs its own label) and an unrecorded file
+  under that label; the same file given again is reported unchanged.
+  Once the round is closed it refuses every file, the one already stored
+  included: a later file's input can only start a new draft change
+  (REQ-STK-003).
+- **Behavior:** `stakeholders close --evidence "<the product owner's
+  words>"` records the product owner's cut-off as a "returns closed" row
+  in `## Approvals`, the status and the returns unchanged; a second close
+  is reported unchanged. It refuses an empty evidence, a change that is not
+  an open feature or hardening change, and a change with no interview
+  file. After the close, `stakeholders interview` refuses too
+  (REQ-STK-007, REQ-STK-001).
+- **Behavior:** while returns are recorded, `check`, and so every gate,
+  reports a missing or changed return and checks the `## Stakeholder input`
+  table (`| Point | Input | Disposition |`): every stored point has one row
+  with its input, and a disposition of `merged`, `decided: <decision>` or
+  `drift: <another change>`; an open `conflict`, an unknown disposition, an
+  empty decision and a drift naming no change are errors (REQ-STK-004).
+- **Behavior:** `approve intent` refuses, after its existing checks, a
+  change whose stakeholder round is still open ("intent approval refused:
+  the stakeholder round is still open", the reconciliation not checked),
+  then one whose stakeholder input is not reconciled, with "intent approval
+  refused: the stakeholder input is not reconciled" (REQ-STK-005,
+  REQ-APR-008 [MODIFIED]).
+- **Behavior:** `approve spec`, and `approve plan` for a `mini` change,
+  refuse a change that had a stakeholder round and has no "intent" row,
+  after the status and ultra checks: the product owner approves the final
+  intent first (REQ-STK-006).
+- **Behavior:** the Stakeholder input table is locked with the intent and
+  with the spec, when it holds text; the two lock messages name it. A
+  change with no such section keeps the fingerprint 1.6.0 wrote
+  (REQ-APR-009 [MODIFIED], REQ-PRP-002 [MODIFIED]).
+- Method: the shipped `templates/stakeholder-interview.md` is the interview
+  a stakeholder's chat runs with no SDD installed: a label for their team
+  or role, one question at a time in plain words with an example, no
+  invented answers, no personal details, paths or code, the points read
+  back, then the return file in its exact layout, to read and send back by
+  email. The new `method/stakeholders.md` holds the round inside `propose`,
+  before the intent approval: when to offer it, the product owner reading
+  the whole file before sending it, loading each return, the cut-off
+  (wait, then close the round with the product owner's words when they say
+  every return is in; a later file only starts a new draft), the recovery for
+  a taken label or an unrecorded file, the reconciliation point by point
+  (every line that is not a parsed point shown, conflicts decided by the
+  product owner, drift as a new draft with `SDD new` then `SDD use` at
+  once), who did not reply, and the updated intent and its approval.
+  `method/phases/propose.md` (step 6),
+  `method/phases/quick.md`, `method/interview.md`, `SKILL.md`,
+  `method/format.md`, `method/overview.md`, `method/ultra.md` (the round
+  runs with the operator, before the intent approval),
+  `method/phases/approve.md` and `method/phases/amend.md` point to it.
+
 ## 1.6.0 — 2026-12-04
 
 The UI standard is the default for every screen, by change 0041 (a

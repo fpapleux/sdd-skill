@@ -40,13 +40,26 @@ then intent and scope. Role: **Spec Author** (`method/roles/spec-author.md`).
    If the project already has the UI standard, the change builds screens
    from the catalog (`method/ui.md`), and any change to the theme or
    components is a design change that ends with `SDD approve design`.
-6. **Intent approval.** Show the operator the documented intent: Intent,
-   Scope, Topics and Terms (for a defect, the Defect section). Ask "Approve
+6. **Stakeholder round (optional).** When the `stakeholders` topic names
+   someone and the operator wants their input, run the round before the
+   intent approval (`method/stakeholders.md`): `SDD stakeholders interview`,
+   the file emailed by the operator, each return loaded with
+   `SDD stakeholders return <file>`, the round closed with
+   `SDD stakeholders close --evidence "…"` when the operator says every
+   return is in, and every point reconciled with the operator in the
+   `## Stakeholder input` table. Never start one on your
+   own. A change without a round goes straight to step 7.
+7. **Intent approval.** Show the operator the documented intent: Intent,
+   Scope, Topics and Terms, and the Stakeholder input table after a round
+   (for a defect, the Defect section). Ask "Approve
    this intent?" and stop. On a clear yes, record it with
    `SDD approve intent --evidence "<the operator's words, where and when>"`;
    the status stays `draft` and the intent is locked. In a normal run the
    operator may go on without it. In ultra it is required, and it starts the
-   run (`method/ultra.md`).
-7. Report: the change ID, the intent in one sentence, the in/out list, the
-   topics answered N/A with their reasons, and whether the intent is
-   approved. Next: `sdd specify`; in ultra, the run continues on its own.
+   run (`method/ultra.md`). After a stakeholder round it is required:
+   `approve spec` (`approve plan` for a `mini`) refuses the change without
+   it.
+8. Report: the change ID, the intent in one sentence, the in/out list, the
+   topics answered N/A with their reasons, the stakeholder round if there
+   was one (who replied, who did not, the conflicts decided and the drift
+   drafts created), and whether the intent is approved. Next: `sdd specify`; in ultra, the run continues on its own.

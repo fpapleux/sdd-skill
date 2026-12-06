@@ -27,7 +27,7 @@ Each gets an answer, or `N/A: <reason>`. `SDD check` refuses the spec gate
 | 6 | `priority` | How important or urgent is it, compared with other work? | A plain statement: "needed before the release", "nice to have". |
 | 7 | `must-never` | What must never happen, whatever else goes wrong? | The few things that would be unacceptable: data lost, money charged twice, a private record shown. |
 | 8 | `unknowns` | What don't we know yet? | Each unknown as one line. Each also becomes an open question (see below). |
-| 9 | `stakeholders` | Who else has a say, or must be told? | Names of roles or teams whose input the intent needs ("finance", "support"). Not personal details. |
+| 9 | `stakeholders` | Who else has a say, or must be told? | Names of roles or teams whose input the intent needs ("finance", "support"). Not personal details. When it names someone, ask whether the product owner wants their input before the intent approval: that is a stakeholder round (`method/stakeholders.md`). |
 
 ## Conditional topics
 
@@ -65,6 +65,11 @@ asked.
 - **A skipped topic says why.** When a topic doesn't apply, record
   `N/A: <reason>` with a reason of at least 3 words ("N/A: no other team
   involved"). A bare "N/A" is refused.
+- **Stakeholders not in the session.** Their input comes through a
+  stakeholder round (`method/stakeholders.md`), never by asking the product
+  owner to answer for them. The interview file sent to them carries the
+  Intent, Scope, Topics and Terms, but never the sources or the
+  `stakeholders` answer.
 - **Answers already given count.** If the request or an earlier answer
   already covers a topic, record it and confirm it in one line instead of
   asking again.

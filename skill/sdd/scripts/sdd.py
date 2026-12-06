@@ -18,6 +18,9 @@ same way from Claude Code, Codex, a git hook or a terminal.
     python3 sdd.py use 0002-other-change
     python3 sdd.py test T3
     python3 sdd.py sort-failures failed.txt
+    python3 sdd.py stakeholders interview
+    python3 sdd.py stakeholders return finance.md
+    python3 sdd.py stakeholders close --evidence "All returns are in (product owner, chat)"
     python3 sdd.py defect add --test test_REQ_DUR_001_S1_parses --severity major
     python3 sdd.py defect decide D1 fix-now --evidence "Operator in chat: 'fix it now'"
     python3 sdd.py defect close D1 --evidence "T4 green: 1 passed"
@@ -159,19 +162,27 @@ QUESTION_LINE = re.compile(r"^\s*[-*]\s*(Q\d+)\b\s*(.*)$")
 ANSWER_LINE = re.compile(r"^\s+[-*]\s*Answer\s*:\s*(.*)$", re.I)
 UNANSWERED = {"", "pending", "?", "tbd", "todo"}
 LOCKED_SECTIONS = ("Intent", "Defect", "Scope", "Requirements", "Known gaps")
-OPTIONAL_LOCKED = ("Topics", "Terms")  # REQ-PRP-002: locked from the main file when they hold text
+OPTIONAL_LOCKED = ("Topics", "Terms", "Stakeholder input")  # REQ-PRP-002: locked from the main file when they hold text
 DEFECT_FIELDS = ("Symptom", "Reproduce", "Current behavior", "Expected behavior", "Violates")
 DEFECT_FIELD = re.compile(r"^\s*[-*]\s*([A-Za-z][A-Za-z ]*?)\s*:\s*(.*)$")
 AMENDMENT_ENTRY = re.compile(r"^\s*[-*]\s*A\d+\b")
 LOCK_ERROR = "the spec changed since it was approved"
-INTENT_LOCK_ERROR = (f"{LOCK_ERROR} (the approved intent: Intent, Defect, Scope, Topics or Terms): log it under "
-                     "## Amendments and get the operator's approval (sdd amend)")  # REQ-APR-009
+INTENT_LOCK_ERROR = (f"{LOCK_ERROR} (the approved intent: Intent, Defect, Scope, Topics, Terms or Stakeholder input): "
+                     "log it under ## Amendments and get the operator's approval (sdd amend)")  # REQ-APR-009
 INTENT_SECTIONS = ("Intent", "Defect", "Scope")  # REQ-APR-009: locked by the intent gate, with OPTIONAL_LOCKED
 CORE_TOPICS = ("why", "outcome", "users", "today", "scope", "priority", "must-never", "unknowns", "stakeholders")
 CONDITIONAL_TOPICS = ("terms", "data", "systems", "constraints", "quality", "ui", "risk", "impact")
 TOPIC_HEADER = ("Topic", "Answer", "Source")
 TABLE_PLACEHOLDERS = {"", "-", "…", "tbd", "todo", "n/a"}  # compared with the case ignored
 TERM_HEADER = ("Term", "Meaning", "Source")
+STAKEHOLDERS = "stakeholders"  # the round's folder in a change (REQ-STK-001)
+ROUND_STATUS_ERROR = "change is '{}': a stakeholder round applies to an open change (draft or clarifying)"
+NO_ROUND_ERROR = "no stakeholder round: write the interview file first (sdd stakeholders interview)"
+RETURNS_KEY = "stakeholder_returns"  # front matter: label=fingerprint of each stored return (REQ-STK-003)
+POINT_LINE = re.compile(r"^- (P\d+) ")  # a point line of a return file
+LABEL = re.compile(r"^[a-z0-9-]{1,40}$")  # a stakeholder label: it names the stored file (REQ-STK-003)
+NEAR_POINT = re.compile(r"^[-*] [Pp]\d")  # a line that looks like a point (leading spaces removed)
+INPUT_HEADER = ("Point", "Input", "Disposition")  # the ## Stakeholder input table (REQ-STK-004)
 LEXICON_SKELETON = "# Lexicon\n\n## Terms\n| Term | Meaning | Source |\n| --- | --- | --- |\n"  # REQ-LEX-001
 LEXICON = "specs/lexicon.md"
 CONSTITUTION_ERROR = "the constitution changed since approval"
@@ -211,22 +222,22 @@ def counted_lines(text: str) -> int:
 
 
 def spec_hash(text: str, main: str = None) -> str:
-    """Fingerprint of the approved contract: the locked sections of the whole change, then Topics and
-    Terms of the main file (`main`, its text) each only when it holds text, whitespace-normalized."""
+    """Fingerprint of the approved contract: the locked sections of the whole change, then Topics, Terms and
+    Stakeholder input of the main file (`main`, its text) each only when it holds text, whitespace-normalized."""
     secs = sections(strip_comments(text))
     main_secs = sections(blank_fences(strip_comments(main))) if main is not None else {}
     named = [(name, secs) for name in LOCKED_SECTIONS] + [(name, main_secs) for name in OPTIONAL_LOCKED]
     parts = []
     for name, source in named:
         lines = [" ".join(line.split()) for line in source.get(name, "").splitlines() if line.strip()]
-        if lines or name in LOCKED_SECTIONS:  # an absent or comment-only Topics or Terms adds nothing
+        if lines or name in LOCKED_SECTIONS:  # an absent or comment-only optional section adds nothing
             parts.append(name + "\n" + "\n".join(lines))
     return hashlib.sha256("\n\n".join(parts).encode()).hexdigest()[:12]
 
 
 def intent_hash(main: str) -> str:
     """Fingerprint of the approved intent, read from the main file: Intent, Defect without its Root cause
-    line, Scope, then Topics and Terms each only when it holds text, normalized as spec_hash does."""
+    line, Scope, then Topics, Terms and Stakeholder input each only when it holds text, normalized as spec_hash does."""
     secs = sections(strip_comments(main))
     main_secs = sections(blank_fences(strip_comments(main)))
     named = [(name, secs) for name in INTENT_SECTIONS] + [(name, main_secs) for name in OPTIONAL_LOCKED]
@@ -520,6 +531,70 @@ def check_terms(project, main_secs: dict, whole: str, open_: bool, err, warn):
         for term, meaning, source in terms if open_ else ():  # the warning is for a draft only
             if term.lower() in entries and not same_entry(entries[term.lower()], (meaning, source)):
                 warn(f"term {term} changes the lexicon's entry")
+
+
+def check_stakeholders(project, path: Path, fm: dict, main_secs: dict, err):
+    """REQ-STK-004: while returns are recorded, every stored point has one row in ## Stakeholder input."""
+    returns = read_returns(fm)
+    if not returns:
+        return
+    points, broken = {}, set()  # point, case ignored -> its stored form (label.P<n>); labels not read
+    for label, recorded in returns.items():
+        stored = path.parent / STAKEHOLDERS / "returns" / f"{label}.md"
+        if not stored.is_file():
+            broken.add(label)
+            err(f"the return of {label} is missing: a stored return is preserved with the change")
+            continue
+        data = stored.read_bytes()
+        try:
+            same = fingerprint(data) == recorded
+            found = read_return(data, path.parent.name)[1] if same else []
+        except (UnicodeDecodeError, SddError):
+            same = False
+        if not same:
+            broken.add(label)
+            err(f"the return of {label} changed since it was stored: a stored return is kept as given")
+            continue
+        for point in found:
+            points[f"{label}.{point}".lower()] = f"{label}.{point}"
+    if "Stakeholder input" not in main_secs:
+        return err("missing '## Stakeholder input' section: reconcile the stakeholder returns")
+    rows = read_table(main_secs["Stakeholder input"], INPUT_HEADER)
+    if rows is None:
+        return err("the Stakeholder input table needs the header | " + " | ".join(INPUT_HEADER) + " |")
+    seen = set()
+    for point, text, disposition in rows:
+        if point.partition(".")[0].lower() in broken:  # its return has its own error
+            continue
+        if point.lower() not in points:
+            err(f"row {point} names no point of a stored return")
+            continue
+        name = points[point.lower()]
+        if point.lower() in seen:
+            err(f"stakeholder point {name} has two rows")
+            continue
+        seen.add(point.lower())
+        if not text.strip():
+            err(f"stakeholder point {name} has no input text")
+        keyword, colon, rest = (part.strip() for part in disposition.partition(":"))
+        keyword = keyword.lower() + colon
+        if keyword == "conflict":
+            err(f"stakeholder point {name} is an open conflict: the product owner decides it "
+                "(decided: <decision>)")
+        elif keyword == "decided:" and not rest:
+            err(f"stakeholder point {name}: 'decided:' needs the product owner's decision")
+        elif keyword == "drift:" and rest == path.parent.name:
+            err(f"stakeholder point {name}: drift must name another change")
+        elif keyword == "drift:" and rest:
+            folders = (project.changes / rest, project.archive / rest)
+            if not (re.match(r"^\d{4}-", rest) and SLUG.match(rest[5:]) and any(f.is_dir() for f in folders)):
+                err(f"stakeholder point {name}: drift change {rest} does not exist")
+        elif keyword not in ("merged", "decided:"):
+            err(f"stakeholder point {name}: unknown disposition '{disposition}' "
+                "(merged, conflict, decided: …, drift: …)")
+    for key, point in points.items():
+        if key not in seen:
+            err(f"stakeholder point {point} has no row in ## Stakeholder input: no point may be dropped")
 
 
 def change_terms(path: Path) -> list:
@@ -1250,8 +1325,8 @@ def analyze(project: Project, path: Path, stage: str = "auto") -> Report:
     if design["drift"]:  # REQ-UIK-004: every gate refuses through analyze()
         err(f"{design_drift_line(design)}; the gates refuse until then")
     if spec_edited_since_approval(fm, text, path.read_text()):
-        err(f"{LOCK_ERROR} (Intent, Defect, Scope, Requirements, Known gaps, Topics or Terms): log it under "
-            "## Amendments and get the operator's approval (sdd amend)")
+        err(f"{LOCK_ERROR} (Intent, Defect, Scope, Requirements, Known gaps, Topics, Terms or Stakeholder input): "
+            "log it under ## Amendments and get the operator's approval (sdd amend)")
     if (effective in UNLOCKED_STATUSES and "intent" in recorded and fm.get("intent_hash")
             and intent_hash(path.read_text()) != fm["intent_hash"]):  # REQ-APR-009: until the spec gate locks
         err(INTENT_LOCK_ERROR)
@@ -1321,6 +1396,7 @@ def analyze(project: Project, path: Path, stage: str = "auto") -> Report:
     if fm.get("type") in ("feature", "hardening") and effective in UNLOCKED_STATUSES:
         check_topics(main_secs, text, report, err, warn)
     check_terms(project, main_secs, text, effective in UNLOCKED_STATUSES, err, warn)
+    check_stakeholders(project, path, fm, main_secs, err)
 
     # Known gaps: the prototype's honest substitute for failure cases.
     if level == "prototype" and not has_bullet(secs.get("Known gaps", "")):
@@ -2415,8 +2491,16 @@ def cmd_next(project: Project, args) -> int:
     return 0
 
 
-def intent_problems(path: Path, fm: dict) -> tuple:
-    """What refuses approve intent (REQ-APR-008): the lines to print and the first refusal, or None."""
+def topic_lines(path: Path, whole: str) -> list:
+    """The errors check_topics gives on the change's main file (REQ-PRP-001), warnings dropped."""
+    found = []
+    scratch = Report(path.parent.name, "spec", "")
+    check_topics(sections(blank_fences(strip_comments(whole))), whole, scratch, found.append, lambda message: None)
+    return found
+
+
+def intent_problems(project: Project, path: Path, fm: dict) -> tuple:
+    """What refuses approve intent (REQ-APR-008, REQ-STK-005): the lines to print and the first refusal, or None."""
     whole = path.read_text()
     secs = sections(strip_comments(whole))
     lines, errors = [], []
@@ -2435,19 +2519,26 @@ def intent_problems(path: Path, fm: dict) -> tuple:
             lines.extend(empty)
             errors.append("the Defect section is incomplete")
     elif fm.get("type") in ("feature", "hardening"):
-        scratch = Report(path.parent.name, "spec", "")
-        found = []
-        check_topics(sections(blank_fences(strip_comments(whole))), whole, scratch, found.append, lambda message: None)
+        found = topic_lines(path, whole)
         if found:
             lines.extend(found)
             errors.append("the interview is not covered")
     open_questions = sum(secs.get(name, "").count("[NEEDS CLARIFICATION") for name in ("Intent", "Scope"))
     if open_questions:
         errors.append(f"{open_questions} open question(s) in the intent must be answered first")
+    if had_round(path) and not round_closed(path):  # REQ-STK-005.N6: after every REQ-APR-008 refusal
+        errors.append("the stakeholder round is still open: when the product owner says every return is in, "
+                      "close it (sdd stakeholders close)")
+    elif read_returns(fm):  # REQ-STK-005: the stakeholder input is reconciled, checked after every other refusal
+        unreconciled = []
+        check_stakeholders(project, path, fm, sections(blank_fences(strip_comments(whole))), unreconciled.append)
+        if unreconciled:
+            lines.extend(unreconciled)
+            errors.append("the stakeholder input is not reconciled")
     return lines, (errors[0] if errors else None)
 
 
-def approve_intent(path: Path, evidence: str) -> int:
+def approve_intent(project: Project, path: Path, evidence: str) -> int:
     """REQ-APR-008: record the operator's approval of the documented intent and lock it (REQ-APR-009)."""
     text = path.read_text()
     fm = read_front_matter(text)
@@ -2456,7 +2547,7 @@ def approve_intent(path: Path, evidence: str) -> int:
         raise SddError(f"change is '{status}': intent approval applies to an open change (draft or clarifying)")
     if "intent" in approvals(text):
         raise SddError("the intent is already approved: change it through an amendment (sdd amend)")
-    lines, error = intent_problems(path, fm)
+    lines, error = intent_problems(project, path, fm)
     for line in lines:
         print(line)
     if error:
@@ -2494,6 +2585,19 @@ def require_intent_for_ultra(args, path: Path) -> None:
         raise SddError("an ultra approval needs the operator's intent approval first (sdd.py approve intent)")
 
 
+def had_round(path: Path) -> bool:
+    """The change had a stakeholder round: an interview file or a recorded return (REQ-STK-005, REQ-STK-006)."""
+    folder = path.parent / STAKEHOLDERS
+    return (folder / "interview.md").is_file() or bool(read_returns(read_front_matter(path.read_text())))
+
+
+def require_intent_for_round(path: Path, gate: str) -> None:
+    """A change that had a stakeholder round needs the exact "intent" row before its spec gate (REQ-STK-006)."""
+    if had_round(path) and "intent" not in [row.strip() for row in approvals(path.read_text())]:
+        raise SddError(f"{gate} approval refused: the stakeholder round needs the product owner's "
+                       "intent approval first (sdd approve intent)")
+
+
 def cmd_approve(project: Project, args) -> int:
     project.require_init()
     if args.ultra and args.gate in OPERATOR_GATES:  # before every status and evidence error (REQ-APR-006)
@@ -2529,7 +2633,7 @@ def cmd_approve(project: Project, args) -> int:
         return 0
     path = project.current(args.change)
     if args.gate == "intent":
-        return approve_intent(path, evidence)
+        return approve_intent(project, path, evidence)
     fm = read_front_matter(path.read_text())
     status, size = fm.get("status"), fm.get("size", "mini")
     if args.gate == "spec":
@@ -2538,6 +2642,7 @@ def cmd_approve(project: Project, args) -> int:
         if status not in ("draft", "clarifying"):
             raise SddError(f"change is '{status}': spec approval applies to a draft change")
         require_intent_for_ultra(args, path)
+        require_intent_for_round(path, "spec")
         report = analyze(project, path, "spec")
         if not report.ok:
             print(report.render())
@@ -2578,6 +2683,8 @@ def cmd_approve(project: Project, args) -> int:
                                "not 'designed' (sdd.py advance designed)")
             raise SddError(f"change is '{status}': plan approval applies to a draft change")
         require_intent_for_ultra(args, path)
+        if size != "standard":
+            require_intent_for_round(path, "plan")
         report = full_analysis(project, path)
         if report.errors:
             print(render_analysis(report))
@@ -3119,11 +3226,16 @@ def component_command(template: str, prefix: str) -> str:
 JUNIT_OUTCOMES = {"failure": "failed", "error": "error", "skipped": "skipped"}
 
 
-def write_atomic(path: Path, text: str):
-    """Write the whole file or nothing: a temporary file in the same folder, then os.replace."""
+def write_atomic(path: Path, text: str | bytes):
+    """Write the whole file or nothing: a temporary file in the same folder, then os.replace.
+    Bytes are written as given (binary mode)."""
     fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
     try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
+        if isinstance(text, bytes):
+            handle = os.fdopen(fd, "wb")
+        else:
+            handle = os.fdopen(fd, "w", encoding="utf-8", newline="")
+        with handle:
             handle.write(text)
         try:
             mode = os.stat(path).st_mode & 0o7777  # an existing file keeps its mode
@@ -3992,6 +4104,260 @@ def cmd_ui_update(project: Project, args) -> int:
     return 0
 
 
+def round_refusal(path: Path, fm: dict, intent_row: bool = True):
+    """What refuses a stakeholder round on the change (REQ-STK-001), in order: its status, an "intent" row
+    (not tested when intent_row is false) and its type."""
+    if fm.get("status") not in UNLOCKED_STATUSES:
+        raise SddError(ROUND_STATUS_ERROR.format(fm.get("status")))
+    if intent_row and "intent" in approvals(path.read_text()):
+        raise SddError("the intent is already approved: a stakeholder round comes before the intent approval")
+    if fm.get("type") not in ("feature", "hardening"):
+        raise SddError("a stakeholder round is for feature and hardening changes")
+
+
+def interview_parts(path: Path, fm: dict) -> dict:
+    """What the interview file carries (REQ-STK-001): the title, Intent and Scope with comments removed,
+    the Topics as (topic, answer) rows and the Terms as (term, meaning) rows."""
+    secs = sections(strip_comments(path.read_text()))
+    topics = read_table(secs.get("Topics", ""), TOPIC_HEADER) or []
+    terms = read_table(secs.get("Terms", ""), TERM_HEADER) or []
+    return {"title": fm.get("title", ""), "Intent": secs.get("Intent", "").strip(),
+            "Scope": secs.get("Scope", "").strip(),
+            "Topics": [row[:2] for row in topics if row[0].lower() != STAKEHOLDERS],
+            "Terms": [row[:2] for row in terms]}
+
+
+LEADING_MARKS = "\"'`([{<\u201c\u2018"
+TRAILING_MARKS = "\"'`)]}>\u201d\u2019.,;:!?"
+
+
+def word_finding(word: str):
+    """The private detail a word of the interview text holds, or None (REQ-STK-002): the word without
+    its leading quotes and brackets and its trailing marks."""
+    word = word.lstrip(LEADING_MARKS).rstrip(TRAILING_MARKS)
+    if word.startswith("/") and len([part for part in word.split("/") if part]) >= 2:
+        return word
+    if word.startswith("~/"):
+        return word
+    if re.match(r"[A-Za-z]:\\", word):
+        return word
+    address = re.search(r"[^\s@]+@[^\s@]+\.[^\s@]+", word)
+    if address:
+        return address.group(0).rstrip(TRAILING_MARKS)
+    return None
+
+
+def text_findings(section: str, text: str) -> list:
+    """The finding lines of one section's text: a fenced block, closed or not, is one finding with its first
+    line of content and its lines are not scanned again; the other lines are scanned word by word."""
+    found, fence, block = [], None, None  # the open fence's marker and its finding as [first line of content]
+    for line in text.splitlines():
+        match = FENCE.match(line)
+        if fence is None and match:
+            fence, block = match.group(1)[0], [""]
+            found.append(block)
+        elif fence and match and match.group(1)[0] == fence:
+            fence = None
+        elif fence:
+            block[0] = block[0] or line.strip()
+        else:
+            found.extend(hit for hit in map(word_finding, line.split()) if hit)
+    return [f'private detail in {section}: fenced code block "{item[0]}"' if isinstance(item, list)
+            else f"private detail in {section}: {item}" for item in found]
+
+
+def private_findings(parts: dict) -> list:
+    """One line per private detail in the text the interview file takes from the change (REQ-STK-002),
+    in section order: Title, Intent, Scope, Topics, Terms."""
+    blocks = [("Title", parts["title"]), ("Intent", parts["Intent"]), ("Scope", parts["Scope"]),
+              ("Topics", "\n".join(cell for row in parts["Topics"] for cell in row)),
+              ("Terms", "\n".join(cell for row in parts["Terms"] for cell in row))]
+    return [line for section, text in blocks for line in text_findings(section, text)]
+
+
+def interview_text(change_id: str, parts: dict) -> str:
+    """The interview file: the shipped instructions, then the parts of the change it carries."""
+    text = render("stakeholder-interview.md", id=change_id, title=parts["title"]).rstrip("\n") + "\n"
+    text += f"\n## Intent\n{parts['Intent']}\n\n## Scope\n{parts['Scope']}\n"
+    text += "\n## Topics\n| Topic | Answer |\n| --- | --- |\n" + "".join(
+        term_row(row) + "\n" for row in parts["Topics"])
+    if parts["Terms"]:
+        text += "\n## Terms\n| Term | Meaning |\n| --- | --- |\n" + "".join(
+            term_row(row) + "\n" for row in parts["Terms"])
+    return text
+
+
+def cmd_stakeholders_interview(project: Project, args) -> int:
+    """REQ-STK-001: write stakeholders/interview.md for the active change from its main file."""
+    project.require_init()
+    path = project.current()
+    fm = read_front_matter(path.read_text())
+    round_refusal(path, fm)
+    if round_closed(path):  # REQ-STK-001.N11
+        raise SddError("the stakeholder round is closed: the interview file is not written again")
+    change_id = path.parent.name
+    parts = interview_parts(path, fm)
+    lines, errors = [], []
+    for name in ("Intent", "Scope"):
+        if not parts[name]:
+            errors.append(f"the {name} section is empty")
+    uncovered = topic_lines(path, path.read_text())
+    if uncovered:
+        lines.extend(uncovered)
+        errors.append("the interview is not covered")
+    private = private_findings(parts)
+    if private:
+        lines.extend(private)
+        errors.append("remove the private details first")
+    for line in lines:
+        print(line)
+    if errors:
+        raise SddError(f"interview file not written: {errors[0]}")
+    folder = path.parent / STAKEHOLDERS
+    created = not folder.exists()
+    try:
+        folder.mkdir(exist_ok=True)
+        write_atomic(folder / "interview.md", interview_text(change_id, parts))
+    except OSError:
+        if created and folder.is_dir() and not any(folder.iterdir()):
+            folder.rmdir()
+        raise SddError(f"cannot write specs/changes/{change_id}/{STAKEHOLDERS}/interview.md")
+    print(f"{change_id}: wrote specs/changes/{change_id}/{STAKEHOLDERS}/interview.md: send it to each stakeholder")
+    return 0
+
+
+def text_form(data: bytes) -> str:
+    """A return's text as its fingerprint reads it (FM35): CRLF and CR made LF, trailing whitespace
+    stripped from each line, so a rewrite by git or a whitespace hook keeps the fingerprint."""
+    text = data.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+    return "\n".join(line.rstrip() for line in text.split("\n"))
+
+
+def fingerprint(data: bytes) -> str:
+    """The recorded fingerprint of a stored return: the first 12 hex of sha256 of its text form."""
+    return hashlib.sha256(text_form(data).encode("utf-8")).hexdigest()[:12]
+
+
+def read_returns(fm: dict) -> dict:
+    """The stored returns recorded in the front matter (REQ-STK-003): label -> fingerprint, in storing order."""
+    returns = {}
+    for item in fm.get(RETURNS_KEY, "").split(","):
+        label, sign, value = item.partition("=")
+        if sign == "=":  # an item without "=" is skipped
+            returns[label.strip()] = value.strip()
+    return returns
+
+
+def read_return(data: bytes, change_id: str) -> tuple:
+    """The label and the point IDs of a return file (REQ-STK-003): the first "Change:" line, the first
+    "Stakeholder:" line and the point lines; every other line is free text. A leading BOM is ignored."""
+    if b"\0" in data:
+        raise SddError("the return file is not text")
+    try:
+        lines = data.decode("utf-8-sig").splitlines()
+    except UnicodeDecodeError:
+        raise SddError("the return file is not text")
+    values = {}
+    for key in ("Change:", "Stakeholder:"):
+        values[key] = next((line[len(key):].strip() for line in lines if line.startswith(key)), None)
+    if values["Change:"] is None:
+        raise SddError("the return file names no change")
+    if values["Change:"] != change_id:
+        raise SddError(f"the return file is for change {values['Change:']}, not {change_id}")
+    if values["Stakeholder:"] is None:
+        raise SddError("the return file names no stakeholder")
+    if not LABEL.match(values["Stakeholder:"]):
+        raise SddError(f"stakeholder label '{values['Stakeholder:']}': use 1 to 40 lowercase letters, "
+                       "digits and hyphens")
+    for number, line in enumerate(lines, 1):
+        if NEAR_POINT.match(line.lstrip(" ")) and not POINT_LINE.match(line):
+            raise SddError(f"line {number} looks like a point but is not written '- P<n> <text>'")
+    points = [match.group(1) for match in map(POINT_LINE.match, lines) if match]
+    if not points:
+        raise SddError("the return file holds no input point")
+    for number, point in enumerate(points):
+        if point in points[:number]:
+            raise SddError(f"point {point} is listed twice in the return file")
+    return values["Stakeholder:"], points
+
+
+def round_closed(path: Path) -> bool:
+    """The product owner closed the stakeholder round: an exact "returns closed" cell in ## Approvals (REQ-STK-007)."""
+    return "returns closed" in approvals(path.read_text())
+
+
+def cmd_stakeholders_close(project: Project, args) -> int:
+    """REQ-STK-007: record the product owner's cut-off of the stakeholder round as a "returns closed" row."""
+    project.require_init()
+    evidence = args.evidence.strip()
+    if not evidence:  # REQ-STK-007.N1: before anything else
+        raise SddError("closing the stakeholder round needs --evidence: the product owner's words and where "
+                       "they were given")
+    path = project.current()
+    change_id = path.parent.name
+    fm = read_front_matter(path.read_text())
+    round_refusal(path, fm, intent_row=False)  # REQ-STK-007.N3: the status, then the type
+    interview = path.parent / STAKEHOLDERS / "interview.md"
+    if not interview.is_file():  # REQ-STK-007.N2
+        raise SddError(NO_ROUND_ERROR)
+    if round_closed(path):  # REQ-STK-007.S2: the first close stays the cut-off
+        print(f"{change_id}: the stakeholder round is already closed, unchanged")
+        return 0
+    append_approval(path, "returns closed", evidence)
+    print(f"{change_id}: stakeholder round closed ({len(read_returns(fm))} returns stored): no further return is taken")
+    return 0
+
+
+def cmd_stakeholders_return(project: Project, args) -> int:
+    """REQ-STK-003: copy a stakeholder's return file byte-for-byte to stakeholders/returns/<label>.md and
+    record its label and fingerprint in the front matter; the source path is recorded nowhere."""
+    project.require_init()
+    path = project.current()
+    change_id = path.parent.name
+    round_refusal(path, read_front_matter(path.read_text()), intent_row=False)
+    if not (path.parent / STAKEHOLDERS / "interview.md").is_file():
+        raise SddError(NO_ROUND_ERROR)
+    if round_closed(path):  # REQ-STK-003.N20, N21: before the file is read, so no file is taken
+        raise SddError("the stakeholder round is closed: no return is taken after the product owner's cut-off; "
+                       "its input can start a new draft change (sdd new)")
+    try:
+        data = Path(args.file).read_bytes()
+    except OSError:
+        raise SddError(f"cannot read {args.file}")
+    label, points = read_return(data, change_id)
+    stored = read_returns(read_front_matter(path.read_text()))
+    if label in stored and stored[label] != fingerprint(data):
+        raise SddError(f"a return from {label} is already stored: a corrected return needs its own label")
+    if label in stored:
+        print(f"{change_id}: the return of {label} is already stored, unchanged")
+        return 0
+    folder = path.parent / STAKEHOLDERS / "returns"
+    if (folder / f"{label}.md").exists():
+        raise SddError(f"{STAKEHOLDERS}/returns/{label}.md exists but is not a recorded return")
+    main_error = f"cannot write specs/changes/{change_id}/{path.name}"
+    if not os.access(path, os.W_OK):
+        raise SddError(main_error)
+    created = not folder.exists()
+    try:
+        folder.mkdir(exist_ok=True)
+        write_atomic(folder / f"{label}.md", data)
+    except OSError:
+        if created and folder.is_dir() and not any(folder.iterdir()):
+            folder.rmdir()
+        raise SddError(f"cannot write specs/changes/{change_id}/{STAKEHOLDERS}/returns/{label}.md")
+    record = {**stored, label: fingerprint(data)}
+    value = ",".join(f"{name}={found}" for name, found in record.items())
+    try:
+        write_atomic(path, set_front_matter(path.read_text(), RETURNS_KEY, value))
+    except OSError:
+        (folder / f"{label}.md").unlink(missing_ok=True)
+        if created and not any(folder.iterdir()):
+            folder.rmdir()
+        raise SddError(main_error)
+    print(f"{change_id}: stored the return of {label} ({len(points)} points)")
+    return 0
+
+
 # ---------------------------------------------------------------- entry point
 
 def build_parser() -> argparse.ArgumentParser:
@@ -4084,6 +4450,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--change")
     p.add_argument("--passed-before")
     p.set_defaults(func=cmd_sort_failures)
+
+    p = sub.add_parser("stakeholders", help="the stakeholder round of the active change")
+    stakeholders = p.add_subparsers(dest="stakeholders_command", required=True)
+    p = stakeholders.add_parser("interview", help="write stakeholders/interview.md for the stakeholders")
+    p.set_defaults(func=cmd_stakeholders_interview)
+    p = stakeholders.add_parser("return", help="store a stakeholder's return file in stakeholders/returns/")
+    p.add_argument("file", help="the return file the stakeholder sent back")
+    p.set_defaults(func=cmd_stakeholders_return)
+    p = stakeholders.add_parser("close", help="record the product owner's cut-off: no further return is taken")
+    p.add_argument("--evidence", default="", help="the product owner's words, where and when")
+    p.set_defaults(func=cmd_stakeholders_close)
 
     p = sub.add_parser("ui", help="set up or update the project's UI from the shipped standard")
     ui = p.add_subparsers(dest="ui_command", required=True)

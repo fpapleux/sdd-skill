@@ -8389,8 +8389,8 @@ class TopicsCheckTests(TopicsBase):
         self.assertEqual(code, 0, out)
         self.assertEqual(self.topic_lines(out), [], out)
 
-LOCK_LINE = ("  - the spec changed since it was approved (Intent, Defect, Scope, Requirements, Known gaps, Topics or "
-             "Terms): log it under ## Amendments and get the operator's approval (sdd amend)")
+LOCK_LINE = ("  - the spec changed since it was approved (Intent, Defect, Scope, Requirements, Known gaps, Topics, "
+             "Terms or Stakeholder input): log it under ## Amendments and get the operator's approval (sdd amend)")
 TERMS = "| Term | Meaning | Source |\n| --- | --- | --- |\n| lexicon | the project's list of terms | product owner |\n"
 
 
@@ -8401,6 +8401,38 @@ def spec_hash_121(text):
     for name in ("Intent", "Defect", "Scope", "Requirements", "Known gaps"):
         lines = [" ".join(line.split()) for line in secs.get(name, "").splitlines() if line.strip()]
         parts.append(name + "\n" + "\n".join(lines))
+    return hashlib.sha256("\n\n".join(parts).encode()).hexdigest()[:12]
+
+
+def spec_hash_160(text, main=None):
+    """The spec_hash formula of version 1.6.0, copied: the five locked sections, then Topics and Terms of the
+    main file each only when it holds text."""
+    secs = sdd.sections(sdd.strip_comments(text))
+    main_secs = sdd.sections(sdd.blank_fences(sdd.strip_comments(main))) if main is not None else {}
+    locked = ("Intent", "Defect", "Scope", "Requirements", "Known gaps")
+    named = [(name, secs) for name in locked] + [(name, main_secs) for name in ("Topics", "Terms")]
+    parts = []
+    for name, source in named:
+        lines = [" ".join(line.split()) for line in source.get(name, "").splitlines() if line.strip()]
+        if lines or name in locked:
+            parts.append(name + "\n" + "\n".join(lines))
+    return hashlib.sha256("\n\n".join(parts).encode()).hexdigest()[:12]
+
+
+def intent_hash_160(main):
+    """The intent_hash formula of version 1.6.0, copied: Intent, Defect without its Root cause line, Scope,
+    then Topics and Terms each only when it holds text."""
+    secs = sdd.sections(sdd.strip_comments(main))
+    main_secs = sdd.sections(sdd.blank_fences(sdd.strip_comments(main)))
+    named = [(name, secs) for name in ("Intent", "Defect", "Scope")] + [(name, main_secs) for name in ("Topics", "Terms")]
+    parts = []
+    for name, source in named:
+        lines = [" ".join(line.split()) for line in source.get(name, "").splitlines() if line.strip()]
+        if name == "Defect":
+            lines = [line for line in lines
+                     if (sdd.DEFECT_FIELD.match(line) or [None, ""])[1].strip().lower() != "root cause"]
+        if lines or name in ("Intent", "Defect", "Scope"):
+            parts.append(name + "\n" + "\n".join(lines))
     return hashlib.sha256("\n\n".join(parts).encode()).hexdigest()[:12]
 
 
@@ -8478,6 +8510,17 @@ class TopicsLockTests(TopicsBase):
         code, out = self.check()
         self.assertEqual(self.lock_lines(out), [], out)
         self.assertEqual(code, 0, out)
+
+    def test_REQ_PRP_002_B3_a_160_spec_lock_without_stakeholder_input_holds(self):
+        path = self.approved(TERMS)
+        text = path.read_text()
+        self.assertNotIn("## Stakeholder input", text)
+        path.write_text(re.sub(r"^spec_hash: \S+$", "spec_hash: " + spec_hash_160(sdd.change_text(path), text),
+                               text, flags=re.M))  # the lock as 1.6.0 wrote it
+        code, out = self.check()
+        self.assertEqual(self.lock_lines(out), [], out)
+        self.assertEqual(code, 0, out)
+        self.assertIn("status: spec-approved", path.read_text())
 
 
 # ---------------------------------------------------------------- the lexicon (REQ-LEX-001 to REQ-LEX-003)
@@ -9578,13 +9621,21 @@ class IntentLockTests(TopicsBase):
         self.assertEqual(code, 1, out)
         lines = [l for l in out.splitlines() if "the spec changed since it was approved" in l]
         self.assertEqual(len(lines), 1, out)
-        self.assertIn("(Intent, Defect, Scope, Requirements, Known gaps, Topics or Terms)", lines[0])
+        self.assertIn("(Intent, Defect, Scope, Requirements, Known gaps, Topics, Terms or Stakeholder input)",
+                      lines[0])
 
     def test_REQ_APR_009_B4_an_edit_undone_exactly_raises_no_lock_error(self):
         main = self.locked_draft()
         set_file_section(main, "Intent", INTENT_TEXT.replace("want", "need"))
         self.assert_lock_error()
         set_file_section(main, "Intent", INTENT_TEXT)
+        self.assert_no_lock_error()
+
+    def test_REQ_APR_009_B5_a_160_intent_lock_without_stakeholder_input_holds(self):
+        main = self.locked_draft()
+        text = main.read_text().rstrip("\n") + "\n\n## Terms\n" + TERMS
+        self.assertNotIn("## Stakeholder input", text)
+        main.write_text(sdd.set_front_matter(text, "intent_hash", intent_hash_160(text)))  # as 1.6.0 wrote it
         self.assert_no_lock_error()
 
 
@@ -10244,6 +10295,1129 @@ class AgentsRuleTests(Base):
         self.assertTrue(text.startswith(old), text)
         self.assertEqual(text.count("<!-- sdd:begin -->"), 1)
         self.assertIn(NEW_RULE, " ".join(text.split()))
+
+
+# ---------------------------------------------------------------- stakeholder input (REQ-STK-001 to REQ-STK-006)
+
+HOLD = ("hold", "a booking kept for 15 minutes", "product owner")
+
+
+class StakeholderBase(TermsBase):
+    """The S1 draft of 0033's scenarios (here 0001-x) and the doubles of a stakeholder round."""
+
+    def s1(self, terms=(HOLD,)):
+        """A standard feature draft with covered topics, an Intent and a Scope with text, no marker and
+        no "intent" row; with a Terms table holding `terms` (none: no Terms section)."""
+        self.standard()
+        main = self.repo.main_file(self.cid)
+        set_file_section(main, "Intent", INTENT_TEXT)
+        set_file_section(main, "Scope", SCOPE_TEXT)
+        if terms:
+            self.set_terms(self.cid, terms_table(*terms))
+        return main
+
+    def folder(self):
+        return self.repo.change_dir(self.cid)
+
+    def interview(self):
+        return self.folder() / "stakeholders" / "interview.md"
+
+    def ret(self, label, points, change=None, extra=""):
+        """Write a return file into a "download" folder outside the repository; return its path."""
+        download = Path(tempfile.mkdtemp(prefix="download-"))
+        self.addCleanup(shutil.rmtree, download, True)
+        lines = ["# Stakeholder return", f"Change: {change or self.cid}", f"Stakeholder: {label}", "",
+                 "## Points", *(f"- P{n} {text}" for n, text in enumerate(points, 1))]
+        path = download / f"{label}.md"
+        path.write_text("\n".join(lines) + "\n" + extra)
+        return path
+
+    def table(self, *rows):
+        """Write `## Stakeholder input` holding the (point, input, disposition) rows, after Terms or Topics."""
+        main = self.repo.main_file(self.cid)
+        text = re.sub(r"^## Stakeholder input\n.*?(?=^## )", "", main.read_text(), flags=re.S | re.M)
+        name = "Terms" if "\n## Terms\n" in text else "Topics"
+        pattern = re.compile(rf"(^## {name}\n.*?)(?=^## )", re.S | re.M)
+        body = "| Point | Input | Disposition |\n| --- | --- | --- |\n" + "".join(
+            "| " + " | ".join(row) + " |\n" for row in rows)
+        main.write_text(pattern.sub(lambda m: m.group(1) + "## Stakeholder input\n" + body + "\n", text, count=1))
+
+    def close_round(self, evidence="All returns are in (product owner, chat)"):
+        """`stakeholders close` with the product owner's words (REQ-STK-007): the round's cut-off."""
+        return self.repo.ok("stakeholders", "close", "--evidence", evidence)
+
+    def refused_nothing_written(self, error, before):
+        """Exit 1 with the error, no stakeholders folder, every file as it was (`before`: a snapshot)."""
+        code, out = self.repo.run("stakeholders", "interview")
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"error: {error}", out)
+        self.assertFalse((self.folder() / "stakeholders").exists())
+        self.assertEqual(snapshot(self.repo.root), before)
+        return out
+
+
+class StakeholderInterviewTests(StakeholderBase):
+    """REQ-STK-001, REQ-STK-002: stakeholders interview writes the interview file of the active change."""
+
+    def test_REQ_STK_001_S1_S2_stakeholders_interview_writes_the_file_and_leaves_the_change(self):
+        with self.subTest("REQ-STK-001.S1"):
+            self.s1()  # S1: a standard feature draft with a term
+            before = {name: (self.folder() / name).read_bytes() for name in os.listdir(self.folder())}
+            code, out = self.repo.run("stakeholders", "interview")
+            self.assertEqual(code, 0, out)
+            self.assertEqual(out.strip(), f"{self.cid}: wrote specs/changes/{self.cid}/stakeholders/interview.md: "
+                                          "send it to each stakeholder")
+            self.assertTrue(self.interview().is_file())
+            text = self.interview().read_text()
+            lines = text.splitlines()
+            self.assertEqual(lines[0], f"# Stakeholder interview — {self.cid}: X")
+            start = lines.index("## Interview instructions")
+            self.assertIn(f"Change: {self.cid}", lines[start + 1:])
+            self.assertIn(INTENT_TEXT.strip(), text)
+            for line in SCOPE_TEXT.splitlines():
+                self.assertIn(line, lines)
+            for name, answer, _ in COVERED_ROWS:
+                if name != "stakeholders":
+                    self.assertIn(f"| {name} | {answer} |", lines)
+            self.assertIn("| hold | a booking kept for 15 minutes |", lines)
+            self.assertEqual({name: (self.folder() / name).read_bytes() for name in before}, before)
+            self.assertEqual(sorted(os.listdir(self.folder())), sorted([*before, "stakeholders"]))
+
+        with self.subTest("REQ-STK-001.S2"):
+            self.fresh()  # S2: a mini hardening draft
+            self.mini(kind="hardening")
+            spec = self.repo.main_file(self.cid)
+            set_file_section(spec, "Intent", INTENT_TEXT)
+            set_file_section(spec, "Scope", SCOPE_TEXT)
+            spec_before = spec.read_bytes()
+            code, out = self.repo.run("stakeholders", "interview")
+            self.assertEqual(code, 0, out)
+            self.assertTrue(self.interview().is_file())
+            text = self.interview().read_text()
+            self.assertIn(INTENT_TEXT.strip(), text)
+            for line in SCOPE_TEXT.splitlines():
+                self.assertIn(line, text.splitlines())
+            self.assertEqual(spec.read_bytes(), spec_before)
+
+    def spec_approved(self, defect=False):
+        """A standard change 0001-x at spec-approved with no "intent" row (a defect change or a feature one)."""
+        main = self.s1() if not defect else self.standard(kind="defect") and self.repo.main_file(self.cid)
+        main.write_text(sdd.set_front_matter(main.read_text(), "status", "spec-approved"))
+        return main
+
+    def test_REQ_STK_001_N10_a_defect_change_at_spec_approved_gets_the_status_error(self):
+        main = self.spec_approved(defect=True)
+        before = snapshot(self.repo.root)
+        self.refused_nothing_written("change is 'spec-approved': a stakeholder round applies to an open change "
+                                     "(draft or clarifying)", before)
+        self.assertEqual(sdd.read_front_matter(main.read_text())["status"], "spec-approved")
+
+    def test_REQ_STK_001_N4_a_feature_change_at_spec_approved_gets_the_status_error(self):
+        main = self.spec_approved()
+        before = snapshot(self.repo.root)
+        out = self.refused_nothing_written("change is 'spec-approved': a stakeholder round applies to an open "
+                                           "change (draft or clarifying)", before)
+        self.assertEqual(out.strip().splitlines(), [out.strip().splitlines()[0]], out)
+        self.assertEqual(sdd.read_front_matter(main.read_text())["status"], "spec-approved")
+
+    def test_REQ_STK_001_N3_a_round_after_approve_intent_is_refused(self):
+        main = self.s1()
+        self.repo.ok("approve", "intent", "--evidence", "ok (operator)")
+        before = snapshot(self.repo.root)
+        self.refused_nothing_written("the intent is already approved: a stakeholder round comes before the "
+                                     "intent approval", before)
+        self.assertEqual([c for c in sdd.approval_rows(main.read_text()) if c[0] == "intent"].__len__(), 1)
+
+    def test_REQ_STK_001_N5_a_defect_draft_is_refused(self):
+        main = self.standard(kind="defect") and self.repo.main_file(self.cid)
+        set_file_section(main, "Intent", INTENT_TEXT)
+        set_file_section(main, "Scope", SCOPE_TEXT)
+        set_file_section(main, "Defect", DEFECT)
+        before = snapshot(self.repo.root)
+        self.refused_nothing_written("a stakeholder round is for feature and hardening changes", before)
+
+    def test_REQ_STK_001_N1_an_intent_holding_only_the_template_comment_is_refused(self):
+        main = self.s1()
+        set_file_section(main, "Intent", "<!-- the template comment -->\n")
+        out = self.refused_nothing_written("interview file not written: the Intent section is empty",
+                                           snapshot(self.repo.root))
+        self.assertNotIn("the Scope section is empty", out)
+
+    def test_REQ_STK_001_N2_a_scope_holding_only_the_template_comment_is_refused(self):
+        main = self.s1()
+        set_file_section(main, "Scope", "<!-- the template comment -->\n")
+        self.refused_nothing_written("interview file not written: the Scope section is empty",
+                                     snapshot(self.repo.root))
+
+    def test_REQ_STK_001_N7_an_uncovered_interview_is_refused_with_its_topic_line(self):
+        main = self.s1()
+        self.repo.set_topics(self.cid, covered_except("must-never"))
+        out = self.refused_nothing_written("interview file not written: the interview is not covered",
+                                           snapshot(self.repo.root))
+        self.assertIn("topic must-never is not covered: answer it or write N/A: <reason>", out.splitlines())
+
+    def test_REQ_STK_001_N8_a_change_with_no_topics_section_is_refused(self):
+        self.s1()
+        self.repo.set_topics(self.cid, None)
+        out = self.refused_nothing_written("interview file not written: the interview is not covered",
+                                           snapshot(self.repo.root))
+        self.assertIn("missing '## Topics' section: record the proposal interview", out.splitlines())
+
+
+PRIVATE_ERROR = "interview file not written: remove the private details first"
+
+
+class StakeholderPrivateTests(StakeholderBase):
+    """REQ-STK-002: the interview file never carries private details."""
+
+    def finding_lines(self, out):
+        return [line for line in out.splitlines() if line.startswith("private detail in ")]
+
+    def refused_private(self, *lines):
+        """Exit 1 with exactly these finding lines and the private-details error, nothing written."""
+        out = self.refused_nothing_written(PRIVATE_ERROR, snapshot(self.repo.root))
+        self.assertEqual(self.finding_lines(out), list(lines), out)
+        return out
+
+    def test_REQ_STK_002_N1_a_path_in_the_scope_is_refused(self):
+        set_file_section(self.s1(), "Scope", "- logs under /Users/ana/app/logs\n")
+        self.refused_private("private detail in Scope: /Users/ana/app/logs")
+
+    def test_REQ_STK_002_N7_etc_hosts_in_the_scope_is_refused(self):
+        set_file_section(self.s1(), "Scope", "- edit /etc/hosts\n")
+        self.refused_private("private detail in Scope: /etc/hosts")
+
+    def test_REQ_STK_002_N8_a_path_in_backticks_is_refused_without_the_backticks(self):
+        set_file_section(self.s1(), "Scope", "- logs in `/Users/ana/app`\n")
+        self.refused_private("private detail in Scope: /Users/ana/app")
+
+    def test_REQ_STK_002_N2_a_home_folder_path_in_the_intent_is_refused(self):
+        set_file_section(self.s1(), "Intent", "see ~/notes/checkout.txt\n")
+        self.refused_private("private detail in Intent: ~/notes/checkout.txt")
+
+    def test_REQ_STK_002_N3_a_drive_path_in_a_topic_answer_is_refused(self):
+        self.s1()
+        self.repo.set_topics(self.cid, covered_except(replace={
+            "today": ("today", "C:\\work\\orders.xlsx", "product owner")}))
+        self.refused_private("private detail in Topics: C:\\work\\orders.xlsx")
+
+    def test_REQ_STK_002_N4_an_email_address_in_a_topic_answer_is_refused(self):
+        self.s1()
+        self.repo.set_topics(self.cid, covered_except(replace={
+            "users": ("users", "ask ana@example.com", "product owner")}))
+        self.refused_private("private detail in Topics: ana@example.com")
+
+    def test_REQ_STK_002_N5_a_fenced_code_block_in_the_intent_is_refused(self):
+        set_file_section(self.s1(), "Intent", "Reports must add up.\n\n```\nSELECT * FROM orders\nWHERE 1\n```\n")
+        self.refused_private('private detail in Intent: fenced code block "SELECT * FROM orders"')
+
+    def test_REQ_STK_002_B4_a_two_segment_product_route_is_refused_like_a_path(self):
+        set_file_section(self.s1(), "Scope", "- the /api/orders endpoint\n")
+        self.refused_private("private detail in Scope: /api/orders")
+
+    def test_REQ_STK_002_B2_two_findings_in_one_scope_print_two_lines_and_one_error(self):
+        set_file_section(self.s1(), "Scope", "- logs in /Users/ana/app and mail bo@example.com\n")
+        out = self.refused_private("private detail in Scope: /Users/ana/app",
+                                   "private detail in Scope: bo@example.com")
+        self.assertEqual(out.count("error:"), 1, out)
+
+    def test_REQ_STK_002_B1_B3_harmless_words_pass(self):
+        main = self.s1()
+        cases = {"REQ-STK-002.B1": "- and/or\n- `specs/changes` in backticks\n- see https://example.com/help\n",
+                 "REQ-STK-002.B3": "- the /sdd propose command\n- the /checkout page\n- open 24/7\n"}
+        for scenario, scope in cases.items():
+            with self.subTest(scenario):
+                set_file_section(main, "Scope", scope)
+                code, out = self.repo.run("stakeholders", "interview")
+                self.assertEqual(code, 0, out)
+                self.assertEqual(self.finding_lines(out), [])
+                self.assertTrue(self.interview().is_file())
+                self.assertIn(scope.splitlines()[0], self.interview().read_text().splitlines())
+
+    def test_REQ_STK_002_N6_a_refused_second_run_leaves_the_first_file_unchanged(self):
+        main = self.s1()
+        self.repo.ok("stakeholders", "interview")
+        first = self.interview().read_bytes()
+        set_file_section(main, "Scope", SCOPE_TEXT + "- logs in /Users/ana/app\n")
+        code, out = self.repo.run("stakeholders", "interview")
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"error: {PRIVATE_ERROR}", out)
+        self.assertEqual(self.interview().read_bytes(), first)
+
+    def test_REQ_STK_001_N9_an_uncovered_interview_with_a_private_detail_prints_both_and_the_first_error(self):
+        main = self.s1()
+        self.repo.set_topics(self.cid, covered_except("must-never"))
+        set_file_section(main, "Scope", "- logs under /Users/ana/app/logs\n")
+        out = self.refused_nothing_written("interview file not written: the interview is not covered",
+                                           snapshot(self.repo.root))
+        self.assertIn("topic must-never is not covered: answer it or write N/A: <reason>", out.splitlines())
+        self.assertIn("private detail in Scope: /Users/ana/app/logs", out.splitlines())
+        self.assertNotIn(PRIVATE_ERROR, out)
+
+
+class StakeholderInterviewWriteTests(StakeholderBase):
+    """REQ-STK-001: the write of the interview file and what it carries."""
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root writes to a read-only folder")
+    def test_REQ_STK_001_N6_a_read_only_change_folder_gives_the_write_error(self):
+        main = self.s1()
+        folder = self.folder()
+        proposal = main.read_bytes()
+        folder.chmod(0o555)
+        self.addCleanup(folder.chmod, 0o755)
+        code, out = self.repo.run("stakeholders", "interview")
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"error: cannot write specs/changes/{self.cid}/stakeholders/interview.md", out)
+        self.assertFalse(self.interview().exists())
+        self.assertFalse((folder / "stakeholders").exists())
+        self.assertEqual(main.read_bytes(), proposal)
+
+    def test_REQ_STK_001_S3_a_second_run_rewrites_the_file_from_the_current_scope(self):
+        main = self.s1()
+        self.repo.ok("stakeholders", "interview")
+        others = {k: v for k, v in snapshot(self.repo.root).items() if not k.endswith("stakeholders/interview.md")}
+        set_file_section(main, "Scope", SCOPE_TEXT.replace("seconds", "days"))
+        others[str(main.relative_to(self.repo.root))] = main.read_bytes()
+        self.repo.ok("stakeholders", "interview")
+        lines = self.interview().read_text().splitlines()
+        self.assertIn("- Out: days", lines)
+        self.assertNotIn("- Out: seconds", lines)
+        now = {k: v for k, v in snapshot(self.repo.root).items() if not k.endswith("stakeholders/interview.md")}
+        self.assertEqual(now, others)
+
+    def test_REQ_STK_001_S4_an_interview_at_clarifying_keeps_the_status(self):
+        main = self.s1()
+        self.repo.ok("advance", "clarifying")
+        self.repo.ok("stakeholders", "interview")
+        self.assertTrue(self.interview().is_file())
+        self.assertEqual(sdd.read_front_matter(main.read_text())["status"], "clarifying")
+
+    def test_REQ_STK_001_B1_sources_and_the_stakeholders_answer_never_reach_the_file(self):
+        self.s1()
+        self.repo.set_topics(self.cid, covered_except(replace={
+            "stakeholders": ("stakeholders", "finance and support", "product owner"),
+            "why": ("why", "the why answer", "ana@example.com"),
+            "users": ("users", "the users answer", "Jo Rivera")}))
+        self.repo.ok("stakeholders", "interview")
+        text = self.interview().read_text()
+        for word in ("finance and support", "ana@example.com", "Jo Rivera"):
+            self.assertNotIn(word, text)
+        self.assertIn("| why | the why answer |", text.splitlines())
+
+    def test_REQ_STK_001_B2_no_terms_section_and_nothing_else_of_the_change_is_carried(self):
+        main = self.s1(terms=())
+        text = main.read_text()
+        self.assertNotIn("## Terms", text)
+        main.write_text(text.replace("## Open questions\n", "## Open questions\n- Q1 is the budget fixed?\n", 1))
+        self.assertIn("Q1 is the budget fixed?", main.read_text())
+        self.repo.ok("stakeholders", "interview")
+        carried = self.interview().read_text()
+        self.assertNotIn("## Terms", carried)
+        for word in ("Q1 is the budget fixed?", "## Approvals", "## Open questions", "status:", "type: feature"):
+            self.assertNotIn(word, carried)
+        self.assertTrue(carried.startswith("# Stakeholder interview"))
+
+    def test_REQ_STK_001_B3_an_html_comment_in_the_intent_is_not_carried(self):
+        set_file_section(self.s1(), "Intent", INTENT_TEXT + "<!-- internal note -->\n")
+        self.repo.ok("stakeholders", "interview")
+        self.assertNotIn("internal note", self.interview().read_text())
+
+    def test_REQ_STK_001_B4_an_open_marker_in_the_scope_is_carried_and_does_not_refuse(self):
+        main = self.s1()
+        set_file_section(main, "Scope", SCOPE_TEXT + "- [NEEDS CLARIFICATION: guests too?]\n")
+        before = main.read_bytes()
+        self.repo.ok("stakeholders", "interview")
+        self.assertIn("- [NEEDS CLARIFICATION: guests too?]", self.interview().read_text().splitlines())
+        self.assertEqual(main.read_bytes(), before)
+
+
+def return_fingerprint(data: bytes) -> str:
+    """The fingerprint the spec records for a return (FM35): sha256 of the text with CRLF and CR made LF and
+    trailing whitespace stripped from each line, first 12 hex; computed here apart from sdd.py."""
+    text = data.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+    return hashlib.sha256("\n".join(line.rstrip() for line in text.split("\n")).encode()).hexdigest()[:12]
+
+
+class StakeholderReturnTests(StakeholderBase):
+    """REQ-STK-003: stakeholders return stores a stakeholder's return file in the active change."""
+
+    def stored(self, label):
+        return self.folder() / "stakeholders" / "returns" / f"{label}.md"
+
+    def test_REQ_STK_003_S1_B1_B3_a_return_is_stored_byte_for_byte_with_its_fingerprint(self):
+        with self.subTest("REQ-STK-003.S1"):
+            # S1: a return from finance with P1 and P2 in a download folder outside the repository
+            main = self.s1()
+            self.repo.ok("stakeholders", "interview")
+            source = self.ret("finance", ["guests pay online", "refunds within a day"],
+                              extra="A note with trailing spaces   \r\nThanks\r\n")
+            given = source.read_bytes()
+            code, out = self.repo.run("stakeholders", "return", str(source))
+            self.assertEqual(code, 0, out)
+            self.assertEqual(out.strip(), f"{self.cid}: stored the return of finance (2 points)")
+            self.assertEqual(self.stored("finance").read_bytes(), given)
+            fm = sdd.read_front_matter(main.read_text())
+            self.assertEqual(fm.get("stakeholder_returns"), f"finance={return_fingerprint(given)}")
+            self.assertNotEqual(return_fingerprint(given), hashlib.sha256(given).hexdigest()[:12])
+            for name, data in snapshot(self.folder()).items():
+                self.assertNotIn(str(source.parent).encode(), data, name)
+                self.assertNotIn(source.parent.name.encode(), data, name)
+            self.assertEqual(source.read_bytes(), given)
+        with self.subTest("REQ-STK-003.B1 REQ-STK-003.B3"):
+            # B1 and B3: a 40-character label with exactly one point, in a new repository
+            self.fresh()
+            main = self.s1()
+            self.repo.ok("stakeholders", "interview")
+            label = "a" * 40
+            source = self.ret(label, ["guests pay online"])
+            code, out = self.repo.run("stakeholders", "return", str(source))
+            self.assertEqual(code, 0, out)
+            self.assertEqual(out.strip(), f"{self.cid}: stored the return of {label} (1 points)")
+            self.assertEqual(self.stored(label).read_bytes(), source.read_bytes())
+            self.assertEqual(sdd.read_front_matter(main.read_text()).get("stakeholder_returns"),
+                             f"{label}={return_fingerprint(source.read_bytes())}")
+
+
+    def round(self):
+        """The S1 draft after `stakeholders interview`; returns the main file."""
+        main = self.s1()
+        self.repo.ok("stakeholders", "interview")
+        return main
+
+    def raw(self, data, name="return.md"):
+        """Write the given bytes into a "download" folder outside the repository; return its path."""
+        download = Path(tempfile.mkdtemp(prefix="download-"))
+        self.addCleanup(shutil.rmtree, download, True)
+        path = download / name
+        path.write_bytes(data)
+        return path
+
+    def refused(self, source, error, before=None):
+        """Exit 1 with the error and no file of the repository changed; returns the output."""
+        before = snapshot(self.repo.root) if before is None else before
+        code, out = self.repo.run("stakeholders", "return", str(source))
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"error: {error}", out)
+        self.assertEqual(snapshot(self.repo.root), before)
+        return out
+
+    def recorded(self, main):
+        """The labels recorded in the front matter, in storing order."""
+        value = sdd.read_front_matter(main.read_text()).get("stakeholder_returns", "")
+        return [item.split("=")[0].strip() for item in value.split(",") if item.strip()]
+
+    def test_REQ_STK_003_S2_a_second_return_is_stored_beside_the_first(self):
+        main = self.round()
+        first = self.ret("finance", ["guests pay online", "refunds within a day"])
+        self.repo.ok("stakeholders", "return", str(first))
+        finance = self.stored("finance").read_bytes()
+        second = self.ret("support", ["guests ask for a receipt"])
+        code, out = self.repo.run("stakeholders", "return", str(second))
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.strip(), f"{self.cid}: stored the return of support (1 points)")
+        self.assertEqual(self.stored("finance").read_bytes(), finance)
+        self.assertEqual(self.stored("support").read_bytes(), second.read_bytes())
+        self.assertEqual(self.recorded(main), ["finance", "support"])
+        value = sdd.read_front_matter(main.read_text())["stakeholder_returns"]
+        self.assertEqual([item.strip() for item in value.split(",")],
+                         [f"finance={return_fingerprint(finance)}",
+                          f"support={return_fingerprint(second.read_bytes())}"])
+
+    def test_REQ_STK_003_N1_a_missing_return_file_cannot_be_read(self):
+        self.round()
+        self.refused("missing.md", "cannot read missing.md")
+        self.assertFalse((self.folder() / "stakeholders" / "returns").exists())
+
+    def test_REQ_STK_003_N12_a_folder_given_as_the_return_file_cannot_be_read(self):
+        self.round()
+        folder = Path(tempfile.mkdtemp(prefix="download-"))
+        self.addCleanup(shutil.rmtree, folder, True)
+        self.refused(folder, f"cannot read {folder}")
+
+    def test_REQ_STK_003_N2_a_return_naming_another_change_is_refused(self):
+        self.round()
+        source = self.ret("finance", ["guests pay online"], change="0049-other")
+        self.refused(source, f"the return file is for change 0049-other, not {self.cid}")
+
+    def test_REQ_STK_003_N13_a_return_with_no_change_line_is_refused(self):
+        self.round()
+        source = self.raw(b"# Return\nStakeholder: finance\n- P1 guests pay online\n")
+        self.refused(source, "the return file names no change")
+
+    def test_REQ_STK_003_N3_a_return_with_no_stakeholder_line_is_refused(self):
+        self.round()
+        source = self.raw(f"# Return\nChange: {self.cid}\n- P1 guests pay online\n".encode())
+        self.refused(source, "the return file names no stakeholder")
+
+    def test_REQ_STK_003_N4_a_label_with_capitals_and_a_space_is_refused(self):
+        self.round()
+        source = self.ret("Finance Team", ["guests pay online"])
+        self.refused(source, "stakeholder label 'Finance Team': use 1 to 40 lowercase letters, digits and hyphens")
+
+    def test_REQ_STK_003_B2_a_41_character_label_is_refused(self):
+        self.round()
+        label = "a" * 41
+        source = self.ret(label, ["guests pay online"])
+        self.refused(source, f"stakeholder label '{label}': use 1 to 40 lowercase letters, digits and hyphens")
+
+    def test_REQ_STK_003_N5_a_return_with_no_point_line_is_refused(self):
+        self.round()
+        source = self.raw(f"# Return\nChange: {self.cid}\nStakeholder: finance\nNothing to add.\n".encode())
+        self.refused(source, "the return file holds no input point")
+
+    def test_REQ_STK_003_N6_a_return_listing_p1_twice_is_refused(self):
+        self.round()
+        source = self.raw(f"Change: {self.cid}\nStakeholder: finance\n- P1 guests pay online\n"
+                          "- P1 refunds within a day\n".encode())
+        self.refused(source, "point P1 is listed twice in the return file")
+
+    def test_REQ_STK_003_N7_a_binary_file_is_refused_as_not_text(self):
+        self.round()
+        source = self.raw(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR", "image.png")
+        self.refused(source, "the return file is not text")
+        # a NUL byte alone, in a file that is otherwise valid UTF-8
+        source = self.raw(f"Change: {self.cid}\nStakeholder: finance\n- P1 guests pay\x00 online\n".encode())
+        self.refused(source, "the return file is not text")
+
+    def test_REQ_STK_003_N14_a_latin_1_byte_is_refused_as_not_text(self):
+        self.round()
+        source = self.raw(f"Change: {self.cid}\nStakeholder: finance\n- P1 caf".encode() + b"\xe9\n")
+        self.refused(source, "the return file is not text")
+
+    def test_REQ_STK_003_N15_a_near_point_with_a_colon_is_refused(self):
+        self.round()
+        source = self.raw(f"Change: {self.cid}\nStakeholder: finance\n- P1 guests pay online\n"
+                          "- P2: guests pay by card\n".encode())
+        self.refused(source, "line 4 looks like a point but is not written '- P<n> <text>'")
+
+    def test_REQ_STK_003_N16_a_near_point_with_a_star_and_lowercase_is_refused(self):
+        self.round()
+        source = self.raw(f"Change: {self.cid}\nStakeholder: finance\n- P1 guests pay online\n"
+                          "  * p2 guests pay by card\n".encode())
+        self.refused(source, "line 4 looks like a point but is not written '- P<n> <text>'")
+
+    def test_REQ_STK_003_N8_a_different_return_under_a_stored_label_is_refused(self):
+        main = self.round()
+        self.repo.ok("stakeholders", "return", str(self.ret("finance", ["guests pay online"])))
+        other = self.ret("finance", ["guests pay by card"])
+        self.refused(other, "a return from finance is already stored: a corrected return needs its own label")
+        self.assertEqual(self.recorded(main), ["finance"])
+
+    def test_REQ_STK_003_B4_the_same_file_again_is_reported_as_already_stored(self):
+        self.round()
+        source = self.ret("finance", ["guests pay online"])
+        self.repo.ok("stakeholders", "return", str(source))
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("stakeholders", "return", str(source))
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.strip(), f"{self.cid}: the return of finance is already stored, unchanged")
+        self.assertEqual(snapshot(self.repo.root), before)
+
+    def test_REQ_STK_003_N9_no_interview_file_asks_for_it_first(self):
+        self.s1()
+        source = self.ret("finance", ["guests pay online"])
+        self.refused(source, "no stakeholder round: write the interview file first (sdd stakeholders interview)")
+        self.assertFalse((self.folder() / "stakeholders").exists())
+
+    def test_REQ_STK_003_N11_a_return_at_spec_approved_is_refused_with_the_status_error(self):
+        main = self.round()
+        main.write_text(sdd.set_front_matter(main.read_text(), "status", "spec-approved"))
+        source = self.ret("finance", ["guests pay online"])
+        self.refused(source, "change is 'spec-approved': a stakeholder round applies to an open change "
+                             "(draft or clarifying)")
+
+    def test_REQ_STK_003_N17_a_hand_put_return_file_is_refused_and_never_overwritten(self):
+        self.round()
+        hand = self.stored("finance")
+        hand.parent.mkdir()
+        hand.write_bytes(b"put by hand\n")
+        source = self.ret("finance", ["guests pay online"])
+        self.refused(source, "stakeholders/returns/finance.md exists but is not a recorded return")
+        self.assertEqual(hand.read_bytes(), b"put by hand\n")
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root writes to a read-only folder")
+    def test_REQ_STK_003_N18_a_read_only_stakeholders_folder_gives_the_write_error(self):
+        self.round()
+        folder = self.folder() / "stakeholders"
+        source = self.ret("finance", ["guests pay online"])
+        folder.chmod(0o555)
+        self.addCleanup(folder.chmod, 0o755)
+        self.refused(source, f"cannot write specs/changes/{self.cid}/stakeholders/returns/finance.md")
+        self.assertFalse((folder / "returns").exists())
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root writes to a read-only file")
+    def test_REQ_STK_003_N19_a_read_only_main_file_leaves_no_copy_behind(self):
+        main = self.round()
+        source = self.ret("finance", ["guests pay online"])
+        main.chmod(0o444)
+        self.addCleanup(main.chmod, 0o644)
+        self.refused(source, f"cannot write specs/changes/{self.cid}/proposal.md")
+        self.assertFalse(self.stored("finance").exists())
+        self.assertFalse((self.folder() / "stakeholders" / "returns").exists())
+        # the main file passes the writable check, then its write fails (a full disk, FM38): the copy and
+        # the folder this run created are removed
+        main.chmod(0o644)
+        before = snapshot(self.repo.root)
+        real = sdd.write_atomic
+
+        def failing(path, text):
+            if Path(path).name == main.name:
+                raise OSError("disk full")
+            return real(path, text)
+
+        with mock.patch.object(sdd, "write_atomic", failing):
+            self.refused(source, f"cannot write specs/changes/{self.cid}/proposal.md", before)
+        self.assertFalse((self.folder() / "stakeholders" / "returns").exists())
+
+
+class StakeholderCheckTests(StakeholderBase):
+    """REQ-STK-004: check reconciles every stored stakeholder point (0050-guest-checkout is 0001-x here,
+    0051-gift-cards is 0002-gift-cards)."""
+
+    DRIFT = "0002-gift-cards"
+    ROWS = (("finance.P1", "guests pay online", "merged"),
+            ("finance.P2", "guests pay by card", "decided: guests pay by card only"),
+            ("support.P1", "gift cards at checkout", "drift: 0002-gift-cards"))
+
+    def returns(self):
+        """The S1 draft with returns from finance (P1, P2) and support (P1) and the drift change existing,
+        no Stakeholder input section; returns the main file."""
+        main = self.s1()
+        self.repo.ok("stakeholders", "interview")
+        self.repo.ok("stakeholders", "return", str(self.ret("finance", ["guests pay online", "guests pay by card"])))
+        self.repo.ok("stakeholders", "return", str(self.ret("support", ["gift cards at checkout"])))
+        self.repo.ok("new", "gift-cards", "--title", "Gift cards", "--capability", "duration=DUR")
+        self.repo.ok("use", self.cid)
+        return main
+
+    def reconciled(self, *rows):
+        """The REQ-STK-004.S1 change, its table holding `rows` (default: the S1 rows)."""
+        main = self.returns()
+        self.table(*(rows or self.ROWS))
+        return main
+
+    def rows(self, **changed):
+        """The S1 rows with the disposition of each named point (finance_P2=...) replaced; None drops it."""
+        result = []
+        for point, text, disposition in self.ROWS:
+            key = point.replace(".", "_")
+            if key in changed and changed[key] is None:
+                continue
+            result.append((point, text, changed.get(key, disposition)))
+        return result
+
+    def stakeholder_lines(self, out):
+        return [line for line in out.splitlines() if line.startswith("  - ") and (
+            "stakeholder" in line.lower() or line.startswith("  - row ") or "return of" in line)]
+
+    def accepted(self):
+        code, out = self.check()
+        self.assertEqual(self.stakeholder_lines(out), [], out)
+        self.assertEqual(code, 0, out)
+
+    def test_REQ_STK_004_S1_B3_B4_a_reconciled_table_passes(self):
+        with self.subTest("REQ-STK-004.S1"):
+            # S1: merged, decided and drift rows, the drift change existing
+            self.reconciled()
+            self.accepted()
+        with self.subTest("REQ-STK-004.B3"):
+            # B3: the rows in another order, the point written Finance.p1
+            self.fresh()
+            self.reconciled(self.ROWS[2], ("Finance.p1", "guests pay online", "merged"), self.ROWS[1])
+            self.accepted()
+        with self.subTest("REQ-STK-004.B4"):
+            # B4: finance.P1 and support.P1 both drift to one change
+            self.fresh()
+            self.reconciled(*self.rows(finance_P1="drift: 0002-gift-cards"))
+            self.accepted()
+
+    def test_REQ_STK_004_N1_a_stored_point_with_no_row_is_reported(self):
+        self.reconciled(*self.rows(support_P1=None))
+        self.refused_with("stakeholder point support.P1 has no row in ## Stakeholder input: no point may be dropped")
+
+    def test_REQ_STK_004_N2_a_conflict_row_is_an_open_conflict(self):
+        self.reconciled(*self.rows(finance_P2="conflict"))
+        self.refused_with("stakeholder point finance.P2 is an open conflict: the product owner decides it "
+                          "(decided: <decision>)")
+
+    def test_REQ_STK_004_N3_a_drift_change_that_does_not_exist_is_reported(self):
+        self.reconciled(*self.rows(support_P1="drift: 0099-nothing"))
+        self.refused_with("stakeholder point support.P1: drift change 0099-nothing does not exist")
+
+    def test_REQ_STK_004_N13_a_drift_naming_the_change_itself_is_reported(self):
+        self.reconciled(*self.rows(support_P1=f"drift: {self.cid}"))
+        self.refused_with("stakeholder point support.P1: drift must name another change")
+
+    def test_REQ_STK_004_N4_a_row_naming_no_stored_point_is_reported(self):
+        self.reconciled(*self.ROWS, ("finance.P9", "guests pay in cash", "merged"))
+        self.refused_with("row finance.P9 names no point of a stored return")
+
+    def test_REQ_STK_004_N5_two_rows_for_one_point_are_reported(self):
+        self.reconciled(*self.ROWS, ("finance.P1", "guests pay online", "merged"))
+        out = self.refused_with("stakeholder point finance.P1 has two rows")
+        self.assertEqual(out.count("has two rows"), 1, out)
+
+    def test_REQ_STK_004_N14_a_row_with_no_input_text_is_reported(self):
+        self.reconciled(("finance.P1", "", "merged"), *self.ROWS[1:])
+        self.refused_with("stakeholder point finance.P1 has no input text")
+
+    def test_REQ_STK_004_N6_an_unknown_disposition_is_reported(self):
+        self.reconciled(*self.rows(finance_P1="maybe"))
+        self.refused_with("stakeholder point finance.P1: unknown disposition 'maybe' "
+                          "(merged, conflict, decided: …, drift: …)")
+        # drift: with nothing after it names no change: the same unknown disposition
+        self.fresh()
+        self.reconciled(*self.rows(support_P1="drift:"))
+        self.refused_with("stakeholder point support.P1: unknown disposition 'drift:' "
+                          "(merged, conflict, decided: …, drift: …)")
+
+    def test_REQ_STK_004_N7_decided_with_no_decision_is_reported(self):
+        self.reconciled(*self.rows(finance_P2="decided:"))
+        self.refused_with("stakeholder point finance.P2: 'decided:' needs the product owner's decision")
+
+    def test_REQ_STK_004_N8_a_missing_section_is_reported(self):
+        self.returns()
+        self.refused_with("missing '## Stakeholder input' section: reconcile the stakeholder returns")
+
+    def test_REQ_STK_004_N9_a_table_without_the_header_is_reported(self):
+        main = self.reconciled()
+        main.write_text(main.read_text().replace("| Point | Input | Disposition |\n| --- | --- | --- |",
+                                                 "| Point | Disposition |\n| --- | --- |"))
+        self.refused_with("the Stakeholder input table needs the header | Point | Input | Disposition |")
+
+    def test_REQ_STK_004_N11_a_deleted_return_is_one_error(self):
+        self.reconciled(*self.rows(support_P1=None))
+        (self.folder() / "stakeholders" / "returns" / "support.md").unlink()
+        out = self.refused_with("the return of support is missing: a stored return is preserved with the change")
+        self.assertEqual(self.stakeholder_lines(out),
+                         ["  - the return of support is missing: a stored return is preserved with the change"])
+
+    def test_REQ_STK_004_N12_an_edited_return_fails_its_fingerprint(self):
+        self.reconciled(*self.rows(finance_P2=None))
+        stored = self.folder() / "stakeholders" / "returns" / "finance.md"
+        stored.write_text("".join(line for line in stored.read_text().splitlines(keepends=True)
+                                  if not line.startswith("- P2 ")))
+        out = self.refused_with("the return of finance changed since it was stored: a stored return is kept as given")
+        self.assertEqual(self.stakeholder_lines(out),
+                         ["  - the return of finance changed since it was stored: a stored return is kept as given"])
+
+    def test_REQ_STK_004_N12_a_stored_return_no_longer_utf8_fails_its_fingerprint(self):
+        self.reconciled()
+        (self.folder() / "stakeholders" / "returns" / "finance.md").write_bytes(b"\xe9\n")
+        out = self.refused_with("the return of finance changed since it was stored: a stored return is kept as given")
+        self.assertNotIn("Traceback", out)
+        self.assertEqual(self.stakeholder_lines(out),
+                         ["  - the return of finance changed since it was stored: a stored return is kept as given"])
+
+    def test_REQ_STK_004_N10_a_missing_row_is_reported_after_the_spec_gate(self):
+        main = self.reconciled()
+        self.close_round()
+        self.repo.ok("approve", "intent", "--evidence", "ok (operator)")
+        self.repo.ok("approve", "spec", "--evidence", "ok (operator)")
+        self.assertEqual(sdd.read_front_matter(main.read_text())["status"], "spec-approved")
+        main.write_text(main.read_text().replace("| support.P1 | gift cards at checkout | drift: 0002-gift-cards |\n", ""))
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("  - stakeholder point support.P1 has no row in ## Stakeholder input: no point may be dropped",
+                      out.splitlines())
+        self.assertTrue([line for line in out.splitlines()
+                         if line.startswith(f"  - {sdd.LOCK_ERROR} (Intent, Defect, Scope, Requirements")], out)
+
+    def test_REQ_STK_004_S2_an_archived_drift_change_is_found(self):
+        self.reconciled()
+        archive = self.repo.root / "specs" / "archive"
+        archive.mkdir(exist_ok=True)
+        shutil.move(str(self.repo.root / "specs" / "changes" / self.DRIFT), str(archive / self.DRIFT))
+        self.accepted()
+
+    def test_REQ_STK_004_B1_no_stakeholders_folder_and_no_section_is_not_checked(self):
+        self.s1()
+        self.accepted()
+        self.assertFalse((self.folder() / "stakeholders").exists())
+
+    def test_REQ_STK_004_B2_an_interview_with_no_return_is_not_checked(self):
+        self.s1()
+        self.repo.ok("stakeholders", "interview")
+        self.accepted()
+
+
+INTENT_LOCK_LINE = ("  - the spec changed since it was approved (the approved intent: Intent, Defect, Scope, Topics, "
+                    "Terms or Stakeholder input): log it under ## Amendments and get the operator's approval "
+                    "(sdd amend)")
+
+
+class StakeholderLockTests(StakeholderBase):
+    """REQ-APR-009, REQ-PRP-002: the Stakeholder input table is locked with the intent and the spec."""
+
+    DRIFT = StakeholderCheckTests.DRIFT
+    ROWS = StakeholderCheckTests.ROWS
+    returns = StakeholderCheckTests.returns
+    reconciled = StakeholderCheckTests.reconciled
+    rows = StakeholderCheckTests.rows
+
+    def edit(self, main, old, new):
+        text = main.read_text()
+        self.assertEqual(text.count(old), 1, old)
+        main.write_text(text.replace(old, new))
+
+    def locked(self, main, line, status):
+        """check exits 1 with exactly `line` as its lock error, the status unchanged and no file changed."""
+        code, out = self.check()
+        self.assertEqual(code, 1, out)
+        self.assertEqual([l for l in out.splitlines() if sdd.LOCK_ERROR in l], [line], out)
+        self.assertEqual(sdd.read_front_matter(main.read_text())["status"], status)
+        return out
+
+    def intent_approved(self):
+        main = self.reconciled()
+        self.close_round()
+        self.repo.ok("approve", "intent", "--evidence", "ok (operator)")
+        return main
+
+    def test_REQ_APR_009_N10_a_changed_disposition_is_the_intent_lock_error(self):
+        main = self.intent_approved()
+        self.edit(main, "| decided: guests pay by card only |", "| decided: guests may pay cash |")
+        self.locked(main, INTENT_LOCK_LINE, "draft")
+
+    def test_REQ_APR_009_N11_a_drift_row_changed_to_merged_is_the_intent_lock_error(self):
+        main = self.intent_approved()
+        self.edit(main, "| drift: 0002-gift-cards |", "| merged |")
+        self.locked(main, INTENT_LOCK_LINE, "draft")
+
+    def test_REQ_PRP_002_S4_an_edited_decision_after_the_spec_gate_is_the_spec_lock_error(self):
+        main = self.intent_approved()
+        self.repo.ok("approve", "spec", "--evidence", "ok (operator)")
+        self.edit(main, "| decided: guests pay by card only |", "| decided: guests may pay cash |")
+        self.locked(main, LOCK_LINE, "spec-approved")
+
+    def test_REQ_PRP_002_N2_a_row_deleted_from_a_planned_mini_is_the_spec_lock_error(self):
+        self.mini()
+        main = self.repo.main_file(self.cid)
+        set_file_section(main, "Intent", INTENT_TEXT)
+        set_file_section(main, "Scope", SCOPE_TEXT)
+        self.repo.ok("stakeholders", "interview")
+        self.repo.ok("stakeholders", "return", str(self.ret("finance", ["guests pay online", "guests pay by card"])))
+        self.repo.ok("stakeholders", "return", str(self.ret("support", ["gift cards at checkout"])))
+        self.repo.ok("new", "gift-cards", "--title", "Gift cards", "--capability", "duration=DUR")
+        self.repo.ok("use", self.cid)
+        self.table(*self.ROWS)
+        self.close_round()
+        self.repo.ok("approve", "intent", "--evidence", "ok (operator)")
+        self.repo.ok("approve", "plan", "--evidence", "ok (operator)")
+        self.assertEqual(sdd.read_front_matter(main.read_text())["status"], "planned")
+        self.edit(main, "| finance.P1 | guests pay online | merged |\n", "")
+        self.locked(main, LOCK_LINE, "planned")
+
+
+class StakeholderIntentTests(StakeholderBase):
+    """REQ-STK-005, REQ-APR-008.N9: approve intent waits for the stakeholder input to be reconciled."""
+
+    DRIFT = StakeholderCheckTests.DRIFT
+    ROWS = StakeholderCheckTests.ROWS
+    returns = StakeholderCheckTests.returns
+    reconciled = StakeholderCheckTests.reconciled
+    rows = StakeholderCheckTests.rows
+
+    NOT_RECONCILED = "error: intent approval refused: the stakeholder input is not reconciled"
+
+    def intent_rows(self, main):
+        return [cells for cells in sdd.approval_rows(main.read_text()) if cells[0] == "intent"]
+
+    def refused(self, main, *lines, error=NOT_RECONCILED):
+        """approve intent exits 1, prints the lines then the error, writes no row, and no file changes."""
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("approve", "intent", "--evidence", "ok (operator)")
+        self.assertEqual(code, 1, out)
+        printed = out.splitlines()
+        for line in lines:
+            self.assertIn(line, printed)
+        self.assertIn(error, printed)
+        self.assertTrue(all(printed.index(line) < printed.index(error) for line in lines), out)
+        self.assertEqual(self.intent_rows(main), [])
+        self.assertEqual(snapshot(self.repo.root), before)
+        return out
+
+    def test_REQ_STK_005_N1_an_open_conflict_refuses_the_intent_approval(self):
+        main = self.reconciled(*self.rows(finance_P2="conflict"))
+        self.close_round()
+        self.refused(main, "stakeholder point finance.P2 is an open conflict: the product owner decides it "
+                           "(decided: <decision>)")
+
+    def test_REQ_STK_005_N2_a_stored_point_with_no_row_refuses_the_intent_approval(self):
+        main = self.reconciled(*self.rows(support_P1=None))
+        self.close_round()
+        self.refused(main, "stakeholder point support.P1 has no row in ## Stakeholder input: "
+                           "no point may be dropped")
+
+    def test_REQ_STK_005_N3_a_missing_section_refuses_the_intent_approval(self):
+        main = self.returns()
+        self.close_round()
+        self.refused(main, "missing '## Stakeholder input' section: reconcile the stakeholder returns")
+
+    def test_REQ_APR_008_N9_a_return_with_no_stakeholder_input_section_is_not_reconciled(self):
+        main = self.s1()
+        self.repo.ok("stakeholders", "interview")
+        self.repo.ok("stakeholders", "return", str(self.ret("finance", ["guests pay online"])))
+        self.close_round()
+        self.refused(main)
+
+    def test_REQ_STK_005_N4_a_deleted_stored_return_refuses_the_intent_approval(self):
+        main = self.reconciled(*self.rows(support_P1=None))
+        self.close_round()
+        (self.folder() / "stakeholders" / "returns" / "support.md").unlink()
+        self.refused(main, "the return of support is missing: a stored return is preserved with the change")
+
+    def test_REQ_STK_005_N5_an_uncovered_interview_gives_the_interview_refusal_first(self):
+        main = self.reconciled(*self.rows(finance_P2="conflict"))
+        self.close_round()
+        self.repo.set_topics(self.cid, covered_except("must-never"))
+        self.refused(main, "topic must-never is not covered: answer it or write N/A: <reason>",
+                     "stakeholder point finance.P2 is an open conflict: the product owner decides it "
+                     "(decided: <decision>)",
+                     error="error: intent approval refused: the interview is not covered")
+
+    def test_REQ_STK_005_B1_a_reconciled_change_is_approved_and_its_table_locked(self):
+        main = self.reconciled()
+        self.close_round()
+        returns = snapshot(self.folder() / "stakeholders" / "returns")
+        code, out = self.repo.run("approve", "intent", "--evidence", "Approve intent (operator, chat)")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.intent_rows(main)), 1, main.read_text())
+        text = main.read_text()
+        self.assertEqual(sdd.read_front_matter(text)["intent_hash"], sdd.intent_hash(text))
+        self.assertEqual(snapshot(self.folder() / "stakeholders" / "returns"), returns)
+        main.write_text(text.replace("| decided: guests pay by card only |", "| decided: guests may pay cash |"))
+        code, out = self.repo.run("check")
+        self.assertIn(sdd.LOCK_ERROR, out)
+
+    def test_REQ_STK_005_B2_an_interview_with_no_return_is_approved(self):
+        main = self.s1()
+        self.repo.ok("stakeholders", "interview")
+        self.close_round()
+        self.repo.ok("approve", "intent", "--evidence", "ok (operator)")
+        self.assertEqual(len(self.intent_rows(main)), 1, main.read_text())
+
+    def test_REQ_STK_005_B3_no_stakeholders_folder_is_approved(self):
+        main = self.s1()
+        self.assertFalse((self.folder() / "stakeholders").exists())
+        self.repo.ok("approve", "intent", "--evidence", "ok (operator)")
+        self.assertEqual(len(self.intent_rows(main)), 1, main.read_text())
+
+    OPEN_ROUND = ("error: intent approval refused: the stakeholder round is still open: when the product owner "
+                  "says every return is in, close it (sdd stakeholders close)")
+
+    def test_REQ_STK_005_N6_an_open_round_refuses_the_intent_approval(self):
+        main = self.s1()
+        self.repo.ok("stakeholders", "interview")
+        self.refused(main, error=self.OPEN_ROUND)
+
+    def test_REQ_STK_005_N7_an_open_round_is_refused_before_the_reconciliation(self):
+        main = self.reconciled(*self.rows(finance_P2="conflict"))
+        out = self.refused(main, error=self.OPEN_ROUND)
+        self.assertEqual([line for line in out.splitlines() if "stakeholder point" in line], [], out)
+        self.assertNotIn(self.NOT_RECONCILED, out.splitlines())
+
+    def test_REQ_STK_005_N8_an_uncovered_interview_comes_before_the_open_round(self):
+        main = self.s1()
+        self.repo.ok("stakeholders", "interview")
+        self.repo.set_topics(self.cid, covered_except("must-never"))
+        out = self.refused(main, "topic must-never is not covered: answer it or write N/A: <reason>",
+                           error="error: intent approval refused: the interview is not covered")
+        self.assertNotIn(self.OPEN_ROUND, out.splitlines())
+
+
+class StakeholderGateTests(StakeholderBase):
+    """REQ-STK-006: a stakeholder round needs the intent approval before the spec gate."""
+
+    DRIFT = StakeholderCheckTests.DRIFT
+    ROWS = StakeholderCheckTests.ROWS
+    returns = StakeholderCheckTests.returns
+    reconciled = StakeholderCheckTests.reconciled
+    rows = StakeholderCheckTests.rows
+
+    def refused(self, gate, main, row, error=None, *extra):
+        """approve <gate> exits 1 with the round error, writes no row, and no file changes."""
+        error = error or (f"error: {gate} approval refused: the stakeholder round needs the product owner's "
+                          "intent approval first (sdd approve intent)")
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("approve", gate, "--evidence", "ok (operator)", *extra)
+        self.assertEqual(code, 1, out)
+        self.assertIn(error, out.splitlines())
+        text = main.read_text()
+        self.assertEqual(sdd.read_front_matter(text)["status"], "draft")
+        self.assertNotIn(row, [cells[0] for cells in sdd.approval_rows(text)])
+        self.assertEqual(snapshot(self.repo.root), before)
+
+    def test_REQ_STK_006_N1_a_round_with_no_intent_row_refuses_the_spec_gate(self):
+        main = self.s1()
+        self.repo.ok("stakeholders", "interview")
+        self.refused("spec", main, "spec")
+
+    def test_REQ_STK_006_N2_a_round_with_no_intent_row_refuses_the_mini_plan_gate(self):
+        self.mini()
+        main = self.repo.main_file(self.cid)
+        set_file_section(main, "Intent", INTENT_TEXT)
+        set_file_section(main, "Scope", SCOPE_TEXT)
+        self.repo.ok("stakeholders", "interview")
+        self.refused("plan", main, "plan")
+
+    def test_REQ_STK_006_N3_a_recorded_return_refuses_the_gate_with_the_interview_deleted(self):
+        main = self.reconciled()
+        (self.folder() / "stakeholders" / "interview.md").unlink()
+        self.refused("spec", main, "spec")
+
+    def test_REQ_STK_006_N4_the_ultra_intent_error_comes_first(self):
+        main = self.s1()
+        self.repo.ok("stakeholders", "interview")
+        self.refused("spec", main, "spec",
+                     "error: an ultra approval needs the operator's intent approval first "
+                     "(sdd.py approve intent)", "--ultra")
+
+    def test_REQ_STK_006_S1_the_spec_gate_passes_after_the_intent_approval(self):
+        main = self.reconciled()
+        self.close_round()
+        self.repo.ok("approve", "intent", "--evidence", "ok (operator)")
+        self.repo.ok("approve", "spec", "--evidence", "ok (operator)")
+        text = main.read_text()
+        self.assertEqual(sdd.read_front_matter(text)["status"], "spec-approved")
+        self.assertEqual([cells[0] for cells in sdd.approval_rows(text)], ["returns closed", "intent", "spec"])
+
+    def test_REQ_STK_006_B1_no_round_and_no_intent_row_passes_the_spec_gate(self):
+        main = self.s1()
+        self.assertFalse((self.folder() / "stakeholders").exists())
+        self.repo.ok("approve", "spec", "--evidence", "ok (operator)")
+        self.assertEqual(sdd.read_front_matter(main.read_text())["status"], "spec-approved")
+
+
+class StakeholderCloseTests(StakeholderBase):
+    """REQ-STK-007, REQ-STK-003.N20, N21, REQ-STK-001.N11: the product owner closes the stakeholder round."""
+
+    EVIDENCE = "All returns are in, start the reconciliation (product owner, chat, 2026-12-04)"
+    OUT = "{}: stakeholder round closed ({} returns stored): no further return is taken"
+
+    def closed_rows(self, main):
+        return [cells for cells in sdd.approval_rows(main.read_text()) if cells[0] == "returns closed"]
+
+    def close(self, evidence):
+        return self.repo.run("stakeholders", "close", "--evidence", evidence)
+
+    def refused_close(self, main, evidence, error):
+        """close exits 1 with the error, writes no "returns closed" row, and no file changes."""
+        before = snapshot(self.repo.root)
+        code, out = self.close(evidence)
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"error: {error}", out.splitlines())
+        self.assertEqual(self.closed_rows(main), [])
+        self.assertEqual(snapshot(self.repo.root), before)
+        return out
+
+    def test_REQ_STK_007_S1_B1_close_records_the_returns_closed_row(self):
+        with self.subTest("REQ-STK-007.S1"):
+            # S1: the S1 draft after stakeholders interview and a return from finance stored
+            main = self.s1()
+            self.repo.ok("stakeholders", "interview")
+            self.repo.ok("stakeholders", "return", str(self.ret("finance", ["guests pay online", "guests pay by card"])))
+            front = sdd.FRONT_MATTER.match(main.read_text()).group(0)
+            returns = snapshot(self.folder() / "stakeholders")
+            code, out = self.close(self.EVIDENCE)
+            self.assertEqual(code, 0, out)
+            self.assertEqual(out.strip(), self.OUT.format(self.cid, 1))
+            rows = self.closed_rows(main)
+            self.assertEqual(len(rows), 1, main.read_text())
+            self.assertEqual(rows[0][2], self.EVIDENCE)
+            text = main.read_text()
+            self.assertEqual(sdd.read_front_matter(text)["status"], "draft")
+            self.assertNotIn("intent", [cells[0] for cells in sdd.approval_rows(text)])
+            self.assertEqual(sdd.FRONT_MATTER.match(text).group(0), front)
+            self.assertEqual(snapshot(self.folder() / "stakeholders"), returns)
+        with self.subTest("REQ-STK-007.B1"):
+            # B1: the S1 draft after stakeholders interview, no return stored
+            self.fresh()
+            main = self.s1()
+            self.repo.ok("stakeholders", "interview")
+            code, out = self.close("Nobody replied, go ahead (product owner, chat)")
+            self.assertEqual(code, 0, out)
+            self.assertEqual(out.strip(), self.OUT.format(self.cid, 0))
+            self.assertEqual(len(self.closed_rows(main)), 1, main.read_text())
+
+    def test_REQ_STK_007_N1_an_empty_evidence_is_refused(self):
+        main = self.s1()
+        self.repo.ok("stakeholders", "interview")
+        for evidence in ("", "   "):
+            out = self.refused_close(main, evidence, "closing the stakeholder round needs --evidence: the product "
+                                                     "owner's words and where they were given")
+            self.assertEqual(out.strip().splitlines(), [out.strip().splitlines()[0]], out)
+
+    def test_REQ_STK_007_N2_no_interview_file_is_no_round(self):
+        main = self.s1()
+        self.refused_close(main, "ok (product owner)",
+                           "no stakeholder round: write the interview file first (sdd stakeholders interview)")
+        self.assertFalse((self.folder() / "stakeholders").exists())
+
+    def test_REQ_STK_007_N3_a_change_at_spec_approved_gets_the_status_error(self):
+        main = self.s1()
+        self.repo.ok("stakeholders", "interview")
+        main.write_text(sdd.set_front_matter(main.read_text(), "status", "spec-approved"))
+        self.refused_close(main, "ok (product owner)", "change is 'spec-approved': a stakeholder round applies to "
+                                                        "an open change (draft or clarifying)")
+        self.assertEqual(sdd.read_front_matter(main.read_text())["status"], "spec-approved")
+
+    def test_REQ_STK_007_S2_a_second_close_is_already_closed_unchanged(self):
+        main = self.s1()
+        self.repo.ok("stakeholders", "interview")
+        self.repo.ok("stakeholders", "close", "--evidence", self.EVIDENCE)
+        before = snapshot(self.repo.root)
+        code, out = self.close("again (product owner)")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.strip(), f"{self.cid}: the stakeholder round is already closed, unchanged")
+        rows = self.closed_rows(main)
+        self.assertEqual(len(rows), 1, main.read_text())
+        self.assertEqual(rows[0][2], self.EVIDENCE)
+        self.assertEqual(snapshot(self.repo.root), before)
+
+    CLOSED_RETURN = ("the stakeholder round is closed: no return is taken after the product owner's cut-off; "
+                     "its input can start a new draft change (sdd new)")
+
+    def closed_round(self):
+        """The S1 change after stakeholders interview, a return from finance (P1, P2) stored, then
+        stakeholders close; returns the main file and the finance file as given."""
+        main = self.s1()
+        self.repo.ok("stakeholders", "interview")
+        finance = self.ret("finance", ["guests pay online", "guests pay by card"])
+        self.repo.ok("stakeholders", "return", str(finance))
+        self.repo.ok("stakeholders", "close", "--evidence", self.EVIDENCE)
+        return main, finance
+
+    def refused_return(self, source):
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("stakeholders", "return", str(source))
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"error: {self.CLOSED_RETURN}", out.splitlines())
+        self.assertEqual(snapshot(self.repo.root), before)
+        return out
+
+    def test_REQ_STK_003_N20_a_return_after_the_close_is_refused(self):
+        main, finance = self.closed_round()
+        fingerprint = return_fingerprint(finance.read_bytes())
+        self.refused_return(self.ret("support", ["gift cards at checkout"]))
+        self.assertFalse((self.folder() / "stakeholders" / "returns" / "support.md").exists())
+        self.assertEqual(sdd.read_front_matter(main.read_text()).get("stakeholder_returns"), f"finance={fingerprint}")
+
+    def test_REQ_STK_003_N21_the_identical_stored_file_after_the_close_is_refused(self):
+        main, finance = self.closed_round()
+        out = self.refused_return(finance)
+        self.assertNotIn("already stored, unchanged", out)
+
+    def test_REQ_STK_001_N11_the_interview_after_the_close_is_refused(self):
+        main, _ = self.closed_round()
+        interview = self.interview().read_bytes()
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("stakeholders", "interview")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(out.strip().splitlines(),
+                         ["error: the stakeholder round is closed: the interview file is not written again"], out)
+        self.assertEqual(self.interview().read_bytes(), interview)
+        self.assertEqual(snapshot(self.repo.root), before)
 
 
 if __name__ == "__main__":

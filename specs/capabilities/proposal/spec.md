@@ -14,6 +14,7 @@ Maintained by `sdd.py archive`. Do not edit by hand. -->
 
 ## Change history
 - 0032-propose-interview — A formal proposal interview with a full topic set (2026-12-02): added REQ-PRP-001, added REQ-PRP-002
+- 0033-stakeholder-input — Stakeholders contribute to a change's intent through one interview file (2026-12-06): modified REQ-PRP-002
 
 ## Requirements
 
@@ -55,24 +56,27 @@ refuse while any such error remains.
 - N/A dependency: the rule reads only the change file that check already loads
 - N/A access: sdd.py runs locally with no users or roles; who may run it is governed by the agent rules
 
-### REQ-PRP-002 Topics and terms are locked with the spec
+### REQ-PRP-002 Topics, terms and stakeholder input are locked with the spec
 When a standard change is spec-approved or a mini change is planned, sdd.py
-shall lock its Topics and Terms sections with Intent, Defect, Scope,
-Requirements and Known gaps, so an edit to either is reported as a spec
-change since approval; a missing Topics or Terms section adds nothing to the
-fingerprint (a section with no text once comments are removed counts as
-missing), so a change with neither keeps the fingerprint it had before this
-version.
+shall lock its Topics, Terms and Stakeholder input sections with Intent,
+Defect, Scope, Requirements and Known gaps, so an edit to any of them is
+reported as a spec change since approval; a missing Topics, Terms or
+Stakeholder input section adds nothing to the fingerprint (a section with no
+text once comments are removed counts as missing), so a change with none of
+them keeps the fingerprint it had before this version.
 
 | ID | Category | Given | When | Then |
 | --- | --- | --- | --- | --- |
 | S1 | happy | a spec-approved standard change, then its "priority" answer edited | check | exit 1 · error "the spec changed since it was approved" naming Topics and Terms among the locked sections · status unchanged · no file changed |
 | S2 | happy | a spec-approved standard change, then the meaning of its term "lexicon" edited | check | exit 1 · the same error · status unchanged · no file changed |
+| S4 | happy | a spec-approved standard change with a reconciled Stakeholder input table (its round closed before the intent approval), then its finance.P2 decision edited | check | exit 1 · error "the spec changed since it was approved" naming Stakeholder input among the locked sections · status unchanged · no file changed |
 | N1 | state | a planned mini change, then a Topics row added | check | exit 1 · the same error · status stays planned · no file changed |
+| N2 | state | a planned mini change with a reconciled Stakeholder input table (its round closed before the intent approval), then one of its rows deleted | check | exit 1 · the same error · status stays planned · no file changed |
 | S3 | state | a change whose spec_hash was written by 1.2.1, with no Topics or Terms section | check | no lock error |
 | B1 | boundary | a spec-approved change, then spaces added inside a Topics row | check | no lock error |
 | B2 | boundary | a change whose spec_hash was written by 1.2.1, then a `## Terms` heading holding only a comment added | check | no lock error |
+| B3 | boundary | a spec-approved change whose spec_hash was written by 1.6.0, with no Stakeholder input section | check | no lock error |
 
-- N/A validation: the lock hashes the sections as written; their content is checked by REQ-PRP-001 and REQ-LEX-002
+- N/A validation: the lock hashes the sections as written; their content is checked by REQ-PRP-001, REQ-LEX-002 and REQ-STK-004
 - N/A dependency: the lock reads only the change files that check already loads
 - N/A access: sdd.py runs locally with no users or roles; who may run it is governed by the agent rules

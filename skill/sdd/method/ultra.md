@@ -25,10 +25,15 @@ and role files as usual; this file says only what changes in ultra.
 
 The proposal interview runs with the operator as in any change
 (`method/interview.md`, `method/phases/propose.md` or `quick.md`; a defect
-uses its intake, `method/phases/bug.md`). It ends with the intent approval:
+uses its intake, `method/phases/bug.md`). A stakeholder round
+(`method/stakeholders.md`) is part of the interview: it runs with the
+operator, who sends the file, gives the returns and decides each conflict,
+and it comes before the intent approval. The run starts only after it. The
+interview ends with the intent approval:
 
-1. Show the operator the documented intent: Intent, Scope, Topics and Terms
-   (for a defect, the Defect section), as written in the main file.
+1. Show the operator the documented intent: Intent, Scope, Topics and Terms,
+   and the Stakeholder input table after a round (for a defect, the Defect
+   section), as written in the main file.
 2. Ask "Approve this intent?" and stop until they answer.
 3. Record their answer with
    `SDD approve intent --evidence "<the operator's words, where and when>"`.
