@@ -4,9 +4,11 @@ title: Stakeholders contribute to a change's intent through one interview file
 type: feature
 size: standard
 assurance: production
-status: draft
-capabilities: 
+status: archived
+capabilities: stakeholders=STK, approvals=APR, proposal=PRP
 created: 2026-12-01
+intent_hash: 51aceeff1f59
+spec_hash: d1d2a415942f
 ---
 
 # 0033-stakeholder-input — Stakeholders contribute to a change's intent through one interview file
@@ -47,6 +49,9 @@ stays generic, and it is one file for all of them.
     `specify`. A change with no stakeholder round goes to `specify` as today.
   - Drift captured as new draft change records, one per item.
   - Each stakeholder's return file preserved with the change.
+  - The product owner's cut-off: when they say every return is in, the
+    round is closed and the reconciliation starts; a return that comes after
+    it is refused (its input can only start a new draft change).
   - Moving on without every return; the final intent records who did not
     reply.
 - Out:
@@ -81,7 +86,13 @@ answers here as "- <question> → <answer> (operator, <date>)". -->
 ## Amendments
 <!-- Spec changes after the spec gate, one line each, then `sdd.py approve amend`:
 - A1 2026-10-08: <reason> → <what changed> -->
+- A1 2026-12-04: F3, the stakeholder returns cut-off (operator ruling) → Scope names the cut-off; new REQ-STK-007 (`stakeholders close --evidence`, a "returns closed" Approvals row; S1, S2, N1-N3, B1); after the close `stakeholders return` refuses every file (REQ-STK-003.N20, N21) and `stakeholders interview` refuses (REQ-STK-001.N11); `approve intent` refuses an open round (REQ-STK-005 restated, N6-N8; REQ-APR-008 text); removed the late-return path (REQ-STK-003.S3, REQ-APR-009.S4, the Known gaps line on a return after the spec gate); Givens that approve the intent after a round now close it first (REQ-STK-004.N10, REQ-STK-005.N1-N5, B1, B2, REQ-STK-006.S1, REQ-APR-008.N9, REQ-APR-009.N10, N11, REQ-PRP-002.S4, N2)
 
 ## Approvals
 | Gate | Date | Evidence |
 | --- | --- | --- |
+| intent | 2026-12-04 | operator in chat, 2026-12-04: "Approve intent" (0033, ultra run) |
+| spec (ultra) | 2026-12-04 | ultra: operator's intent approval, in chat, 2026-12-04: "Approve intent" (0033, ultra run) |
+| plan (ultra) | 2026-12-04 | ultra: operator's intent approval, in chat, 2026-12-04: "Approve intent" (0033, ultra run) |
+| amend | 2026-12-06 | Approve amendment (operator, chat, 2026-12-06, amendment A1: the stakeholder returns cut-off) |
+| results | 2026-12-06 | Approve results (operator, chat, 2026-12-06, 0033 verify round 3 PASS; F3 closed by A1, F7 accepted) |

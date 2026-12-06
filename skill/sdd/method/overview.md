@@ -120,7 +120,9 @@ the operator's approval of the documented intent (`SDD approve intent`):
 Intent, Scope, Topics and Terms, or a defect's Defect section. The status
 stays `draft`, and the intent is locked: an edit to it needs an approved
 amendment. The intent approval is optional in a normal run and required in
-ultra.
+ultra, and after a stakeholder round (`method/stakeholders.md`): input from
+stakeholders outside the session, gathered through one interview file and
+reconciled with the operator before the intent approval.
 
 **Ultra** (`method/ultra.md`) runs every step after the intent approval
 without the operator, up to the end of verification, and only when the
@@ -133,8 +135,8 @@ agent step, with timestamp, model, effort, action and result, in normal and
 ultra runs (`method/format.md`).
 
 **The approved spec is locked.** Approval stores a fingerprint of Intent,
-Defect, Scope, Requirements and Known gaps, plus Topics and Terms when they
-hold text. Changing any of them later is an
+Defect, Scope, Requirements and Known gaps, plus Topics, Terms and
+Stakeholder input when they hold text. Changing any of them later is an
 **amendment**: logged, shown to the operator and approved (`sdd amend`).
 Until then, `SDD check` fails. Tasks and Design notes stay editable.
 
@@ -155,6 +157,7 @@ specs/
                                #   known gaps), design.md (with failure modes and contracts),
                                #   tasks.md, verification.md
   changes/NNNN-slug/execution-log.md  # every change: one entry per agent step (never checked)
+  changes/NNNN-slug/stakeholders/     # after a stakeholder round: interview.md and returns/<label>.md (kept)
   archive/NNNN-slug/spec.md    # finished changes
   .sdd/active                  # the active change ID
   ui.json                      # projects with a UI: the UI record (method/ui.md)
@@ -179,10 +182,11 @@ evidence) is in `method/format.md`. Read it before writing or editing a spec.
 | `SDD analyze [--change <id>] [--json]` | Check's plan report plus the cross-artifact findings: design trace, failure modes and contracts (standard), clause and balance warnings. Read-only. Exit 1 = errors. |
 | `SDD next [--change <id>]` | The remaining steps to the next gate, `1. sdd <phase>` …, then a `gate:` line. Read-only. |
 | `SDD status [--json]` | Summary + next step |
-| `SDD approve constitution\|intent\|spec\|plan\|results\|amend --evidence "…" [--ultra]` | Record an operator approval. `constitution` records its fingerprint (and refuses an unchanged or invalid one). `intent` (draft or clarifying) checks the intent and the interview, then locks the intent; the status stays. `spec` (standard) or `plan` (mini) locks the spec. `plan` runs the analysis and refuses on its errors. `results` (standard, or a mini change run in ultra) needs a PASS verdict and marks it verified. `amend` needs a logged spec change and a clean check, then re-locks the spec, or the intent of an open change. `--ultra` marks a `spec` or `plan` approval in an ultra run and needs an `intent` row; every other gate refuses it. |
+| `SDD approve constitution\|intent\|spec\|plan\|results\|amend --evidence "…" [--ultra]` | Record an operator approval. `constitution` records its fingerprint (and refuses an unchanged or invalid one). `intent` (draft or clarifying) checks the intent, the interview and, after a stakeholder round, its close and the reconciliation, then locks the intent; the status stays. `spec` (standard) or `plan` (mini) locks the spec, and refuses a change that had a stakeholder round and has no `intent` row. `plan` runs the analysis and refuses on its errors. `results` (standard, or a mini change run in ultra) needs a PASS verdict and marks it verified. `amend` needs a logged spec change and a clean check, then re-locks the spec, or the intent of an open change. `--ultra` marks a `spec` or `plan` approval in an ultra run and needs an `intent` row; every other gate refuses it. |
 | `SDD advance clarifying\|designed\|implementing\|verifying\|verified\|blocked\|abandoned` | Move the status (`verified` for mini only; standard, and a mini change run in ultra, use `approve results`). A blocked change returns only to the status it had. |
 | `SDD archive` | Merge a verified change into `specs/capabilities/` (requirements, known gaps, history line) and archive it |
 | `SDD use <change-id>` | Switch the active change |
+| `SDD stakeholders interview\|return <file>\|close --evidence "…"` | The stakeholder round of the active change (`method/stakeholders.md`). `interview` (an open feature or hardening change with no `intent` row) checks the interview and scans for private details, then writes `stakeholders/interview.md`. `return <file>` copies a stakeholder's return to `stakeholders/returns/<label>.md` and records it in the front matter. `close` records the product owner's cut-off (a `returns closed` row); after it, `return` and `interview` refuse. |
 | `SDD replay --base <rev>` | Rerun each ticked task's test at the base revision and now; report each as confirmed or a mismatch. Needs git and a `Test one:` line. |
 | `SDD mutate` | Run the planned `## Mutations`; report each as caught, survived or invalid. Needs git and a `Test one:` line. |
 | `SDD test T<n>\|component <PREFIX>\|full [--change <id>]` | Run one step with the design's command and print its report: the result and each failed test with its message. Writes the whole output to `specs/.sdd/runs/last-run.log`, which git ignores. Exit 1 when a test failed, when the command failed with no failure in the report, or on a refusal. |

@@ -7,7 +7,7 @@ sections**, spread over a folder and read as one document:
 
 | File | Sections |
 | --- | --- |
-| `proposal.md` | front matter, Intent, Defect, Scope, Topics, Terms, Open questions, Amendments, Approvals |
+| `proposal.md` | front matter, Intent, Defect, Scope, Topics, Terms, Stakeholder input, Open questions, Amendments, Approvals |
 | `spec-delta.md` | Requirements, Known gaps |
 | `design.md` | Approach, Components and interfaces, Test strategy (with `- Test command:`, `- Test one:`, `- Test component:` and `- Test report:`), Failure modes, Contracts |
 | `tasks.md` | Tasks, Mutations |
@@ -15,7 +15,9 @@ sections**, spread over a folder and read as one document:
 
 Every change folder, `mini` or `standard`, also holds `execution-log.md`, the
 execution log. It is not part of the spec: `SDD` never reads it (see
-"execution-log.md" below).
+"execution-log.md" below). A change that had a stakeholder round also holds
+a `stakeholders/` folder (see "Stakeholder input" below), which is not spec
+text either.
 
 ## Front matter (written by the script)
 
@@ -31,6 +33,11 @@ capabilities: duration=DUR   # name=PREFIX, comma-separated
 created: 2026-10-07
 ---
 ```
+
+After a stakeholder round the front matter also holds
+`stakeholder_returns: <label>=<fingerprint>,<label>=<fingerprint>`, one
+entry per stored return in storing order, joined by a comma with no
+space, written only by `SDD stakeholders return`. Never edit it.
 
 To add a capability, edit `capabilities:` (e.g. `duration=DUR, cli=CLI`).
 Names use lowercase and hyphens. Prefixes are 2–6 uppercase letters/digits. An
@@ -186,8 +193,82 @@ uses or defines. The section is optional.
   section, or from the product owner, never from general knowledge.
 - While the change is open, a term whose meaning or source differs from
   `specs/lexicon.md` is a warning.
-- Topics and Terms are locked with the spec at the spec gate (plan gate for
-  a `mini`), when they hold text.
+- Topics, Terms and Stakeholder input are locked with the spec at the spec
+  gate (plan gate for a `mini`), when they hold text.
+
+## Stakeholder input (a stakeholder round)
+
+A stakeholder round (`method/stakeholders.md`) adds a folder to the change
+and a table to its main file.
+
+**The `stakeholders/` folder**, in the change folder:
+
+- `interview.md`, written by `SDD stakeholders interview`: the interview
+  instructions (`templates/stakeholder-interview.md`), then the change's
+  Intent, Scope, Topics (`| Topic | Answer |`, without the `stakeholders`
+  row) and Terms (`| Term | Meaning |`, only when the change has a term).
+  Written again from the current text on each run.
+- `returns/<label>.md`, one per stakeholder, copied byte for byte by
+  `SDD stakeholders return <file>` and recorded in `stakeholder_returns`.
+  Each return is preserved with the change: `SDD check` reports a missing
+  return, or one whose text changed since it was stored (line endings and
+  trailing spaces aside). Never edit one; a correction comes under its own
+  label (`finance-2`).
+- The folder is never spec text: no lock reads it, and `SDD archive` moves
+  it with the change folder.
+
+**The cut-off**: `SDD stakeholders close --evidence "<the product owner's
+words>"` adds a `returns closed` row to `## Approvals`. After it,
+`SDD stakeholders return` and `SDD stakeholders interview` refuse, and
+`SDD approve intent` refuses a round without it.
+
+**The return file**, written by the stakeholder's chat:
+
+```text
+# Stakeholder return
+Change: 0050-guest-checkout
+Stakeholder: finance
+
+## Points
+- P1 Refunds for guest orders must work like member refunds
+- P2 Guests pay by card only
+```
+
+- UTF-8 text with no NUL byte. `SDD` reads the first line starting
+  `Change:` (it must name the change), the first line starting
+  `Stakeholder:` (a label of 1 to 40 lowercase letters, digits and
+  hyphens) and each point line: `- P`, a number, a space, then the text.
+  At least one point; a point ID is listed once.
+- A line that, leading spaces removed, starts with `-` or `*`, a space, `P`
+  or `p` and a digit but is not a point line is refused with its line
+  number. Every other line is not read: the agent shows it to the product
+  owner during the reconciliation.
+
+**The `## Stakeholder input` table**, in the main file after `## Terms`
+(after `## Topics` when there is no Terms section):
+
+```markdown
+## Stakeholder input
+| Point | Input | Disposition |
+| --- | --- | --- |
+| finance.P1 | Refunds for guest orders must work like member refunds | merged |
+| finance.P2 | Guests pay by card only | decided: guests pay by card only |
+| support.P1 | Gift cards at checkout | drift: 0051-gift-cards |
+```
+
+- The header is `| Point | Input | Disposition |`. Point is
+  `<label>.P<n>`, case ignored; Input is the point in the stakeholder's
+  words, never empty.
+- Disposition, keyword case ignored: `merged`; `conflict` (open: the
+  product owner has not decided); `decided: <the product owner's
+  decision>`; `drift: <change id>`, another change in `specs/changes/` or
+  `specs/archive/`. Several points may name the same drift change.
+- While returns are recorded, `SDD check` reports a missing section or
+  header, a stored point with no row, a point with two rows, a row naming
+  no stored point, an empty Input, an unknown disposition, an open
+  `conflict`, a `decided:` with no decision and a `drift:` naming this
+  change or no change. `SDD approve intent` refuses until it passes. A
+  change with no recorded return is not checked.
 
 ## The lexicon (`specs/lexicon.md`)
 
@@ -552,11 +633,16 @@ README or a code comment doesn't count.
   edit it.
 - **The intent lock.** `SDD approve intent` stores `intent_hash`, a
   fingerprint of Intent, Defect (without its Root cause line), Scope, and
-  Topics and Terms when they hold text. While the change is open (`draft`
-  or `clarifying`), an edit to those sections makes `SDD check` fail with
+  Topics, Terms and Stakeholder input when they hold text. While the change
+  is open (`draft` or `clarifying`), an edit to those sections makes
+  `SDD check` fail with
   "the spec changed since it was approved (the approved intent: …)" until
   `SDD approve amend` locks the intent again. From the spec gate (the plan
   gate for a `mini`) the spec lock covers them. Never edit `intent_hash`.
+  After a stakeholder round, `SDD approve intent` also refuses while the
+  round is open (no `returns closed` row) or the stakeholder input is not
+  reconciled, and `SDD approve spec` (`plan` for a
+  `mini`) refuses the change until it has an `intent` row.
 
 ## UI records (projects with a UI)
 

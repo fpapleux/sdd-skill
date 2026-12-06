@@ -25,8 +25,14 @@ Author** (`method/roles/spec-author.md`), then **Planner**
    write Intent, Scope, Requirements (scenarios, N/A lines) and Known gaps. Write `[NEEDS CLARIFICATION: …]` for anything that is a
    product decision you can't settle from the request or the code.
 5. Run `SDD check --stage spec` and fix every error. An uncovered topic goes
-   back to the operator as an interview question, not a guess. Then ask for
-   the intent approval as in `method/phases/propose.md` step 6
+   back to the operator as an interview question, not a guess. When the
+   `stakeholders` topic names someone and the operator wants their input,
+   run the stakeholder round first (`method/stakeholders.md`). A `mini`
+   change already holds its Requirements and Known gaps from step 4: after
+   the reconciliation, update them to the reconciled Intent and Scope (a
+   merged or decided point becomes a requirement or a scenario, a drift
+   point stays out) and run `SDD check --stage spec` again. Then ask for
+   the intent approval as in `method/phases/propose.md` step 7
    (`SDD approve intent`). In ultra it is required and starts the run: steps
    6 to 9 then follow `method/ultra.md` (questions answered with the
    recommended option, the plan approval recorded with `--ultra`).

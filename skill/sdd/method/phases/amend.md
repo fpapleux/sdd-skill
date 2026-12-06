@@ -8,16 +8,17 @@ incomplete or ambiguous, or when the operator changes their mind. The Verifier
 also uses it when the operator accepts a spec gap as a known gap.
 
 The approved spec is **locked**: `SDD approve plan` stores a fingerprint of
-Intent, Defect, Scope, Requirements and Known gaps. Any later edit to those
+Intent, Defect, Scope, Requirements and Known gaps, plus Topics, Terms and
+Stakeholder input when they hold text. Any later edit to those
 sections makes `SDD check` fail until the amendment is approved. Tasks and
 Design notes stay editable.
 
 1. **Precondition.** The active change is `planned`, `implementing` or
    `verifying`. A `draft` or `clarifying` change with an `intent` row also
-   needs an amendment to change Intent, Defect, Scope, Topics or Terms: the
-   intent is locked, and `SDD approve amend` locks it again with the status
-   unchanged. A `draft` without an `intent` row has no approval yet: just
-   edit it.
+   needs an amendment to change Intent, Defect, Scope, Topics, Terms or
+   Stakeholder input: the intent is locked, and `SDD approve amend` locks it
+   again with the status unchanged. A `draft` without an `intent` row has no
+   approval yet: just edit it.
 
    In ultra, an amendment after the intent approval should not happen. If
    one is needed, pause the run and ask the operator (`method/ultra.md`,

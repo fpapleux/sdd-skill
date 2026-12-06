@@ -21,6 +21,7 @@ Maintained by `sdd.py archive`. Do not edit by hand. -->
 - 0001-approval-integrity — Results gate ignores the verdict; constitution edits go undetected (2026-10-14): added REQ-APR-001, added REQ-APR-002, added REQ-APR-003
 - 0032-propose-interview — A formal proposal interview with a full topic set (2026-12-02): added REQ-APR-004
 - 0040-ultra-mode — Ultra mode runs every step after the interview without the operator, and every change keeps an execution log (2026-12-03): added REQ-APR-005, added REQ-APR-006, added REQ-APR-007, added REQ-APR-008, added REQ-APR-009
+- 0033-stakeholder-input — Stakeholders contribute to a change's intent through one interview file (2026-12-06): modified REQ-APR-008, modified REQ-APR-009
 
 ## Requirements
 
@@ -263,8 +264,10 @@ unchanged, print "<id>: intent approved; the intent is locked (status stays
 '<status>')", and lock the intent as REQ-APR-009 says; it shall refuse, printing
 the errors found and changing no file, a change whose Intent or Scope holds no
 text or an open clarification marker, a feature or hardening change
-whose topics check fails, and a defect change whose Defect section has an empty
-field other than Root cause.
+whose topics check fails, a defect change whose Defect section has an empty
+field other than Root cause, and, checked after all of these, a change whose
+stakeholder round is still open or whose stakeholder input is not reconciled
+(REQ-STK-005).
 
 | ID | Category | Given | When | Then |
 | --- | --- | --- | --- | --- |
@@ -280,6 +283,7 @@ field other than Root cause.
 | N5 | validation | the S3 defect draft with Expected behavior empty | approve intent --evidence "ok (operator)" | exit 1 · the output has "Defect: 'Expected behavior' is empty" · error "intent approval refused: the Defect section is incomplete" · no "intent" row · proposal.md is byte-for-byte unchanged |
 | N6 | state | a standard change at spec-approved | approve intent --evidence "ok (operator)" | exit 1 · error "change is 'spec-approved': intent approval applies to an open change (draft or clarifying)" · no "intent" row · status stays spec-approved |
 | N7 | state | the S1 change after its intent approval | approve intent --evidence "again (operator)" | exit 1 · error "the intent is already approved: change it through an amendment (sdd amend)" · still one "intent" row |
+| N9 | state | the S1 draft with a stored return from finance, its round closed, and no ## Stakeholder input section | approve intent --evidence "ok (operator)" | exit 1 · error "intent approval refused: the stakeholder input is not reconciled" (REQ-STK-005) · no "intent" row · proposal.md is byte-for-byte unchanged |
 | B1 | boundary | the S1 draft with requirements whose spec-delta.md holds one open clarification marker, none in Intent or Scope | approve intent --evidence "ok (operator)" | exit 0 · one "intent" row (a marker outside the intent still blocks the spec gate, not this one) |
 | B2 | boundary | the S1 draft with an extra Topics row "budget" | approve intent --evidence "ok (operator)" | exit 0 · one "intent" row (an unknown topic is a warning, as in check) |
 
@@ -288,15 +292,18 @@ field other than Root cause.
 
 ### REQ-APR-009 The approved intent is locked until an amendment is approved
 If an open change (draft or clarifying) holds an "intent" row and its Intent,
-Defect (its Root cause line excepted), Scope, Topics or Terms differ from their
-text at the last intent or amend approval, compared as the spec lock compares
-(comments ignored, whitespace normalized), then sdd.py shall report in `check`,
-and so in every gate that runs it, "the spec changed since it was approved (the
-approved intent: Intent, Defect, Scope, Topics or Terms): log it under ##
-Amendments and get the operator's approval (sdd amend)", and `approve amend`
-shall accept that open change, with its usual checks, and lock its intent again
-with the status unchanged; once the spec gate locks the spec, the spec lock
-alone covers these sections.
+Defect (its Root cause line excepted), Scope, Topics, Terms or Stakeholder
+input differ from their text at the last intent or amend approval, compared
+as the spec lock compares (comments ignored, whitespace normalized; a missing
+Topics, Terms or Stakeholder input section adds nothing, so a change with no
+Stakeholder input section keeps the fingerprint it had before this version),
+then sdd.py shall report in `check`, and so in every gate that runs it, "the
+spec changed since it was approved (the approved intent: Intent, Defect,
+Scope, Topics, Terms or Stakeholder input): log it under ## Amendments and
+get the operator's approval (sdd amend)", and `approve amend` shall accept
+that open change, with its usual checks, and lock its intent again with the
+status unchanged; once the spec gate locks the spec, the spec lock alone
+covers these sections.
 
 | ID | Category | Given | When | Then |
 | --- | --- | --- | --- | --- |
@@ -312,10 +319,13 @@ alone covers these sections.
 | N7 | state | a standard draft with no "intent" row, its Scope edited and an Amendments entry logged | approve amend --evidence "ok (operator)" | exit 1 · error "change is 'draft': amendments apply to an approved, unfinished change" (unchanged behavior) · no "amend" row |
 | N8 | state | the REQ-APR-008.S3 defect change after its intent approval, its Symptom edited | check | exit 1 · the lock error · no file changed |
 | N9 | state | the REQ-APR-008.S2 mini change after its intent approval, its Intent edited | check | exit 1 · the lock error · no file changed |
+| N10 | state | the REQ-STK-004.S1 change, its round closed, after its intent approval, then the finance.P2 disposition changed to "decided: guests may pay cash" | check | exit 1 · the "(the approved intent: Intent, Defect, Scope, Topics, Terms or Stakeholder input)" lock error · no file changed |
+| N11 | state | the REQ-STK-004.S1 change, its round closed, after its intent approval, then the support.P1 disposition changed from "drift: 0051-gift-cards" to "merged" | check | exit 1 · the same lock error · no file changed |
 | B1 | boundary | the REQ-APR-008.S3 defect change after its intent approval, its Root cause filled in | check | no lock error |
 | B2 | boundary | the S1 change with one Scope line re-wrapped and an HTML comment added to its Intent | check | no lock error |
-| B3 | boundary | the S1 change after approve spec, then one Scope line edited | check | exit 1 · exactly one "the spec changed since it was approved" error, the spec lock's "(Intent, Defect, Scope, Requirements, Known gaps, Topics or Terms)" one |
+| B3 | boundary | the S1 change after approve spec, then one Scope line edited | check | exit 1 · exactly one "the spec changed since it was approved" error, the spec lock's "(Intent, Defect, Scope, Requirements, Known gaps, Topics, Terms or Stakeholder input)" one |
 | B4 | boundary | the N1 change with the edit undone exactly | check | no lock error |
+| B5 | boundary | a change whose intent_hash was written by 1.6.0, with no Stakeholder input section | check | no lock error |
 
 - N/A validation: check takes no new input, and amend's evidence check is unchanged
 - N/A dependency: only the change's own files are read; no other component is called

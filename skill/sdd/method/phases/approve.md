@@ -16,7 +16,11 @@ it against the right gate.
      `## Amendments` first.
    - The proposal interview is done, the change is `draft` or `clarifying`,
      and its Approvals hold no `intent` row → `intent` when the operator is
-     approving the documented intent (`method/phases/propose.md` step 6).
+     approving the documented intent (`method/phases/propose.md` step 7).
+     After a stakeholder round (`method/stakeholders.md`) it refuses while
+     the round is open (no `SDD stakeholders close`) or the stakeholder
+     input is not reconciled: show the errors and finish the round with the
+     operator first.
    - `mini`, `draft` → `plan`.
    - `standard`, `draft` or `clarifying` → `spec`.
    - `standard`, `designed` with tasks → `plan`.
@@ -28,7 +32,12 @@ it against the right gate.
    `Operator in Claude Code chat, 2026-10-07: "/sdd approve — go ahead"`.
 3. Run `SDD approve <gate> --evidence "<evidence>"`. If the script refuses,
    show why in plain language and stop. A common refusal is a missing or
-   incomplete Critic round; the fix is `sdd clarify`.
+   incomplete Critic round; the fix is `sdd clarify`. A change that had a
+   stakeholder round needs the operator's intent approval before its spec
+   gate (the plan gate for a `mini`): `approve spec` or `approve plan`
+   refuses it with "the stakeholder round needs the product owner's intent
+   approval first"; the fix is the intent approval
+   (`method/stakeholders.md`, step 5).
    **Ultra.** In an ultra run (`method/ultra.md`), the agent records the
    spec and plan gates itself with `--ultra`, the intent row's evidence
    quoted. The intent, results, amend, constitution and design approvals are

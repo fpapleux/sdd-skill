@@ -30,7 +30,7 @@ the full study in [sdd-skill-study.md](sdd-skill-study.md).
 | **Cheaper models for routine work** | Strong models are kept for hard tasks and review. In change 0005, 65 of 71 tasks ran on cheaper models. |
 | **Plain files, no lock-in** | Specs and state are plain files in git. Work moves between Claude Code and Codex. The script uses only the Python standard library. |
 
-> **Status: version 1.6.0, v1 complete.** The `mini` and `standard` sizes
+> **Status: version 1.7.0, v1 complete.** The `mini` and `standard` sizes
 > work end to end at every assurance level, and a scripted test runner runs
 > a task, a component or the full suite and reports the failed tests. Each
 > change starts with a proposal interview on a fixed set of topics, and
@@ -38,7 +38,10 @@ the full study in [sdd-skill-study.md](sdd-skill-study.md).
 > runs every step after your intent approval without you, up to a findings
 > report after verification, and every change keeps an execution log
 > (1.5.0). A UI standard ships with the skill (1.2.0), and every screen is
-> built from it unless you record an opt-out in the constitution (1.6.0). SDD is developed with SDD, at `production`
+> built from it unless you record an opt-out in the constitution (1.6.0).
+> Before you approve the intent, stakeholders outside the session can add
+> their input through one interview file they run in their own chat, and
+> you decide every conflict (1.7.0). SDD is developed with SDD, at `production`
 > assurance. Next, in v2: impact-targeted testing, retiring resolved known
 > gaps, `harden`, releases, deploy and the rest of `production` assurance. One developer per codebase
 > today. What each version changed is in the [release notes](RELEASE_NOTES.md);
@@ -187,6 +190,17 @@ what you want: the details come later, in `specify`.
   The script refuses the spec gate until every core topic is covered.
 - A `standard` change covers every topic, a `mini` the core topics in a line
   or two each, and a bug fix uses its defect intake instead.
+- When the stakeholders topic names people whose input you want, the agent
+  writes one interview file (`sdd.py stakeholders interview`) that you read
+  and email to them. Each runs it in their own Claude or Codex chat and
+  sends back a return file of numbered points. You load each return
+  (`sdd.py stakeholders return <file>`). When you say every return is in,
+  the round is closed (`sdd.py stakeholders close`) and no later return is
+  taken; the agent then goes through every point with you: merged, a
+  conflict you decide, or drift that becomes a new draft change. The
+  script refuses the intent approval until the round is closed and every
+  point has its row, and keeps each return with the change
+  ([`method/stakeholders.md`](skill/sdd/method/stakeholders.md)).
 
 The **vision** (what the project is for) and the **domain** (its business
 area and the sources its knowledge comes from) are asked once, at `init`,
@@ -448,7 +462,7 @@ script checks that it was done, the same way each time.
 | The approved spec is fingerprinted; any edit fails the check until amended. | Every scenario has a task, and a test that names its ID. | `mutate` breaks each rule in a scratch copy and expects a test to fail. |
 | Results need a PASS verdict, or nothing is marked verified. | The script merges each change into the living spec. | `analyze`, `next`, `sort-failures` and `defect` do the mechanical parts of review, so the model spends no tokens on them. |
 
-As of 1.6.0 the script is about 4,100 lines with 18 commands and 823 tests
+As of 1.7.0 the script is about 4,500 lines with 19 commands and 924 tests
 of its own. In change 0005, `replay` confirmed all 71 tasks and `mutate` caught
 all 59 planned mutations.
 
@@ -511,7 +525,8 @@ python3 ~/.claude/skills/sdd/scripts/sdd.py next-req DUR     # next free require
 
 Other commands: `init`, `new`, `round`, `analyze [--json]`, `next`, `approve`,
 `advance`, `archive`, `use`, `replay --base <rev>`, `mutate`,
-`test <T<n>|component <PREFIX>|full>`, `sort-failures <file>`, `defect add|decide|close` and `ui setup|update`. Run `sdd.py --help` for
+`test <T<n>|component <PREFIX>|full>`, `sort-failures <file>`, `defect add|decide|close`,
+`stakeholders interview|return <file>|close` and `ui setup|update`. Run `sdd.py --help` for
 details. Exit code `1` means errors were found.
 
 ---
@@ -684,6 +699,7 @@ planned) or `specs/archive/` (done):
 | 0039 | Questions to the operator: no limit of 5, only substantive ones | done (1.4.0) |
 | 0040 | Ultra mode: every step after the intent approval runs without the operator, up to a findings report; an execution log in every change | done (1.5.0) |
 | 0041 | The UI standard is the default for every screen; only the operator opts out, in the constitution's UI section | done (1.6.0) |
+| 0033 | Stakeholders contribute to a change's intent through one interview file: their returns are reconciled with the product owner, who decides each conflict and approves the final intent | done (1.7.0) |
 | 0009, 0010 | Retiring resolved known gaps; impact-targeted testing | draft, v2 |
 | 0013–0018, 0037 | UI: screen specs, other frameworks, template packs, visual tests, design import, existing projects, `ui update` by files | draft |
 | 0020, 0021 | Releases built once; deploy with its own approval, receipt and rollback | draft, v2 |
@@ -693,7 +709,6 @@ planned) or `specs/archive/` (done):
 | 0028, 0029 | A Claude Code plugin; an eval suite run in both tools | draft, v3 |
 | 0030 | Several developers on branches | draft |
 | 0031 | UX design: user journeys, flows, wireframes | draft, later |
-| 0033 | Stakeholders contribute to a change's intent through one interview file | draft |
 | 0034, 0035 | Learning from findings; task references in plain words, core behavior before edge cases | draft |
 | 0036, 0038 | Domain-driven design; retiring lexicon terms no longer in use | draft |
 
