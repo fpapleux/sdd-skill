@@ -2,7 +2,7 @@
 id: {{id}}
 title: {{title}}
 type: {{type}}
-size: standard
+size: {{size}}
 assurance: {{assurance}}
 status: draft
 capabilities: {{capabilities}}
@@ -11,11 +11,17 @@ created: {{date}}
 
 # {{id}} — {{title}}
 
-<!-- A standard change is this folder: proposal.md (this file), spec-delta.md,
-design.md, tasks.md and verification.md. sdd.py reads them as one spec.
-Gates: intent (optional, after the interview; locks Intent, Defect, Scope, Topics, Terms)
-→ spec (locks Intent, Defect, Scope, Requirements, Known gaps, Topics, Terms) → plan → results.
-In ultra the spec and plan rows read "spec (ultra)" and "plan (ultra)". -->
+<!-- Every change is this folder: proposal.md (this file), spec.md,
+clarifications.md, design.md, tasks.md, verification.md and execution-log.md.
+sdd.py reads them as one document.
+Gates of a standard change: intent (optional, after the interview; locks Intent,
+Defect, Scope, Topics, Terms) → spec (locks Intent, Defect, Scope, Requirements,
+Known gaps, Topics, Terms) → plan → results. In ultra the spec and plan rows read
+"spec (ultra)" and "plan (ultra)".
+Gates of a mini change: intent (optional) → plan (locks the spec as well) →
+verified with sdd.py advance verified. In ultra the plan row reads "plan (ultra)",
+and the operator's results approval (sdd.py approve results) replaces advance
+verified. -->
 
 ## Intent
 <!-- Spec Author: why this change, for whom, and the outcome. Use the operator's
@@ -55,7 +61,7 @@ rows into specs/lexicon.md. Format: method/format.md. -->
 answers here as "- <question> → <answer> (operator, <date>)". -->
 
 ## Amendments
-<!-- Spec changes after the spec gate, one line each, then `sdd.py approve amend`:
+<!-- Spec changes after the spec gate (mini: the plan gate), one line each, then `sdd.py approve amend`:
 - A1 2026-10-08: <reason> → <what changed> -->
 
 ## Approvals

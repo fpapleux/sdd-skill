@@ -2,6 +2,13 @@
 
 Status: draft v4, decisions recorded · 2026-10-07
 
+Change files (1.7.1): every change, whatever its size, has the same seven files
+(`proposal.md`, `spec.md`, `clarifications.md`, `design.md`, `tasks.md`,
+`verification.md`, `execution-log.md`); a `mini` change holds less in some of
+them, as `skill/sdd/method/format.md` says. A one-file `mini` and
+`spec-delta.md` below are the earlier layouts, read as before and moved by
+`sdd.py migrate`.
+
 This study looks at how to build a **standalone** Spec-Driven Development (SDD)
 skill that works in **Claude Code and Codex** from day one. It covers what the
 skill does, which roles it defines, and how an operator uses it. It borrows
@@ -17,10 +24,10 @@ does not depend on it.
 | 3 | Spec Critic and Spec Steward as full roles | **Yes.** |
 | 4 | Requirement notation | **C: EARS rule + Given/When/Then scenarios** (§5.2). |
 | 5 | Target tools | **Claude Code + Codex from v0.** |
-| 6 | Default size | **`mini`**: one file, one gate. |
+| 6 | Default size | **`mini`**: short design notes, one gate. |
 | 7 | Pre-commit gate | **Opt-in.** |
 | 8 | Testing discipline | **TDD always. The project's assurance level sets how deep negative coverage goes.** `prototype` = happy-path TDD + a Known gaps list (§4.3, §6). |
-| 9 | Scaling model | **Two independent dials: size (paperwork) × assurance (proof)** (§4.3). Operator guide: [`docs/two-dials.pdf`](docs/two-dials.pdf) and README. |
+| 9 | Scaling model | **Two independent dials: size (paperwork) × assurance (proof)** (§4.3). Operator guide: [`docs/two-dials.html`](docs/two-dials.html) and README. |
 | 10 | Default assurance | **Proposed:** `sdd init` asks for it. No silent default. |
 
 ---
@@ -97,7 +104,7 @@ Invocation: `/sdd <phase> …` in Claude Code, `$sdd <phase> …` in Codex.
 | # | Role | Owns (writes) | Must not | Typical human analogue |
 | --- | --- | --- | --- | --- |
 | 0 | **Operator** (human) | Intent, priorities, approvals at gates, the constitution. | — | Product owner / lead |
-| 1 | **Spec Author** | `proposal.md`, `spec-delta.md`: WHAT and WHY, requirements with IDs, scenarios, non-goals, open questions. | Name technologies, design solutions, touch code. | PO / business analyst |
+| 1 | **Spec Author** | `proposal.md`, `spec.md`: WHAT and WHY, requirements with IDs, scenarios, non-goals, open questions. | Name technologies, design solutions, touch code. | PO / business analyst |
 | 2 | **Spec Critic** | `clarifications.md`: ambiguity, contradiction, untestable or missing criteria, conflicts with living specs. **Coverage audit** of every REQ against the taxonomy (§6). Asks ≤5 questions per round. | Edit the spec. It proposes and the Author applies. | Requirements reviewer |
 | 3 | **Architect** | `design.md` (+ `contracts/`): approach, data model, interfaces, decisions, constitution check, REQ → component mapping. **Failure modes the design introduces**, returned to the Author as new scenarios. | Change requirements. Write code. | Architect |
 | 4 | **Planner** | `tasks.md`: ordered, test-first tasks tagged with REQ IDs, `[P]` parallel markers, dependencies, checkpoints. Runs the consistency analysis. | Change spec or design without sending it back. | Tech lead |
@@ -139,7 +146,7 @@ There are two independent dials, and they answer different questions:
 | Size | Typical change | Artifacts | Gates | Roles that run | Normal flow |
 | --- | --- | --- | --- | --- | --- |
 | `inline` | Typo, copy change, one-line fix, config tweak, dependency bump | None. The commit message cites the REQ or bug it touches. | None: the request is the approval | Implementer, plus the Steward if a REQ's wording changes | Just ask. If behavior changes, the project's test-first rule still applies. |
-| `mini` **(default)** | One capability, up to ~5 REQs, no new component or interface | One `spec.md`: spec, design notes, tasks, verification summary | 1: spec + plan together | Author, Implementer, Verifier, Steward at archive. The Critic runs if assurance requires it. | `quick` → approve → `implement all` → `verify` → `archive` |
+| `mini` **(default)** | One capability, up to ~5 REQs, no new component or interface | The seven change files; mini: `design.md` holds short design notes | 1: spec + plan together | Author, Implementer, Verifier, Steward at archive. The Critic runs if assurance requires it. | `quick` → approve → `implement all` → `verify` → `archive` |
 | `standard` | Several capabilities, or a new component, interface or data model | Full change folder | 3: spec · plan · verification | All 7 | `propose → specify → clarify → G1 → next → G3 → implement → verify → G4 → archive` |
 | `full` | Cross-cutting or high-risk: data migration, public API, security model, irreversible operations | Full folder + contracts + decision records | 4: spec · design · tasks · verification | All 7 | Standard flow plus a separate design gate |
 
@@ -223,17 +230,19 @@ They differ on two points:
     changes/                        # in-flight work, one folder per change
       0042-guest-checkout/
         proposal.md                 # why, scope, impacted capabilities, status
-        spec-delta.md               # ADDED / MODIFIED / REMOVED requirements
+        spec.md                     # ADDED / MODIFIED / REMOVED requirements
         clarifications.md           # Critic rounds: questions + answers
         design.md                   # how (+ contracts/ when needed)
         tasks.md                    # ordered, test-first, REQ-tagged
         verification.md             # evidence matrix + verdict
+        execution-log.md            # one line per step run
     archive/
       0041-saved-carts/             # completed changes, moved by the Steward
     .sdd/active                     # pointer to the active change (resume)
 ```
 
-`mini` changes collapse the change folder into one `spec.md`.
+Every size has the same seven files. mini: `proposal.md` carries a label for
+its single gate, and `design.md` holds short design notes.
 
 ### 5.2 Requirement notation: what the choice actually is
 
@@ -335,7 +344,7 @@ tool resumes from the files alone.
 
 | Size | Whole change folder |
 | --- | --- |
-| `mini` | ≤ 200 lines (single `spec.md`; `prototype` changes usually need ≈ 60) |
+| `mini` | ≤ 200 lines (the change files read as one document; `prototype` changes usually need ≈ 60) |
 | `standard` | ≤ 400 lines |
 | `full` | ≤ 800 lines, plus contracts |
 
@@ -498,7 +507,7 @@ Commands are written `sdd <phase>`: `/sdd` in Claude Code, `$sdd` in Codex.
 | Propose | `sdd propose "<idea>"` | Spec Author | `changes/NNNN-slug/proposal.md` | — |
 | Quick path | `sdd quick "<idea>"` | Spec Author → Planner | `mini` change in one pass | One gate: spec+plan |
 | Defect | `sdd bug "<symptom>"` | Spec Author | Current vs expected behavior, the REQ violated (or "spec gap"), regression scenario | Spec gate (fast) |
-| Specify | `sdd specify` | Spec Author | `spec-delta.md` with IDs, EARS rules incl. `If…then`, scenarios, coverage matrix per REQ (§6.3), `[NEEDS CLARIFICATION]` markers | — |
+| Specify | `sdd specify` | Spec Author | `spec.md` with IDs, EARS rules incl. `If…then`, scenarios, coverage matrix per REQ (§6.3), `[NEEDS CLARIFICATION]` markers | — |
 | Clarify | `sdd clarify` | Spec Critic → Author | Coverage audit + ≤5 questions per round (A/B where possible), answers folded in | **G1: spec approved** |
 | Design | `sdd design` | Architect | `design.md` (+ `contracts/`), constitution check, failure modes the design introduces → new scenarios | G2 (`full` only) |
 | Tasks | `sdd tasks` | Planner | `tasks.md`: one failing-test step per scenario ID, negatives next to their happy path, files, `[P]`, checkpoints | — |
@@ -658,7 +667,7 @@ change is a normal delta against it.
 
 | Pitfall (seen in existing SDD tools) | Countermeasure |
 | --- | --- |
-| Markdown bloat and review fatigue | Size and assurance dials, size caps, `mini` = one file, review digest. |
+| Markdown bloat and review fatigue | Size and assurance dials, size caps, `mini` = short notes and one gate, review digest. |
 | Waterfall feel | Small change folders, `amend`, `quick`, run-to-gate. |
 | Spec drift after shipping | Steward + archive before merge + drift audit in verify. |
 | Agent ignores the spec while coding | One task per Implementer context. REQ IDs in test names. `check`. Pre-commit gate. `AGENTS.md` section. |

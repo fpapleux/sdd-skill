@@ -8,8 +8,8 @@ Write the requirements of the active change. Role: **Spec Author**
    covered: if `SDD next` lists `sdd propose: finish the interview
    (missing: …)`, ask the operator those topics first (`method/interview.md`)
    and record them in `## Topics`. If Intent or Scope is empty, write them
-   first. In a `standard` change, requirements and known gaps go in
-   `spec-delta.md`.
+   first. Requirements and known gaps go in `spec.md`, at every size
+   (Intent, Scope and Topics are in `proposal.md`).
 2. Build the requirements from the interview: `outcome` and `scope` give the
    happy paths, `must-never` the failure scenarios, `unknowns` the open
    questions, and the conditional topics (data, systems, quality, risk,

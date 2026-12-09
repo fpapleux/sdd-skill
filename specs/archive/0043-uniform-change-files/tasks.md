@@ -1,0 +1,235 @@
+<!-- Planner: one task per scenario (group triangulating happy/boundary
+examples of one rule), each negative right after its happy path.
+
+- [ ] T1 REQ-CHK-001.S1 Guest pays for a cart
+  - tier: mid
+  - test:
+  - red:
+  - green:
+
+When the constitution asks for a mutation check, add a "## Mutations"
+section after the tasks (format: method/format.md):
+- M1 REQ-CHK-001.N1 src/cart.py
+  - find: `if not items:`
+  - replace: `if False:`
+-->
+
+## Tasks
+
+- [x] T1 REQ-CHG-001.S1 REQ-CHG-001.S2 REQ-CHG-001.S3 REQ-CHG-001.B1 REQ-CHG-001.B2 REQ-CHG-002.S1 REQ-CHG-002.S2 REQ-CHG-002.S3 new writes the seven files at every size and type, with the mini labels (also ports the Repo helpers and relaxes the earlier new-writes-an-execution-log test to what its scenario states, and moves templates/standard to templates/change)
+  - tier: mid
+  - test: tests/test_sdd.py::UniformNewTests.test_REQ_CHG_001_S1_S2_S3_B1_B2_new_writes_the_seven_files
+  - red: AssertionError: Lists differ: ['execution-log.md', 'spec.md'] != ['clarifications.md', 'design.md', 'executi[63 chars].md'] (1 tests, failures=1: new still writes the earlier mini layout)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s (rerun after the suite port: 1 passed)
+- [x] T2 REQ-CHG-001.N1 REQ-CHG-001.N2 REQ-CHG-001.N3 new refusals leave no file (size, slug, not initialized)
+  - tier: light
+  - test: tests/test_sdd.py::UniformNewTests.test_REQ_CHG_001_N1_N2_N3_refused_new_writes_nothing
+  - red: pre-existing — new runs its size, slug and init refusals before it creates any folder or file
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T3 REQ-CHG-001.S4 new next to an earlier-layout draft
+  - tier: light
+  - test: tests/test_sdd.py::UniformNewTests.test_REQ_CHG_001_S4_new_beside_an_earlier_layout_draft
+  - red: pre-existing (after T1) — new numbers past the earlier draft and main_file still finds its spec.md for the note
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T5 REQ-CHG-003.S1 REQ-CHG-003.S2 REQ-CHG-003.S5 main_file, change_text and design_text read the uniform files at both sizes
+  - tier: strong
+  - test: tests/test_sdd.py::UniformReadTests.test_REQ_CHG_003_S1_S2_S5_status_and_design_read_the_uniform_files
+  - red: AssertionError: ('approve', 'plan', '--evidence', 'ok (operator)') failed (1) (1 tests, failures=1: main_file reads spec.md first, so status shows size None and the uniform mini plan gate can't pass)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T4 REQ-CHG-002.N1 REQ-CHG-002.N2 a deleted or reworded label is no error and moves no lock
+  - tier: light
+  - test: tests/test_sdd.py::UniformNewTests.test_REQ_CHG_002_N1_N2_labels_are_never_checked
+  - red: pre-existing (after T5) — change_text drops sibling text before the first ## and the proposal label sits in the preamble sections() skips, so no rule reads either label
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T6 REQ-CHG-003.N1 a folder with proposal.md only is still read
+  - tier: light
+  - test: tests/test_sdd.py::UniformReadTests.test_REQ_CHG_003_N1_missing_spec_md_reads_as_no_requirements
+  - red: pre-existing (after T5) — change_text reads a missing spec.md as empty, so analyze reports no requirements
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T7 REQ-CHG-003.S3 REQ-CHG-003.S4 round writes clarifications.md; approve plan at mini
+  - tier: mid
+  - test: tests/test_sdd.py::UniformReadTests.test_REQ_CHG_003_S3_S4_round_and_plan_approval
+  - red: pre-existing (after T5) — round already writes clarifications.md beside a proposal.md main file, keys the status move on size, and the plan gate writes to the main file
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T8 REQ-CHG-003.N4 mini refuses the spec gate
+  - tier: light
+  - test: tests/test_sdd.py::UniformReadTests.test_REQ_CHG_003_N4_mini_has_a_single_gate
+  - red: pre-existing (after T5) — approve spec keys on the front matter's size, which T5 reads from proposal.md
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T9 REQ-CHG-003.N2 REQ-CHG-003.N3 the lock follows spec.md, not design.md or tasks.md
+  - tier: mid
+  - test: tests/test_sdd.py::UniformReadTests.test_REQ_CHG_003_N2_N3_spec_lock
+  - red: pre-existing (after T5) — spec_hash reads Requirements and Known gaps from change_text, which now includes spec.md, and never design.md's or tasks.md's sections
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T10 REQ-CHG-003.B1 REQ-CHG-003.B2 size cap counts the change as one document
+  - tier: mid
+  - test: tests/test_sdd.py::UniformReadTests.test_REQ_CHG_003_B1_B2_size_cap
+  - red: pre-existing (after T5) — analyze counts the size cap on change_text, which joins the uniform files at both sizes
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T11 REQ-CHG-004.S1 REQ-CHG-004.S2 REQ-CHG-004.S3 REQ-CHG-004.S5 REQ-CHG-004.N2 earlier layouts are still read, rounded and locked
+  - tier: mid
+  - test: tests/test_sdd.py::UniformReadTests.test_REQ_CHG_004_S1_S2_S3_S5_N2_earlier_layouts_are_read
+  - red: pre-existing (after T5) — main_file falls back to the earlier spec.md and change_text to spec-delta.md, so both earlier layouts read, round and lock as before
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T12 REQ-CHG-004.N1 spec.md and spec-delta.md together is an error of that change only
+  - tier: mid
+  - test: tests/test_sdd.py::UniformReadTests.test_REQ_CHG_004_N1_both_spec_files_is_an_error
+  - red: AssertionError: 0 != 1 : check 0001-w (stage: spec, assurance: internal) (1 tests, failures=1: analyze doesn't see spec-delta.md beside spec.md)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T13 REQ-CHG-004.S4 REQ-CHG-004.B2 archive keeps the files a change has
+  - tier: light
+  - test: tests/test_sdd.py::UniformReadTests.test_REQ_CHG_004_S4_B2_archive_keeps_the_files
+  - red: pre-existing (after T1) — archive moves the change folder whole with shutil.move and only edits the status line, reading specs/archive/ for names alone
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.4s
+- [x] T14 REQ-CHG-004.B1 next change number counts earlier-layout changes
+  - tier: light
+  - test: tests/test_sdd.py::UniformReadTests.test_REQ_CHG_004_B1_numbering_over_earlier_layouts
+  - red: pre-existing — next_number has always read folder names in specs/changes/ and specs/archive/, whatever their files
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T15 REQ-PRP-001.S5 REQ-PRP-001.N15 Topics read from proposal.md at mini, a second Topics in spec.md is refused
+  - tier: mid
+  - test: tests/test_sdd.py::UniformReadTests.test_REQ_PRP_001_S5_N15_topics_in_the_uniform_files
+  - red: pre-existing (after T5) — Topics are read from the main file (proposal.md once T5 tries it first) and the two-Topics count runs on change_text, which now includes spec.md
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T16 REQ-EVD-002.B5 a Mutations section in tasks.md at mini changes no size count
+  - tier: light
+  - test: tests/test_sdd.py::UniformReadTests.test_REQ_EVD_002_B5_mutations_in_a_mini_tasks_file
+  - red: pre-existing (after T5) — Mutations are parsed from change_text, which includes tasks.md, and counted_lines drops the Mutations section
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T17 REQ-CHG-005.S1 REQ-CHG-002.S4 REQ-CHG-002.S5 migrate an earlier mini draft: split_sections, routing, labels
+  - tier: strong
+  - test: tests/test_sdd.py::MigrateTests.test_REQ_CHG_005_S1_migrate_moves_an_earlier_mini_draft
+  - red: AssertionError: 2 != 0 : usage: sdd.py [-h] [--root ROOT] (1 tests, failures=1: there is no migrate command yet)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T18 REQ-CHG-005.S2 migrate an earlier standard draft by rename
+  - tier: mid
+  - test: tests/test_sdd.py::MigrateTests.test_REQ_CHG_005_S2_migrate_renames_spec_delta
+  - red: pre-existing (after T17) — plan_migration's standard branch and the rename in migrate_change were written with T17's migrate command
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T19 REQ-CHG-005.S3 migrate leaves specs/archive/ and uniform changes alone
+  - tier: mid
+  - test: tests/test_sdd.py::MigrateTests.test_REQ_CHG_005_S3_archive_untouched
+  - red: pre-existing (after T17) — plan_migration reads only folders of specs/changes/ in an earlier layout and never opens specs/archive/ or specs/.sdd/active
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T20 REQ-CHG-005.S4 the spec lock holds after migrate
+  - tier: mid
+  - test: tests/test_sdd.py::MigrateTests.test_REQ_CHG_005_S4_lock_holds
+  - red: pre-existing (after T17) — migrate copies the front matter and every section byte for byte, so spec_hash and intent_hash still match
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T21 REQ-CHG-005.S5 extra files of the folder are kept
+  - tier: light
+  - test: tests/test_sdd.py::MigrateTests.test_REQ_CHG_005_S5_extra_files_kept
+  - red: pre-existing (after T17) — migrate writes only the seven named files and leaves every other file of the folder untouched
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T22 REQ-CHG-005.N1 REQ-CHG-005.N2 REQ-CHG-005.N6 migrate refusals before any write (both specs, no front matter, file exists)
+  - tier: mid
+  - test: tests/test_sdd.py::MigrateTests.test_REQ_CHG_005_N1_N2_N6_refusals_write_nothing
+  - red: pre-existing (after T17) — T17's plan_migration already runs the both-specs, front-matter and file-exists refusals before any write
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T23 REQ-CHG-005.N7 an unclosed comment or fence is refused
+  - tier: mid
+  - test: tests/test_sdd.py::MigrateTests.test_REQ_CHG_005_N7_unclosed_comment
+  - red: pre-existing (after T17) — T17's split_sections already reports an unclosed comment or fence and plan_migration refuses it
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T24 REQ-CHG-005.N3 REQ-CHG-005.N4 REQ-CHG-005.B1 migrate with nothing to move, or not initialized
+  - tier: light
+  - test: tests/test_sdd.py::MigrateTests.test_REQ_CHG_005_N3_N4_B1_nothing_to_move
+  - red: pre-existing (after T17) — cmd_migrate prints the nothing-to-move line for an empty plan and calls require_init first
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T25 REQ-CHG-005.N5 a read-only folder is put back as it was
+  - tier: strong
+  - test: tests/test_sdd.py::MigrateTests.test_REQ_CHG_005_N5_write_failure_rolls_back
+  - red: pre-existing (after T17) — migrate_change catches OSError, removes what it created and names the file; mutation M8 proves the test catches it
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T26 REQ-CHG-005.B2 REQ-CHG-005.B5 migrate with missing sections, and an abandoned change
+  - tier: light
+  - test: tests/test_sdd.py::MigrateTests.test_REQ_CHG_005_B2_B5_missing_sections_and_abandoned
+  - red: pre-existing (after T17) — a file with no routed section is written from the mini template, and the abandoned status is copied with the front matter
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T27 REQ-CHG-005.B3 REQ-CHG-005.B4 comments and fences with headings, and CRLF bytes, are kept
+  - tier: strong
+  - test: tests/test_sdd.py::MigrateTests.test_REQ_CHG_005_B3_B4_comments_fences_and_crlf
+  - red: pre-existing (after T17) — split_sections tracks comment and fence state and keeps line endings; mutations M10 and M11 prove the tests catch it
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+
+- [x] T29 REQ-PRP-001.S1 REQ-PRP-001.S2 REQ-PRP-001.S3 REQ-PRP-001.S4 REQ-PRP-001.N1 REQ-PRP-001.N2 REQ-PRP-001.N3 REQ-PRP-001.N4 REQ-PRP-001.N5 REQ-PRP-001.N6 REQ-PRP-001.N7 REQ-PRP-001.N8 REQ-PRP-001.N9 REQ-PRP-001.N10 REQ-PRP-001.N11 REQ-PRP-001.N12 REQ-PRP-001.N13 REQ-PRP-001.N14 REQ-PRP-001.B1 REQ-PRP-001.B2 REQ-PRP-001.B3 REQ-PRP-001.B4 the restated Topics rule still holds on the moved test helpers
+  - tier: light
+  - test: tests/test_sdd.py::TopicsCheckTests
+  - red: pre-existing (after T1) — behavior unchanged, tests exist and only move to the uniform files
+  - green: component PRP: 27 passed, 0 failed, 0 errors, 0 skipped (27 tests) in 1.1s (test line: TopicsCheckTests 18 passed, 0 failed, 0 errors, 0 skipped (18 tests) in 1.0s)
+- [x] T30 REQ-EVD-002.S1 REQ-EVD-002.N1 REQ-EVD-002.N2 REQ-EVD-002.N3 REQ-EVD-002.N4 REQ-EVD-002.N5 REQ-EVD-002.N6 REQ-EVD-002.N7 REQ-EVD-002.B1 REQ-EVD-002.B2 REQ-EVD-002.B3 REQ-EVD-002.B4 the restated Mutations rule still holds on the moved test helpers
+  - tier: light
+  - test: tests/test_sdd.py::MutationsCheckTests
+  - red: pre-existing (after T1) — behavior unchanged, tests exist and only move to the uniform files
+  - green: component EVD: 114 passed, 0 failed, 0 errors, 0 skipped (114 tests) in 28.8s (test line: MutationsCheckTests 12 passed, 0 failed, 0 errors, 0 skipped (12 tests) in 0.6s)
+- [x] T31 REQ-CHG-001.N2 REQ-CHG-001.N3 REQ-CHG-002.S2 REQ-CHG-003.S4 REQ-CHG-003.B2 Name these scenarios in their tests (Verifier gap F1: check --stage verify finds no test naming them)
+  - tier: light
+  - also: gap task from verification; the combined tests test_REQ_CHG_001_N1_N2_N3_…, test_REQ_CHG_001_S1_S2_S3_B1_B2_… (subTest "REQ-CHG-002.S1 S2"), test_REQ_CHG_003_S3_S4_… and test_REQ_CHG_003_B1_B2_… (comment "# B2") cover the behavior, but the file never writes REQ-CHG-001.N2, REQ-CHG-001.N3, REQ-CHG-002.S2, REQ-CHG-003.S4 or REQ-CHG-003.B2 in a form the scenario pattern matches; name each in full in a docstring, comment or subTest label
+  - test: tests/test_sdd.py::UniformNewTests.test_REQ_CHG_001_N1_N2_N3_refused_new_writes_nothing
+  - red: pre-existing (after T5) — the behavior was already tested; this task only names REQ-CHG-001.N2, N3 and REQ-CHG-003.S4 in docstrings and a comment, REQ-CHG-002.S2 in a subTest label and REQ-CHG-003.B2 in a comment (the other three tests also run: each OK)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T32 REQ-CHG-005.S6 an earlier standard change gets the files it lacks
+  - tier: light
+  - also: gap task from verification F5 (amendment A2); the code exists, so red is shown by a mutant that creates no missing file (`missing = []` and no execution-log.md), which the test must catch
+  - test: tests/test_sdd.py::MigrateTests.test_REQ_CHG_005_S6_missing_files_created
+  - red: AssertionError: Lists differ: [...'proposal.md', 'spec.md', 'tasks.md'] != [... 'execution-log.md', 'proposal.md', ...] (1 tests, failures=1: mutant `missing = []` and no execution-log.md creates no missing file)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+- [x] T33 REQ-CHG-005.N8 a write that fails after some files were written puts the change back
+  - tier: mid
+  - also: gap task from verification F4 (amendment A2); the code exists, so red is shown by a mutant that removes the unlink of created files in migrate_change, which the test must catch
+  - test: tests/test_sdd.py::MigrateTests.test_REQ_CHG_005_N8_partial_write_put_back
+  - red: AssertionError: Lists differ: ['clarifications.md', 'design.md', 'proposa...] != ['spec.md', 'verification.md'] (1 tests, failures=1: mutant without the unlink of created files leaves the four files in 0009-x)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s
+
+## Mutations
+- M1 REQ-CHG-003.S1 skill/sdd/scripts/sdd.py
+  - find: `for name in ("proposal.md", "spec.md"):`
+  - replace: `for name in ("spec.md", "proposal.md"):`
+- M2 REQ-CHG-001.S1 skill/sdd/scripts/sdd.py
+  - find: `created = f"specs/changes/{change_id}/ ({', '.join(CHANGE_FILES + [EXECUTION_LOG])})"`
+  - replace: `created = f"specs/changes/{change_id}/ ({', '.join(CHANGE_FILES)})"`
+- M3 REQ-CHG-002.S2 skill/sdd/scripts/sdd.py
+  - find: `if size == "mini" and name == "proposal.md":`
+  - replace: `if False:`
+- M4 REQ-CHG-004.N1 skill/sdd/scripts/sdd.py
+  - find: `err(BOTH_SPECS_ERROR)`
+  - replace: `pass`
+- M5 REQ-CHG-003.S5 skill/sdd/scripts/sdd.py
+  - find: `return sections(strip_comments(change_text(path))).get("Design notes", "")`
+  - replace: `return sections(strip_comments(path.read_text())).get("Design notes", "")`
+- M6 REQ-CHG-005.S1 skill/sdd/scripts/sdd.py
+  - find: `routed[MIGRATE_ROUTES.get(name, "proposal.md")] += body`
+  - replace: `routed["proposal.md"] += body`
+- M7 REQ-CHG-005.N7 skill/sdd/scripts/sdd.py
+  - find: `if unclosed:`
+  - replace: `if False:`
+- M8 REQ-CHG-005.N5 skill/sdd/scripts/sdd.py
+  - find: `{cid} is left as it was`
+  - replace: `{cid} failed`
+- M9 REQ-CHG-005.N6 skill/sdd/scripts/sdd.py
+  - find: `raise SddError(f"{cid}: {name} already exists, so it can't be moved")`
+  - replace: `pass`
+- M10 REQ-CHG-005.B4 skill/sdd/scripts/sdd.py
+  - find: `lines = [line.rstrip("\r\n") for line in text.splitlines(keepends=True)]`
+  - replace: `lines = [line.rstrip("\n") for line in text.splitlines(keepends=True)]`
+- M11 REQ-CHG-005.B3 skill/sdd/scripts/sdd.py
+  - find: `if not comment and fence is None and bare.startswith("## "):`
+  - replace: `if bare.startswith("## "):`
+- M12 REQ-CHG-005.S2 skill/sdd/scripts/sdd.py
+  - find: `os.rename(folder / EARLIER_SPEC, current)`
+  - replace: `shutil.copy(folder / EARLIER_SPEC, current)`
+- M13 REQ-CHG-005.N1 skill/sdd/scripts/sdd.py
+  - find: `if spec and earlier:`
+  - replace: `if False:`
+- M14 REQ-CHG-005.N2 skill/sdd/scripts/sdd.py
+  - find: `if not has_raw_front_matter(text):`
+  - replace: `if False:`
+- M15 REQ-CHG-002.S4 skill/sdd/scripts/sdd.py
+  - find: `if routed["design.md"]:`
+  - replace: `if False:`
+- M16 REQ-CHG-005.S6 skill/sdd/scripts/sdd.py
+  - find: `missing = [name for name in CHANGE_FILES[2:] if not (folder / name).exists()]`
+  - replace: `missing = []`
+- M17 REQ-CHG-005.N8 skill/sdd/scripts/sdd.py
+  - find: `                path.unlink()`
+  - replace: `                pass`

@@ -83,8 +83,16 @@ REQUIRED = {
 
 SIZE_CAPS = {"mini": 200, "standard": 400, "full": 800}
 SIZES_AVAILABLE = ["mini", "standard"]
-STANDARD_FILES = ["proposal.md", "spec-delta.md", "clarifications.md", "design.md", "tasks.md",
-                  "verification.md"]
+# REQ-CHG-001: the files of every change, at every size, in this order (execution-log.md follows them).
+CHANGE_FILES = ["proposal.md", "spec.md", "clarifications.md", "design.md", "tasks.md", "verification.md"]
+EARLIER_SPEC = "spec-delta.md"  # REQ-CHG-004: Requirements and Known gaps of the earlier standard layout
+MINI_DESIGN_LABEL = "> Mini change: short design notes, with no failure modes or contracts."  # REQ-CHG-002
+MINI_PROPOSAL_LABEL = "> Mini change: one gate, where the plan approval covers the spec and the plan."
+BOTH_SPECS_ERROR = "the change has both spec.md and spec-delta.md: keep one"  # REQ-CHG-004.N1
+# REQ-CHG-005: where migrate puts each section of an earlier mini spec.md; any other section goes to proposal.md.
+MIGRATE_ROUTES = {"Requirements": "spec.md", "Known gaps": "spec.md", "Clarifications": "clarifications.md",
+                  "Design notes": "design.md", "Tasks": "tasks.md", "Mutations": "tasks.md",
+                  "Verification": "verification.md"}
 EXECUTION_LOG = "execution-log.md"  # REQ-ORC-013: written by `new`, never read by a check
 EXECUTION_LOG_TEXT = ("| Timestamp | Agent model | Effort level | Action | Result |\n"
                       "| --- | --- | --- | --- | --- |\n")
@@ -290,13 +298,15 @@ def set_front_matter(text: str, key: str, value: str) -> str:
 
 
 def change_text(path: Path) -> str:
-    """The whole change as one document. A standard change is proposal.md plus its
-    sibling files (content from their first '## ' heading on), in a fixed order."""
+    """The whole change as one document (REQ-CHG-003): proposal.md plus its sibling files (content from
+    their first '## ' heading on) in CHANGE_FILES order, spec.md or else the earlier spec-delta.md second
+    (REQ-CHG-004), a missing file read as empty. An earlier mini change is its spec.md alone."""
     text = path.read_text()
     if path.name != "proposal.md":
         return text
     parts = [text.rstrip("\n")]
-    for name in STANDARD_FILES[1:]:
+    spec = CHANGE_FILES[1] if (path.parent / CHANGE_FILES[1]).exists() else EARLIER_SPEC
+    for name in [spec] + CHANGE_FILES[2:]:
         extra = path.parent / name
         if extra.exists():
             body = extra.read_text()
@@ -311,11 +321,12 @@ def test_command(clean_text: str) -> str:
 
 
 def design_text(path: Path) -> str:
-    """The design a rule reads: design.md of a standard change, the Design notes of a mini one."""
+    """The design a rule reads: design.md of a standard change, the Design notes of a mini one, read from
+    the whole change so both mini layouts work (REQ-CHG-003.S5)."""
     if read_front_matter(path.read_text()).get("size") == "standard":
         design = path.parent / "design.md"
         return strip_comments(design.read_text()) if design.exists() else ""
-    return sections(strip_comments(path.read_text())).get("Design notes", "")
+    return sections(strip_comments(change_text(path))).get("Design notes", "")
 
 
 def design_line(design: str, key: str) -> str:
@@ -1135,8 +1146,8 @@ class Project:
         self.active_file.write_text((change_id or "") + "\n")
 
     def main_file(self, change_id):
-        """spec.md for a mini change, proposal.md for a standard one, else None."""
-        for name in ("spec.md", "proposal.md"):
+        """proposal.md, else spec.md (a mini change in the earlier layout), else None (REQ-CHG-003, 004)."""
+        for name in ("proposal.md", "spec.md"):
             path = self.changes / change_id / name
             if path.exists():
                 return path
@@ -1292,6 +1303,9 @@ def analyze(project: Project, path: Path, stage: str = "auto") -> Report:
     stage = auto_stage(fm.get("status", "draft"), bool(tasks)) if stage == "auto" else stage
     report = Report(change_id, stage, level)
     err, warn = report.errors.append, report.warnings.append
+
+    if (path.parent / CHANGE_FILES[1]).exists() and (path.parent / EARLIER_SPEC).exists():
+        err(BOTH_SPECS_ERROR)  # REQ-CHG-004.N1: this change only; change_text reads spec.md and never raises
 
     # Front matter: the fields every phase and the status machine rely on.
     for key in CHANGE_KEYS:
@@ -1832,6 +1846,36 @@ def cmd_init(project: Project, args) -> int:
     return 0
 
 
+def add_proposal_label(lines: list) -> list:
+    """REQ-CHG-002: a mini proposal's label line, after the first '# ' title line between the front matter
+    and the first section, else right after the front matter's closing line; it takes that line's ending."""
+    close = next(i for i in range(1, len(lines)) if lines[i].rstrip("\r\n") == "---")
+    at = close
+    for i in range(close + 1, len(lines)):
+        bare = lines[i].rstrip("\r\n")
+        if bare.startswith("## "):
+            break
+        if bare.startswith("# "):
+            at = i
+            break
+    ending = lines[at][len(lines[at].rstrip("\r\n")):]
+    if not ending:  # the last line, with no ending: the label starts a line of its own
+        return lines[:at + 1] + ["\n" + MINI_PROPOSAL_LABEL]
+    return lines[:at + 1] + [MINI_PROPOSAL_LABEL + ending] + lines[at + 1:]
+
+
+def change_templates(size: str, values: dict) -> dict:
+    """The rendered files of a new change, by name, in CHANGE_FILES order (REQ-CHG-001, REQ-CHG-002)."""
+    files = {}
+    for name in CHANGE_FILES:
+        source = "design-mini.md" if size == "mini" and name == "design.md" else name
+        text = render(f"change/{source}", **values)
+        if size == "mini" and name == "proposal.md":
+            text = "".join(add_proposal_label(text.splitlines(keepends=True)))
+        files[name] = text
+    return files
+
+
 def cmd_new(project: Project, args) -> int:
     project.require_init()
     if not SLUG.match(args.slug):
@@ -1856,15 +1900,11 @@ def cmd_new(project: Project, args) -> int:
     folder.mkdir(parents=True)
     caps = ", ".join(f"{name}={prefix}" for prefix, name in declared.items())
     defect = (TEMPLATES / "defect-section.md").read_text() if args.type == "defect" else ""
-    values = dict(id=change_id, title=args.title, type=args.type, assurance=level,
+    values = dict(id=change_id, title=args.title, type=args.type, size=args.size, assurance=level,
                   capabilities=caps, date=today(), defect=defect)
-    if args.size == "standard":
-        for name in STANDARD_FILES:
-            (folder / name).write_text(render(f"standard/{name}", **values))
-        created = f"specs/changes/{change_id}/ ({', '.join(STANDARD_FILES + [EXECUTION_LOG])})"
-    else:
-        (folder / "spec.md").write_text(render("mini-spec.md", **values))
-        created = f"specs/changes/{change_id}/ (spec.md, {EXECUTION_LOG})"
+    for name, text in change_templates(args.size, values).items():  # REQ-CHG-001, REQ-CHG-002
+        (folder / name).write_text(text)
+    created = f"specs/changes/{change_id}/ ({', '.join(CHANGE_FILES + [EXECUTION_LOG])})"
     (folder / EXECUTION_LOG).write_text(EXECUTION_LOG_TEXT)  # REQ-ORC-013
     previous = project.active()
     project.set_active(change_id)
@@ -1874,6 +1914,133 @@ def cmd_new(project: Project, args) -> int:
         status = read_front_matter(project.main_file(previous).read_text()).get("status")
         if status not in TERMINAL:
             print(f"note: {previous} is still '{status}'; switch back with `sdd.py use {previous}`")
+    return 0
+
+
+def split_sections(text: str):
+    """REQ-CHG-005: (preamble, [(name, text)], unclosed) of a raw text, every line kept with its ending.
+    A section starts at a '## ' line outside HTML comments and fenced code, named line[3:].strip() as
+    sections() names it; unclosed is true when a comment or a fence is still open at the end."""
+    preamble, found, current = [], [], None
+    comment, fence = False, None
+    for line in text.splitlines(keepends=True):
+        bare = line.rstrip("\r\n")
+        if not comment and fence is None and bare.startswith("## "):
+            current = (bare[3:].strip(), [line])
+            found.append(current)
+        else:
+            (current[1] if current else preamble).append(line)
+        if not comment and FENCE.match(bare):
+            marker = FENCE.match(bare).group(1)[0]
+            if fence is None:
+                fence = marker
+            elif marker == fence:
+                fence = None
+        elif fence is None:
+            pos = 0
+            while True:
+                mark = "-->" if comment else "<!--"
+                at = bare.find(mark, pos)
+                if at < 0:
+                    break
+                comment, pos = not comment, at + len(mark)
+    return "".join(preamble), [(name, "".join(lines)) for name, lines in found], comment or fence is not None
+
+
+def has_raw_front_matter(text: str) -> bool:
+    """A first line '---' and a later one, each with its line ending removed (so CRLF counts, a BOM doesn't)."""
+    lines = [line.rstrip("\r\n") for line in text.splitlines(keepends=True)]
+    return bool(lines) and lines[0] == "---" and "---" in lines[1:]
+
+
+def plan_migration(project: Project) -> list:
+    """REQ-CHG-005: every earlier-layout change of specs/changes/ in ID order, as (id, folder, kind, files),
+    files mapping each name to write to its bytes (kind "standard": spec-delta.md is renamed last). Every read,
+    decode, template and refusal happens here, before any write."""
+    plans = []
+    folders = sorted(p for p in project.changes.iterdir() if p.is_dir()) if project.changes.exists() else []
+    templates = {size: change_templates(size, {}) for size in SIZES_AVAILABLE}
+    for folder in folders:
+        cid = folder.name
+        spec, earlier = (folder / CHANGE_FILES[1]).exists(), (folder / EARLIER_SPEC).exists()
+        proposal = (folder / CHANGE_FILES[0]).exists()
+        if spec and earlier:
+            raise SddError(f"{cid} has both spec.md and spec-delta.md: keep one, then run migrate again")
+        if proposal and earlier:
+            missing = [name for name in CHANGE_FILES[2:] if not (folder / name).exists()]
+            files = {name: templates["standard"][name].encode() for name in missing}
+            if not (folder / EXECUTION_LOG).exists():
+                files[EXECUTION_LOG] = EXECUTION_LOG_TEXT.encode()
+            plans.append((cid, folder, "standard", files))
+        elif spec and not proposal:
+            text = (folder / CHANGE_FILES[1]).read_bytes().decode("utf-8")
+            if not has_raw_front_matter(text):
+                raise SddError(f"{cid}: spec.md has no front matter, so it can't be moved")
+            for name in CHANGE_FILES[2:]:
+                if (folder / name).exists():
+                    raise SddError(f"{cid}: {name} already exists, so it can't be moved")
+            preamble, found, unclosed = split_sections(text)
+            if unclosed:
+                raise SddError(f"{cid}: spec.md has an unclosed comment or code fence, so it can't be moved: "
+                               "close it, then run migrate again")
+            routed = {name: "" for name in CHANGE_FILES}
+            routed["proposal.md"] = preamble
+            for name, body in found:
+                routed[MIGRATE_ROUTES.get(name, "proposal.md")] += body
+            routed["proposal.md"] = "".join(add_proposal_label(routed["proposal.md"].splitlines(keepends=True)))
+            if routed["design.md"]:
+                first = routed["design.md"].splitlines(keepends=True)[0]
+                routed["design.md"] = MINI_DESIGN_LABEL + (first[len(first.rstrip("\r\n")):] or "\n") + routed["design.md"]
+            files = {name: (routed[name] or templates["mini"][name]).encode("utf-8")
+                     for name in CHANGE_FILES if name != CHANGE_FILES[1]}
+            if not (folder / EXECUTION_LOG).exists():
+                files[EXECUTION_LOG] = EXECUTION_LOG_TEXT.encode()
+            files[CHANGE_FILES[1]] = (routed["spec.md"] or templates["mini"]["spec.md"]).encode("utf-8")
+            plans.append((cid, folder, "mini", files))
+    return plans
+
+
+def migrate_change(cid: str, folder: Path, kind: str, files: dict):
+    """Write one planned change whole, or put it back as it was: the new files first, then spec.md last
+    (mini: a temp file in the folder and os.replace; standard: spec-delta.md renamed)."""
+    created, tmp, current = [], None, None
+    try:
+        for name, data in files.items():
+            if name == CHANGE_FILES[1]:
+                continue
+            current = folder / name
+            with open(current, "xb") as handle:
+                created.append(current)
+                handle.write(data)
+        current = folder / CHANGE_FILES[1]
+        if kind == "standard":
+            os.rename(folder / EARLIER_SPEC, current)
+        else:
+            fd, tmp = tempfile.mkstemp(prefix=".spec.md.", dir=folder)
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(files[CHANGE_FILES[1]])
+            os.replace(tmp, current)
+            tmp = None
+    except OSError:
+        for path in created + ([Path(tmp)] if tmp else []):
+            try:
+                path.unlink()
+            except OSError:
+                pass
+        raise SddError(f"cannot write specs/changes/{cid}/{current.name}: {cid} is left as it was")
+
+
+def cmd_migrate(project: Project, args) -> int:
+    """REQ-CHG-005: move every earlier-layout change in specs/changes/ to the uniform files."""
+    project.require_init()
+    plans = plan_migration(project)
+    if not plans:
+        print("nothing to move: every change in specs/changes/ has the uniform files")
+        return 0
+    for cid, folder, kind, files in plans:
+        migrate_change(cid, folder, kind, files)
+        print(f"moved {cid} to the uniform files", flush=True)
+    print(f"moved {len(plans)} change(s); specs/archive/ unchanged")
     return 0
 
 
@@ -2969,7 +3136,7 @@ def cmd_round(project: Project, args) -> int:
               "recommended: …", "  - Answer: pending -->"]
     target = path.parent / "clarifications.md" if path.name == "proposal.md" else path
     if not target.exists():
-        target.write_text(render("standard/clarifications.md"))
+        target.write_text(render("change/clarifications.md"))
     target.write_text(append_to_section(target.read_text(), "Clarifications", block))
     if fm.get("size") == "standard" and fm.get("status") == "draft":
         path.write_text(set_front_matter(path.read_text(), "status", "clarifying"))
@@ -4435,6 +4602,9 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("next-req", help="next free requirement ID for a prefix")
     p.add_argument("prefix")
     p.set_defaults(func=cmd_next_req)
+
+    p = sub.add_parser("migrate", help="move the changes in specs/changes/ to the uniform files (proposal.md, spec.md, ...)")
+    p.set_defaults(func=cmd_migrate)
 
     p = sub.add_parser("use", help="make another change active")
     p.add_argument("change_id")

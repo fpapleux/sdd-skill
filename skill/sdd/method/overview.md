@@ -20,8 +20,8 @@ paperwork. Assurance decides the proof.**
 | Size | When | What happens |
 | --- | --- | --- |
 | `inline` | Typo, copy change, one-line fix, config tweak, dependency bump | No spec files. Just do it when asked. If behavior changes, write the failing test first. The commit message cites the requirement or bug touched. If the fix contradicts a requirement in `specs/capabilities/`, it isn't inline: start a `mini` change. |
-| `mini` | One area, up to ~5 requirements, no new component or interface | One `specs/changes/NNNN-slug/spec.md` holds requirements, design notes, tasks and verification. One gate: the operator approves spec + plan together. |
-| `standard` | Several areas, or a new component, interface or data model | A folder `specs/changes/NNNN-slug/` with `proposal.md`, `spec-delta.md`, `design.md`, `tasks.md` and `verification.md`. Three gates: **spec**, **plan**, **results**. |
+| `mini` | One area, up to ~5 requirements, no new component or interface | The change folder's seven files (below); `design.md` holds short Design notes only. One gate: the operator approves spec + plan together. |
+| `standard` | Several areas, or a new component, interface or data model | The same seven files; `design.md` adds failure modes and contracts. Three gates: **spec**, **plan**, **results**. |
 
 `full` (migrations, public APIs, security models, irreversible operations)
 isn't available yet. Use `standard`, and tell the operator once that the
@@ -151,14 +151,14 @@ specs/
   constitution.md            # vision, domain, assurance level + non-negotiable rules (operator-approved)
   lexicon.md                 # the project's domain terms, each with its source (merged by SDD archive)
   capabilities/<name>/spec.md  # LIVING spec: current approved behavior (written by SDD archive)
-  changes/NNNN-slug/spec.md    # in-flight mini change
-  changes/NNNN-slug/           # in-flight standard change: proposal.md (front matter,
-                               #   intent, scope, approvals), spec-delta.md (requirements,
-                               #   known gaps), design.md (with failure modes and contracts),
-                               #   tasks.md, verification.md
+  changes/NNNN-slug/           # an in-flight change, mini or standard: proposal.md (front
+                               #   matter, intent, scope, topics, approvals), spec.md
+                               #   (requirements, known gaps), clarifications.md, design.md
+                               #   (mini: design notes; standard: with failure modes and
+                               #   contracts), tasks.md, verification.md, execution-log.md
   changes/NNNN-slug/execution-log.md  # every change: one entry per agent step (never checked)
   changes/NNNN-slug/stakeholders/     # after a stakeholder round: interview.md and returns/<label>.md (kept)
-  archive/NNNN-slug/spec.md    # finished changes
+  archive/NNNN-slug/           # finished changes, each in the layout it was archived in
   .sdd/active                  # the active change ID
   ui.json                      # projects with a UI: the UI record (method/ui.md)
   design-approvals.md          # projects with a UI: the design approvals
@@ -167,15 +167,18 @@ AGENTS.md                    # SDD section (read by Codex)
 CLAUDE.md                    # contains @AGENTS.md (read by Claude Code)
 ```
 
-The grammar of `spec.md` (requirements, scenario tables, N/A lines, tasks and
-evidence) is in `method/format.md`. Read it before writing or editing a spec.
+The grammar of the change files (requirements, scenario tables, N/A lines,
+tasks and evidence) is in `method/format.md`. Read it before writing or
+editing a spec. Changes created before 1.7.1 may still be in an earlier
+layout (one mini `spec.md`, or a standard `spec-delta.md`); `SDD` reads them
+as before, and `SDD migrate` moves them to the seven files.
 
 ## The script
 
 | Command | Use |
 | --- | --- |
 | `SDD init --assurance <level> [--force]` | Create `specs/` (with `specs/lexicon.md`) and wire AGENTS.md/CLAUDE.md; `--force` refreshes the folders, the wiring and a missing lexicon only |
-| `SDD new <slug> --title "…" --capability name=PREFIX [--size mini\|standard] [--type feature\|defect\|hardening] [--assurance <higher level>]` | Create a change with an empty `execution-log.md`, and make it active |
+| `SDD new <slug> --title "…" --capability name=PREFIX [--size mini\|standard] [--type feature\|defect\|hardening] [--assurance <higher level>]` | Create a change (the seven files, the execution log with its header only) and make it active |
 | `SDD next-req <PREFIX>` | Next free requirement ID |
 | `SDD round [--fresh \| --subagent <tier>]` | Start a Spec Critic round: appends it to Clarifications with every requirement listed, headed with who runs it |
 | `SDD check [--stage spec\|plan\|implement\|verify]` | Validate the active change. Exit 1 = errors. |
@@ -186,6 +189,7 @@ evidence) is in `method/format.md`. Read it before writing or editing a spec.
 | `SDD advance clarifying\|designed\|implementing\|verifying\|verified\|blocked\|abandoned` | Move the status (`verified` for mini only; standard, and a mini change run in ultra, use `approve results`). A blocked change returns only to the status it had. |
 | `SDD archive` | Merge a verified change into `specs/capabilities/` (requirements, known gaps, history line) and archive it |
 | `SDD use <change-id>` | Switch the active change |
+| `SDD migrate` | Move every change in `specs/changes/` that is in an earlier layout to the seven files, keeping every line; `specs/archive/` is never changed. Refuses before any write on a folder it can't move |
 | `SDD stakeholders interview\|return <file>\|close --evidence "…"` | The stakeholder round of the active change (`method/stakeholders.md`). `interview` (an open feature or hardening change with no `intent` row) checks the interview and scans for private details, then writes `stakeholders/interview.md`. `return <file>` copies a stakeholder's return to `stakeholders/returns/<label>.md` and records it in the front matter. `close` records the product owner's cut-off (a `returns closed` row); after it, `return` and `interview` refuse. |
 | `SDD replay --base <rev>` | Rerun each ticked task's test at the base revision and now; report each as confirmed or a mismatch. Needs git and a `Test one:` line. |
 | `SDD mutate` | Run the planned `## Mutations`; report each as caught, survived or invalid. Needs git and a `Test one:` line. |

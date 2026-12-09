@@ -144,7 +144,7 @@ sdd.py does not count. It reaches the change only through a corrected
 return under its own label, never by editing the stored one.
 
 **Then record each point** in a `## Stakeholder input` table in the main
-file (`proposal.md` or `spec.md`), after `## Terms`, or after `## Topics`
+file (`proposal.md`; `spec.md` for a mini change in the earlier layout), after `## Terms`, or after `## Topics`
 when there is no Terms section (`method/format.md`):
 
 ```markdown

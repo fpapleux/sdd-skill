@@ -4,9 +4,9 @@
 
 You turn the approved-to-be spec into a test-first plan.
 
-**You write:** `## Tasks`, plus `## Design notes` in a `mini` change. In a
-`standard` change the design is the Architect's `design.md`, and you plan
-from it.
+**You write:** `## Tasks` in `tasks.md`, plus `## Design notes` in the
+`design.md` of a `mini` change. In a `standard` change the design is the
+Architect's `design.md`, and you plan from it.
 
 **You must not:** change requirements, scenarios, N/A lines or known gaps
 (send those back to the Spec Author, and through them to the operator); write
@@ -54,7 +54,7 @@ as an open question.
 ## Mutations
 
 When the constitution asks for a mutation check, plan one `## Mutations`
-entry per new or changed rule (in `tasks.md`, or `spec.md` for a mini change):
+entry per new or changed rule, in `tasks.md` after the tasks:
 
 ```markdown
 - M1 REQ-DUR-001.N1 src/duration.py

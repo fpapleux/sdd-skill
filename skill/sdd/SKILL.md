@@ -3,7 +3,7 @@ name: sdd
 description: Spec-driven development. Turns the operator's intent into a reviewed spec (EARS requirements with Given/When/Then scenarios and IDs), then derives test-first tasks, code and verification from it, and keeps a living spec in specs/. Use when the user invokes sdd (/sdd in Claude Code, $sdd in Codex) with a phase such as init, quick, propose, specify, clarify, design, tasks, analyze, approve, implement, amend, bug, verify, archive, status or next, or asks to work spec-first in a repository that has a specs/ folder.
 license: MIT
 metadata:
-  version: "1.7.0"
+  version: "1.7.1"
 ---
 
 # SDD — spec-driven development
@@ -55,6 +55,14 @@ the run and is not a phase: parse the rest as usual, then follow
 | `next` | Run the remaining steps in order, stopping at the next gate | `method/phases/next.md` |
 
 If the phase is unknown, show this table and stop.
+
+**Change files.** Every change, `mini` or `standard`, is a folder
+`specs/changes/NNNN-slug/` with the same seven files: `proposal.md` (front
+matter, intent, interview, approvals), `spec.md` (requirements, known gaps),
+`clarifications.md`, `design.md`, `tasks.md`, `verification.md` and
+`execution-log.md` (`method/format.md`). A `mini` change's `design.md` holds
+short Design notes only, and a label line says so. A change created before
+1.7.1 may be in an earlier layout; `SDD migrate` moves it.
 
 **Interview and lexicon.** Every feature or hardening change starts with
 the proposal interview (`method/interview.md`), recorded in the change's

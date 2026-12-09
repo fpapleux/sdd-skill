@@ -10,6 +10,69 @@ v1 increments 1–3 = 0.2–0.4).
 **Behavior** marks changes to what the skill or `sdd.py` does. Other entries
 are planning, specs and documentation.
 
+## 1.7.1 — 2026-12-09
+
+Every change has the same files with the same names, whatever its size, by
+change 0043 (a `standard` change, 7 requirements (5 new, 2 modified), 92
+scenarios, 32 tasks). The operator wanted one layout for every reader (the
+operator, reviewers, auditors and the agents): a mini change was one
+`spec.md`, a standard one a folder whose requirements were in
+`spec-delta.md`. Now both are the same seven files. The suite is now 953
+tests.
+
+- **Behavior:** `new` writes, at every size and type, `proposal.md` (front
+  matter, Intent, Defect, Scope, Topics, Open questions, Amendments,
+  Approvals), `spec.md` (Requirements and Known gaps, no front matter),
+  `clarifications.md`, `design.md`, `tasks.md`, `verification.md` and
+  `execution-log.md`, and names the seven in its `created` line
+  (REQ-CHG-001). The templates are in `templates/change/`;
+  `templates/standard/` and `templates/mini-spec.md` are gone.
+- **Behavior:** a mini change's `design.md` starts with the line
+  `> Mini change: short design notes, with no failure modes or contracts.`
+  and holds only `## Design notes`; its `proposal.md` has
+  `> Mini change: one gate, where the plan approval covers the spec and the plan.`
+  after the title. The labels are for readers; no check reads them
+  (REQ-CHG-002).
+- **Behavior:** a change in the seven files is read the same way at both
+  sizes: `proposal.md` is the main file (front matter, status, locks,
+  approvals, Topics, Terms, Stakeholder input), the size and the gates come
+  from the front matter's `size` only, Critic rounds go to
+  `clarifications.md`, a mini change's design is read from `design.md`'s
+  Design notes, and the size cap counts the change read as one document
+  (REQ-CHG-003, REQ-PRP-001 [MODIFIED], REQ-EVD-002 [MODIFIED]).
+- **Behavior:** changes in the earlier layouts (a mini `spec.md` with the
+  front matter; a standard `proposal.md` with `spec-delta.md`) are read and
+  written as before, in `specs/changes/` and `specs/archive/`, and archive
+  never rewrites the archive. A folder holding both `spec.md` and
+  `spec-delta.md` is an error of that change: "the change has both spec.md
+  and spec-delta.md: keep one" (REQ-CHG-004).
+- **Behavior:** the new `migrate` command moves every change in
+  `specs/changes/` that is in an earlier layout, whatever its status, to
+  the seven files: an earlier mini `spec.md` is split at its `## ` lines
+  outside comments and fenced code, every line keeping its bytes (line
+  endings included) and its order, and the labels are added; an earlier
+  `spec-delta.md` is renamed `spec.md`. Missing files are written as `new`
+  writes them; other files of the folder, `specs/archive/` and the active
+  change are untouched, and the spec and intent locks still match. It
+  prints `moved <id> to the uniform files` per change, then
+  `moved <n> change(s); specs/archive/ unchanged`. Before any write it
+  refuses a folder with both spec files, a `spec.md` with no front matter,
+  an earlier mini folder that already holds `clarifications.md`,
+  `design.md`, `tasks.md` or `verification.md`, and an unclosed comment or
+  code fence; a change that can't be written is put back as it was and the
+  run stops (REQ-CHG-005).
+- Docs: `docs/two-dials.pdf` is removed; the guide is `docs/two-dials.html`.
+- Upgrading: install 1.7.1 everywhere first, then run `sdd.py migrate`
+  once. An `sdd.py` of 1.7.0 or earlier misreads a change in the seven
+  files.
+- Method: `method/format.md` describes the seven files for every change,
+  with the mini notes on `design.md` and `proposal.md`, and the earlier
+  layouts with `SDD migrate`; `method/overview.md` (sizes, the `specs/`
+  tree, the script table), `SKILL.md`, `method/phases/design.md`,
+  `specify.md`, `tasks.md`, `quick.md`, `propose.md`, `method/roles/planner.md`,
+  `spec-critic.md`, `method/interview.md`, `method/stakeholders.md` and
+  the README follow.
+
 ## 1.7.0 — 2026-12-04
 
 Stakeholders contribute to a change's intent through one interview file,

@@ -1,23 +1,63 @@
-# `spec.md` format
+# Change files format
 
 `SDD check` parses this grammar. Anything inside `<!-- … -->` is ignored.
 
-A `mini` change is one file, `spec.md`. A `standard` change uses the **same
-sections**, spread over a folder and read as one document:
+Every change, `mini` or `standard`, is a folder `specs/changes/NNNN-slug/`
+with the same seven files. `SDD` reads the first six as one document, in
+this order:
 
 | File | Sections |
 | --- | --- |
 | `proposal.md` | front matter, Intent, Defect, Scope, Topics, Terms, Stakeholder input, Open questions, Amendments, Approvals |
-| `spec-delta.md` | Requirements, Known gaps |
+| `spec.md` | Requirements, Known gaps (no front matter) |
+| `clarifications.md` | Clarifications |
 | `design.md` | Approach, Components and interfaces, Test strategy (with `- Test command:`, `- Test one:`, `- Test component:` and `- Test report:`), Failure modes, Contracts |
 | `tasks.md` | Tasks, Mutations |
 | `verification.md` | Verification |
+| `execution-log.md` | the execution log, not part of the spec: `SDD` never reads it (see "execution-log.md" below) |
 
-Every change folder, `mini` or `standard`, also holds `execution-log.md`, the
-execution log. It is not part of the spec: `SDD` never reads it (see
-"execution-log.md" below). A change that had a stakeholder round also holds
-a `stakeholders/` folder (see "Stakeholder input" below), which is not spec
-text either.
+`proposal.md` is the change's **main file**: it holds the front matter, so
+the status, the locks and the approvals are written there. The front
+matter's `size` decides the gates, never the files.
+
+Where a `mini` change differs, its file says so in a visible label line:
+
+- **mini: `design.md`** starts with
+  `> Mini change: short design notes, with no failure modes or contracts.`
+  and holds a single `## Design notes` section (see "Design notes" below)
+  instead of the standard sections.
+- **mini: `proposal.md`** has, right after its title line,
+  `> Mini change: one gate, where the plan approval covers the spec and the plan.`
+
+The labels are for readers: `SDD` never reads or checks them. The other
+files hold the same sections at both sizes.
+
+A change that had a stakeholder round also holds a `stakeholders/` folder
+(see "Stakeholder input" below), which is not spec text either.
+
+### Earlier layouts
+
+Changes created before 1.7.1 have one of two earlier layouts, which `SDD`
+still reads and writes as it did then:
+
+- **Earlier mini:** one `spec.md` holding the front matter and every
+  section; it is the main file.
+- **Earlier standard:** `proposal.md` with `spec-delta.md` in place of
+  `spec.md` for Requirements and Known gaps.
+
+A folder holding both `spec.md` and `spec-delta.md` is an error of that
+change. `SDD migrate` moves every change in `specs/changes/` that is in an
+earlier layout, whatever its status, to the seven files: an earlier mini
+`spec.md` is split at its `## ` lines (outside comments and fenced code),
+each section going to the file the table above names and any other section
+to `proposal.md`, every line keeping its bytes and order; an earlier
+`spec-delta.md` is renamed `spec.md`. Locks and approvals still match after
+the move. Missing files are written as `SDD new` writes them. It refuses the
+whole run before any write when a folder holds both spec files, when a
+`spec.md` with no `proposal.md` has no front matter, already has
+`clarifications.md`, `design.md`, `tasks.md` or `verification.md` beside it,
+or leaves a comment or code fence open. `specs/archive/` is never changed:
+archived changes keep the layout they were archived in.
 
 ## Front matter (written by the script)
 
@@ -148,7 +188,7 @@ reproduce the bug.
 ## Topics (the proposal interview)
 
 `## Topics` records the proposal interview (`method/interview.md`). It lives
-in the main file: `proposal.md` (standard) or `spec.md` (mini).
+in the main file: `proposal.md` (or `spec.md` for a mini change in the earlier layout).
 
 ```markdown
 ## Topics
@@ -334,7 +374,7 @@ Event venue booking.
 
 ## Clarifications (Spec Critic rounds)
 
-`## Clarifications` (in `clarifications.md` for a `standard` change) holds
+`## Clarifications` (in `clarifications.md`) holds
 one block per review round. Start a round with `SDD round`, which lists
 every requirement:
 
@@ -395,7 +435,7 @@ them in this order:
 
 ## Design notes
 
-`## Design notes`: just enough "how" for a small change: files or modules
+`## Design notes` (mini: in `design.md`, after its label): just enough "how" for a small change: files or modules
 touched, approach, test strategy. It must keep a line such as
 ``- Test command: `python3 -m unittest` ``. For `SDD replay` and `SDD mutate`,
 add the command that runs **one** test: ``- Test one: `python3 -m unittest
@@ -539,7 +579,7 @@ HTML comments or fenced code blocks never count.
 
 ## Mutations
 
-`## Mutations` (in `tasks.md` for a `standard` change) lists the rules to
+`## Mutations` (in `tasks.md`) lists the rules to
 break on purpose. `SDD mutate` runs them; it doesn't count toward the size
 cap.
 
