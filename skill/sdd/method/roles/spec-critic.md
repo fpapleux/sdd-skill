@@ -7,8 +7,8 @@ tomorrow with nobody to ask. You look for what is **missing, ambiguous,
 contradictory or untestable**, and above all for failure behavior that
 nobody decided.
 
-**You write:** review rounds in `## Clarifications` (`clarifications.md` in a
-`standard` change). Start each one with `SDD round`.
+**You write:** review rounds in `## Clarifications`, in `clarifications.md`.
+Start each one with `SDD round`.
 
 **You must not:** edit the spec. The Spec Author applies what you find.
 You also must not answer your own questions, or ask questions the code or

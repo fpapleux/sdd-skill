@@ -119,9 +119,9 @@ stays light, and important work gets the proof it needs.</p>
     <div class="tag">Dial 1 · Size</div>
     <div class="q">How big is this change?</div>
     <dl>
-      <dt>Controls</dt><dd>Paperwork: which files exist, how many approvals, which roles run.</dd>
+      <dt>Controls</dt><dd>Paperwork: how much each change file holds, how many approvals, which roles run.</dd>
       <dt>Set</dt><dd>Per change. The skill suggests one, you confirm or change it.</dd>
-      <dt>Default</dt><dd><code>mini</code>: one file, one approval.</dd>
+      <dt>Default</dt><dd><code>mini</code>: short design notes, one approval.</dd>
     </dl>
     <div class="scale"><span>inline</span><span>mini</span><span>standard</span><span>full</span></div>
     <div class="scale-note">less paperwork → more paperwork</div>
@@ -203,8 +203,8 @@ stays light, and important work gets the proof it needs.</p>
   <thead><tr><th>Size</th><th>Typical change</th><th>What you get</th><th>Approvals</th><th>Normal flow</th></tr></thead>
   <tbody>
     <tr><td>inline</td><td>Typo, copy change, one-line fix, config tweak, dependency bump</td><td>No spec files. The commit message cites the requirement or bug.</td><td>None: your request is the approval</td><td>Just ask</td></tr>
-    <tr><td class="def">mini · default</td><td class="def">One area, up to ~5 requirements, no new component</td><td class="def">One <code>spec.md</code>: requirements, design notes, tasks, results</td><td class="def">1: spec + plan together</td><td class="def"><code>quick</code> → approve → <code>implement</code> → <code>verify</code> → <code>archive</code></td></tr>
-    <tr><td>standard</td><td>Several areas, or a new component, interface or data model</td><td>A change folder: proposal, spec changes, design, tasks, verification</td><td>3: spec · plan · results</td><td>propose → specify → clarify → <b>✓ spec</b> → design + tasks → <b>✓ plan</b> → implement → verify → <b>✓ results</b> → archive</td></tr>
+    <tr><td class="def">mini · default</td><td class="def">One area, up to ~5 requirements, no new component</td><td class="def">The seven change files; <code>design.md</code> holds short design notes</td><td class="def">1: spec + plan together</td><td class="def"><code>quick</code> → approve → <code>implement</code> → <code>verify</code> → <code>archive</code></td></tr>
+    <tr><td>standard</td><td>Several areas, or a new component, interface or data model</td><td>The same seven files; <code>design.md</code> adds failure modes and contracts</td><td>3: spec · plan · results</td><td>propose → specify → clarify → <b>✓ spec</b> → design + tasks → <b>✓ plan</b> → implement → verify → <b>✓ results</b> → archive</td></tr>
     <tr><td>full</td><td>Data migration, public API, security model, irreversible operations</td><td>Change folder + interface contracts + decision records</td><td>4: spec · design · tasks · results</td><td>Like standard, plus a separate design approval</td></tr>
   </tbody>
 </table>

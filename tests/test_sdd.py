@@ -82,16 +82,22 @@ COVERED_TOPICS = topics_table(*COVERED_ROWS)  # since REQ-PRP-001, a feature dra
 def amend(repo, cid, log=True):
     """Simulate an amendment: a new scenario + its task, logged under ## Amendments."""
     path = repo.spec(cid)
-    text = path.read_text()
-    text = text.replace(
+    path.write_text(path.read_text().replace(
         "| N1 | validation | the string \"abc\" | parse is called | it raises ValueError · nothing is returned |",
         "| N1 | validation | the string \"abc\" | parse is called | it raises ValueError · nothing is returned |\n"
-        "| N2 | validation | an empty string | parse is called | it raises ValueError · nothing is returned |", 1)
-    text = text.replace("## Verification", "- [ ] T9 REQ-DUR-001.N2 Reject empty\n  - test:\n  - red:\n  - green:\n\n"
-                        "## Verification", 1)
+        "| N2 | validation | an empty string | parse is called | it raises ValueError · nothing is returned |", 1))
+    tasks = repo.holding(cid, "Tasks")
+    text = tasks.read_text()
+    if "## Verification" in text:
+        text = text.replace("## Verification", "- [ ] T9 REQ-DUR-001.N2 Reject empty\n  - test:\n  - red:\n"
+                            "  - green:\n\n## Verification", 1)
+    else:
+        text = text.rstrip("\n") + "\n- [ ] T9 REQ-DUR-001.N2 Reject empty\n  - test:\n  - red:\n  - green:\n"
+    tasks.write_text(text)
     if log:
-        text = text.replace("## Amendments\n", "## Amendments\n- A1 2026-10-07: empty strings were not covered → added N2 and T9\n", 1)
-    path.write_text(text)
+        main = repo.holding(cid, "Amendments")
+        main.write_text(main.read_text().replace(
+            "## Amendments\n", "## Amendments\n- A1 2026-10-07: empty strings were not covered → added N2 and T9\n", 1))
 
 
 class Repo:
@@ -146,12 +152,26 @@ class Repo:
     def spec(self, change_id):
         return self.change_dir(change_id) / "spec.md"
 
+    def whole(self, change_id):
+        """The text of every file of the change, joined: for reads that don't care which file holds a line."""
+        folder = self.change_dir(change_id)
+        return "\n".join((folder / f).read_text() for f in ("proposal.md", "spec.md", "clarifications.md",
+                          "design.md", "tasks.md", "verification.md") if (folder / f).exists())
+
+    def holding(self, change_id, name):
+        """The change file holding the `## name` section: one of the uniform files, or the earlier spec.md."""
+        folder = self.change_dir(change_id)
+        for file in ("proposal.md", "spec.md", "clarifications.md", "design.md", "tasks.md", "verification.md"):
+            path = folder / file
+            if path.exists() and re.search(rf"^## {re.escape(name)}\n", path.read_text(), re.M):
+                return path
+        raise AssertionError(f"section {name} missing in {change_id}")
+
     def set_section(self, change_id, name, body):
-        """Replace the body of a `## name` section in a change spec."""
-        path = self.spec(change_id)
+        """Replace the body of a `## name` section in the change file that holds it."""
+        path = self.holding(change_id, name)
         text = path.read_text()
         pattern = re.compile(rf"(^## {re.escape(name)}\n)(.*?)(?=^## |\Z)", re.S | re.M)
-        assert pattern.search(text), f"section {name} missing"
         text = pattern.sub(lambda m: m.group(1) + body + "\n", text, count=1)
         path.write_text(text)
 
@@ -161,13 +181,13 @@ class Repo:
         self.set_section(change_id, "Known gaps", gaps)
         if verdict:  # since REQ-APR-001, verified needs the Verifier's PASS verdict
             self.set_section(change_id, "Verification", f"Verdict: {verdict}\n")
-        # Design notes section body is followed by the Tasks section we inject.
-        path = self.spec(change_id)
-        text = path.read_text()
-        text = re.sub(r"^## Design notes\n.*?^## Tasks\n.*?(?=^## )",
-                      "## Design notes\n" + design_and_tasks + "\n",
-                      text, count=1, flags=re.S | re.M)
-        path.write_text(text)
+        # The Design notes body (design.md), then the Tasks section and what follows it (tasks.md).
+        design, _, rest = design_and_tasks.partition("## Tasks\n")
+        self.set_section(change_id, "Design notes", design)
+        tasks = self.holding(change_id, "Tasks")
+        text = tasks.read_text()
+        start = re.search(r"^## Tasks\n", text, re.M).start()
+        tasks.write_text(text[:start] + "## Tasks\n" + rest + ("\n" if rest and not rest.endswith("\n") else ""))
 
     def write(self, rel, content):
         path = self.root / rel
@@ -238,7 +258,7 @@ class NewTests(Base):
         self.init()
         cid = self.new()
         self.assertEqual(cid, "0001-parse-duration")
-        text = self.repo.spec(cid).read_text()
+        text = self.repo.whole(cid)
         self.assertIn("status: draft", text)
         self.assertIn("assurance: internal", text)
         self.assertIn("capabilities: duration=DUR", text)
@@ -406,15 +426,15 @@ class CheckTests(Base):
 
     def test_size_cap_boundary(self):
         self.repo.fill(self.cid)
-        path = self.repo.spec(self.cid)
+        path = self.repo.holding(self.cid, "Design notes")
         base = path.read_text()
-        lines = sdd.counted_lines(base)
+        lines = sdd.counted_lines(sdd.change_text(self.repo.main_file(self.cid)))
 
         def padded(n):  # pad the design, which stays subject to the size cap
             return base.replace("## Design notes\n", "## Design notes\n" + "\n" * n, 1)
 
         path.write_text(padded(200 - lines))
-        self.assertEqual(sdd.counted_lines(path.read_text()), 200)
+        self.assertEqual(sdd.counted_lines(sdd.change_text(self.repo.main_file(self.cid))), 200)
         code, out = self.check()
         self.assertNotIn("size cap", out)
         path.write_text(padded(201 - lines))
@@ -424,12 +444,12 @@ class CheckTests(Base):
 
     def test_size_cap_excludes_task_checklist_and_completed_evidence(self):
         self.repo.fill(self.cid)
-        before = sdd.counted_lines(self.repo.spec(self.cid).read_text())
+        before = sdd.counted_lines(self.repo.whole(self.cid))
         evidence = "\n".join("  - detail: recorded assertion output" for _ in range(300))
         self.repo.set_section(self.cid, "Tasks", DONE_TASKS.split("## Tasks\n", 1)[1] + evidence)
         code, out = self.check()
         self.assertEqual(code, 0, out)
-        self.assertEqual(sdd.counted_lines(self.repo.spec(self.cid).read_text()), before)
+        self.assertEqual(sdd.counted_lines(self.repo.whole(self.cid)), before)
         self.assertNotIn("size cap", out)
 
     def test_size_cap_counts_sections_following_tasks(self):
@@ -537,13 +557,13 @@ class LifecycleTests(Base):
         self.cid = self.new()
 
     def status_of(self):
-        return re.search(r"^status: (\S+)", self.repo.spec(self.cid).read_text(), re.M).group(1)
+        return re.search(r"^status: (\S+)", self.repo.whole(self.cid), re.M).group(1)
 
     def test_approve_plan_moves_to_planned_and_records_evidence(self):
         self.repo.fill(self.cid)
         self.repo.ok("approve", "plan", "--evidence", "Operator in chat: 'approve'")
         self.assertEqual(self.status_of(), "planned")
-        self.assertIn("Operator in chat: 'approve'", self.repo.spec(self.cid).read_text())
+        self.assertIn("Operator in chat: 'approve'", self.repo.whole(self.cid))
 
     def test_approve_plan_refuses_when_check_fails(self):
         code, out = self.repo.run("approve", "plan", "--evidence", "ok")
@@ -576,7 +596,7 @@ class LifecycleTests(Base):
         self.repo.fill(self.cid)
         self.repo.ok("approve", "plan", "--evidence", "a | b")
         self.assertEqual(self.status_of(), "planned")
-        self.assertIn("a \\| b", self.repo.spec(self.cid).read_text())
+        self.assertIn("a \\| b", self.repo.whole(self.cid))
 
     def test_approve_constitution(self):
         self.repo.ok("approve", "constitution", "--evidence", "Operator: looks good")
@@ -655,7 +675,7 @@ class ArchiveTests(Base):
         self.assertIn("prefix: DUR", cap)
         self.assertIn("### REQ-DUR-001 Parse hours and minutes", cap)
         self.assertFalse((self.repo.root / "specs/changes" / cid).exists())
-        archived = self.repo.root / "specs/archive" / cid / "spec.md"
+        archived = self.repo.root / "specs/archive" / cid / "proposal.md"
         self.assertIn("status: archived", archived.read_text())
         self.assertEqual((self.repo.root / "specs/.sdd/active").read_text().strip(), "")
         self.assertIn("REQ-DUR-001", out)
@@ -767,7 +787,7 @@ class DogfoodFixTests(Base):
         self.cid = self.new()
 
     def status_of(self):
-        return re.search(r"^status: (\S+)", self.repo.spec(self.cid).read_text(), re.M).group(1)
+        return re.search(r"^status: (\S+)", self.repo.whole(self.cid), re.M).group(1)
 
     def to_verifying(self, tasks=DONE_TASKS):
         self.repo.fill(self.cid, design_and_tasks=tasks)
@@ -855,7 +875,7 @@ class DogfoodFixTests(Base):
     # B4: a status past draft needs a recorded plan approval.
     def test_status_past_draft_requires_plan_approval_record(self):
         self.repo.fill(self.cid, design_and_tasks=DONE_TASKS)
-        path = self.repo.spec(self.cid)
+        path = self.repo.main_file(self.cid)
         path.write_text(path.read_text().replace("status: draft", "status: verifying"))
         self.repo.write("tests/test_dur.py", "REQ_DUR_001_S1 REQ_DUR_001_N1")
         code, out = self.repo.run("advance", "verified")
@@ -1166,7 +1186,7 @@ class AmendTests(Base):
         self.repo.ok("advance", "implementing")
 
     def test_approval_locks_the_spec(self):
-        self.assertRegex(self.repo.spec(self.cid).read_text(), r"(?m)^spec_hash: [0-9a-f]{12}$")
+        self.assertRegex(self.repo.whole(self.cid), r"(?m)^spec_hash: [0-9a-f]{12}$")
         self.repo.ok("check")
 
     def test_spec_edit_after_approval_fails_check(self):
@@ -1182,10 +1202,10 @@ class AmendTests(Base):
         self.assertIn("changed since it was approved", out)
 
     def test_task_and_design_edits_are_not_locked(self):
-        path = self.repo.spec(self.cid)
-        text = path.read_text().replace("- Test command:", "- Approach: regex\n- Test command:", 1)
-        text = text.replace("## Verification", "- [ ] T7 REQ-DUR-001.S1 Extra check\n\n## Verification", 1)
-        path.write_text(text)
+        design = self.repo.holding(self.cid, "Design notes")
+        design.write_text(design.read_text().replace("- Test command:", "- Approach: regex\n- Test command:", 1))
+        tasks = self.repo.holding(self.cid, "Tasks")
+        tasks.write_text(tasks.read_text().rstrip("\n") + "\n- [ ] T7 REQ-DUR-001.S1 Extra check\n")
         self.repo.ok("check")
 
     def test_approved_amendment_unlocks_and_relocks(self):
@@ -1193,7 +1213,7 @@ class AmendTests(Base):
         out = self.repo.ok("approve", "amend", "--evidence", "Operator: yes, cover empty strings")
         self.assertIn("amendment", out)
         self.repo.ok("check")
-        self.assertIn("Operator: yes, cover empty strings", self.repo.spec(self.cid).read_text())
+        self.assertIn("Operator: yes, cover empty strings", self.repo.whole(self.cid))
 
     def test_amend_requires_a_spec_change(self):
         code, out = self.repo.run("approve", "amend", "--evidence", "ok")
@@ -1216,17 +1236,17 @@ class AmendTests(Base):
 
     def test_amend_refuses_an_amended_spec_that_fails_check(self):
         amend(self.repo, self.cid)
-        path = self.repo.spec(self.cid)
+        path = self.repo.holding(self.cid, "Tasks")
         path.write_text(path.read_text().replace("- [ ] T9 REQ-DUR-001.N2 Reject empty", "- [ ] T9 Reject empty", 1))
         code, out = self.repo.run("approve", "amend", "--evidence", "ok")
         self.assertEqual(code, 1)
         self.assertIn("REQ-DUR-001.N2", out)
-        self.assertEqual(path.read_text().count("| amend |"), 0)
+        self.assertEqual(self.repo.whole(self.cid).count("| amend |"), 0)
         code, out = self.repo.run("check")  # still locked: nothing was accepted
         self.assertIn("changed since it was approved", out)
 
     def test_changes_approved_before_locking_are_not_flagged(self):
-        path = self.repo.spec(self.cid)
+        path = self.repo.main_file(self.cid)
         path.write_text(re.sub(r"(?m)^spec_hash: .*\n", "", path.read_text()))
         amend(self.repo, self.cid)
         self.repo.ok("check")
@@ -1267,14 +1287,14 @@ class BugTests(Base):
         self.repo.fill(self.cid, reqs=reqs, design_and_tasks=tasks)
 
     def test_defect_change_has_a_defect_section(self):
-        text = self.repo.spec(self.cid).read_text()
+        text = self.repo.whole(self.cid)
         self.assertIn("type: defect", text)
         for field in ("Symptom", "Reproduce", "Current behavior", "Expected behavior", "Violates", "Root cause"):
             self.assertIn(f"- {field}:", text)
 
     def test_feature_change_has_no_defect_section(self):
         self.repo.ok("new", "feature", "--title", "F", "--capability", "duration=DUR")
-        self.assertNotIn("## Defect", self.repo.spec("0002-feature").read_text())
+        self.assertNotIn("## Defect", self.repo.whole("0002-feature"))
 
     def test_valid_code_defect_passes(self):
         self.fill_defect()
@@ -1379,8 +1399,8 @@ class StandardTests(Base):
         return re.search(r"^status: (\S+)", self.f("proposal.md").read_text(), re.M).group(1)
 
     def spec(self, reqs=VALID_REQS, gaps="- None\n", critic=True):
-        set_file_section(self.f("spec-delta.md"), "Requirements", reqs)
-        set_file_section(self.f("spec-delta.md"), "Known gaps", gaps)
+        set_file_section(self.f("spec.md"), "Requirements", reqs)
+        set_file_section(self.f("spec.md"), "Known gaps", gaps)
         if critic:  # since increment 3, standard changes at internal+ need a Critic round
             set_file_section(self.f("clarifications.md"), "Clarifications", ROUND_DONE)
 
@@ -1410,9 +1430,9 @@ class StandardTests(Base):
 
     # layout
     def test_new_standard_creates_a_change_folder(self):
-        for name in ("proposal.md", "spec-delta.md", "design.md", "tasks.md", "verification.md"):
+        for name in ("proposal.md", "spec.md", "design.md", "tasks.md", "verification.md"):
             self.assertTrue(self.f(name).exists(), name)
-        self.assertFalse(self.f("spec.md").exists())
+        self.assertFalse(self.f("spec-delta.md").exists())  # REQ-CHG-001: spec.md at every size
         text = self.f("proposal.md").read_text()
         self.assertIn("size: standard", text)
         self.assertIn("status: draft", text)
@@ -1472,7 +1492,7 @@ class StandardTests(Base):
         self.repo.ok("approve", "spec", "--evidence", "Operator: spec ok")
         self.assertEqual(self.status_of(), "spec-approved")
         self.assertRegex(self.f("proposal.md").read_text(), r"(?m)^spec_hash: [0-9a-f]{12}$")
-        set_file_section(self.f("spec-delta.md"), "Known gaps", "- Overflow\n")
+        set_file_section(self.f("spec.md"), "Known gaps", "- Overflow\n")
         code, out = self.repo.run("check")
         self.assertEqual(code, 1)
         self.assertIn("changed since it was approved", out)
@@ -1542,14 +1562,14 @@ class StandardTests(Base):
     def test_plan_gate_refuses_a_spec_changed_since_its_gate(self):
         self.to_designed()
         self.tasks()
-        set_file_section(self.f("spec-delta.md"), "Known gaps", "- Overflow\n")
+        set_file_section(self.f("spec.md"), "Known gaps", "- Overflow\n")
         code, out = self.repo.run("approve", "plan", "--evidence", "ok")
         self.assertEqual(code, 1)
         self.assertIn("changed since it was approved", out)
 
     def test_amend_works_while_designing(self):
         self.to_designed()
-        set_file_section(self.f("spec-delta.md"), "Known gaps", "- Overflow\n")
+        set_file_section(self.f("spec.md"), "Known gaps", "- Overflow\n")
         set_file_section(self.f("proposal.md"), "Amendments", "- A1 2026-10-08: overflow found → known gap\n")
         self.repo.ok("approve", "amend", "--evidence", "Operator: accept the gap")
         self.assertEqual(self.status_of(), "designed")
@@ -1651,19 +1671,19 @@ class ClarifyMiniTests(Base):
         self.repo.set_section(self.cid, "Clarifications", body)
 
     def test_mini_spec_has_a_clarifications_section(self):
-        self.assertIn("## Clarifications", self.repo.spec(self.cid).read_text())
+        self.assertIn("## Clarifications", self.repo.whole(self.cid))
 
     def test_round_command_lists_every_requirement(self):
         out = self.repo.ok("round")
         self.assertIn("Round 1", out)
-        text = self.repo.spec(self.cid).read_text()
+        text = self.repo.whole(self.cid)
         self.assertRegex(text, r"### Round 1 — \d{4}-\d\d-\d\d · Critic: same session")
         self.assertIn("| REQ-DUR-001 | ? |", text)
 
     def test_round_numbers_increment_and_fresh_is_recorded(self):
         self.repo.ok("round")
         self.repo.ok("round", "--fresh")
-        self.assertRegex(self.repo.spec(self.cid).read_text(), r"### Round 2 — .* · Critic: fresh session")
+        self.assertRegex(self.repo.whole(self.cid), r"### Round 2 — .* · Critic: fresh session")
 
     def test_round_needs_requirements(self):
         self.repo.set_section(self.cid, "Requirements", "")
@@ -1747,7 +1767,7 @@ class ClarifyMiniTests(Base):
         self.assertEqual(code, 0, out)
         self.assertTrue(out.strip().endswith("then findings and the substantive questions"), out)
         self.assertNotIn("at most", out)
-        text = self.repo.spec(self.cid).read_text()
+        text = self.repo.whole(self.cid)
         self.assertIn("Questions (substantive only, any number)", text)
         self.assertNotIn("at most", text[text.index("### Round 1"):])
 
@@ -1768,8 +1788,8 @@ class ClarifyGateTests(Base):
         self.repo.ok("new", "durations", "--title", "Parse durations", "--size", "standard",
                      "--capability", "duration=DUR")
         self.dir = self.repo.root / "specs/changes/0001-durations"
-        set_file_section(self.dir / "spec-delta.md", "Requirements", VALID_REQS)
-        set_file_section(self.dir / "spec-delta.md", "Known gaps", "- None\n")
+        set_file_section(self.dir / "spec.md", "Requirements", VALID_REQS)
+        set_file_section(self.dir / "spec.md", "Known gaps", "- None\n")
 
     def test_standard_folder_has_clarifications_file(self):
         self.standard()
@@ -1797,7 +1817,7 @@ class ClarifyGateTests(Base):
         self.standard()
         set_file_section(self.dir / "clarifications.md", "Clarifications", ROUND_DONE)
         second = VALID_REQS.replace("REQ-DUR-001", "REQ-DUR-002").replace("Parse hours and minutes", "Seconds")
-        set_file_section(self.dir / "spec-delta.md", "Requirements", VALID_REQS + "\n" + second)
+        set_file_section(self.dir / "spec.md", "Requirements", VALID_REQS + "\n" + second)
         code, out = self.repo.run("approve", "spec", "--evidence", "ok")
         self.assertEqual(code, 1)
         self.assertIn("REQ-DUR-002", out)
@@ -1805,9 +1825,9 @@ class ClarifyGateTests(Base):
 
     def test_prototype_standard_needs_no_round(self):
         self.standard("prototype")
-        set_file_section(self.dir / "spec-delta.md", "Requirements",
+        set_file_section(self.dir / "spec.md", "Requirements",
                          VALID_REQS.split("| N1 |")[0].rstrip() + "\n")
-        set_file_section(self.dir / "spec-delta.md", "Known gaps", "- Invalid strings not rejected\n")
+        set_file_section(self.dir / "spec.md", "Known gaps", "- Invalid strings not rejected\n")
         self.repo.ok("approve", "spec", "--evidence", "ok")
 
     def test_production_mini_plan_gate_requires_a_round(self):
@@ -1861,8 +1881,8 @@ class VerdictStandardTests(Base):
         self.repo.ok("new", "durations", "--title", "Parse durations", "--size", "standard",
                      "--capability", "duration=DUR")
         self.dir = self.repo.root / "specs/changes/0001-durations"
-        set_file_section(self.dir / "spec-delta.md", "Requirements", VALID_REQS)
-        set_file_section(self.dir / "spec-delta.md", "Known gaps", "- None\n")
+        set_file_section(self.dir / "spec.md", "Requirements", VALID_REQS)
+        set_file_section(self.dir / "spec.md", "Known gaps", "- None\n")
         set_file_section(self.dir / "clarifications.md", "Clarifications", ROUND_DONE)
         self.repo.ok("approve", "spec", "--evidence", "ok")
         set_file_section(self.dir / "design.md", "Test strategy", "- Test command: `python3 -m unittest`\n")
@@ -1976,16 +1996,16 @@ class VerdictMiniTests(Base):
         self.repo.ok("advance", "verifying")
 
     def status_of(self):
-        return re.search(r"^status: (\S+)", self.repo.spec(self.cid).read_text(), re.M).group(1)
+        return re.search(r"^status: (\S+)", self.repo.whole(self.cid), re.M).group(1)
 
     def refused(self, verification, expected):
         self.repo.set_section(self.cid, "Verification", verification)
-        before = self.repo.spec(self.cid).read_text()
+        before = self.repo.whole(self.cid)
         code, out = self.repo.run("advance", "verified")
         self.assertEqual(code, 1, out)
         self.assertIn(expected, out)
         self.assertEqual(self.status_of(), "verifying")
-        self.assertEqual(self.repo.spec(self.cid).read_text(), before)
+        self.assertEqual(self.repo.whole(self.cid), before)
 
     def test_REQ_APR_001_S3_mini_pass_accepted(self):
         self.repo.set_section(self.cid, "Verification", "Verdict: PASS\n")
@@ -2038,7 +2058,7 @@ class ConstitutionTests(Base):
         return cid
 
     def assurance_of(self, cid):
-        return re.search(r"^assurance: (\S+)", self.repo.spec(cid).read_text(), re.M).group(1)
+        return re.search(r"^assurance: (\S+)", self.repo.whole(cid), re.M).group(1)
 
 
 class ConstitutionFingerprintTests(ConstitutionTests):
@@ -2067,11 +2087,11 @@ class ConstitutionFingerprintTests(ConstitutionTests):
         self.approve()
         cid = self.mini_ready()
         self.add_rule()
-        before = self.repo.spec(cid).read_text()
+        before = self.repo.whole(cid)
         code, out = self.repo.run("approve", "plan", "--evidence", "ok")
         self.assertEqual(code, 1, out)
         self.assertIn("changed since approval", out)
-        self.assertEqual(self.repo.spec(cid).read_text(), before)
+        self.assertEqual(self.repo.whole(cid), before)
 
     def test_REQ_APR_002_N5_check_fails_while_changed(self):
         self.approve()
@@ -2094,7 +2114,7 @@ class ConstitutionFingerprintTests(ConstitutionTests):
         code, out = self.repo.run("advance", "verified")
         self.assertEqual(code, 1, out)
         self.assertIn("changed since approval", out)
-        self.assertIn("status: verifying", self.repo.spec(cid).read_text())
+        self.assertIn("status: verifying", self.repo.whole(cid))
 
     def test_REQ_APR_002_S2_reapproval_clears_change(self):
         self.approve()
@@ -2211,7 +2231,7 @@ class ConstitutionFingerprintTests(ConstitutionTests):
     def test_REQ_APR_002_S4_never_approved_blocks_nothing(self):
         cid = self.mini_ready()
         self.repo.ok("approve", "plan", "--evidence", "ok")
-        self.assertIn("status: planned", self.repo.spec(cid).read_text())
+        self.assertIn("status: planned", self.repo.whole(cid))
 
 
 class ApprovedLevelTests(ConstitutionTests):
@@ -2474,8 +2494,8 @@ class CriticRunnerTests(Base):
         self.repo.ok("new", "durations", "--title", "Parse durations", "--size", "standard",
                      "--capability", "duration=DUR")
         self.dir = self.repo.root / "specs/changes/0001-durations"
-        set_file_section(self.dir / "spec-delta.md", "Requirements", PROD_REQS)
-        set_file_section(self.dir / "spec-delta.md", "Known gaps", "- None\n")
+        set_file_section(self.dir / "spec.md", "Requirements", PROD_REQS)
+        set_file_section(self.dir / "spec.md", "Known gaps", "- None\n")
 
     def clarifications(self):
         return (self.dir / "clarifications.md").read_text()
@@ -3164,8 +3184,8 @@ class DesignedBase(Base):
         self.repo.ok("new", "x", "--title", "Analyze", "--size", "standard",
                      "--capability", "analyze=ANL")
         self.dir = self.repo.root / "specs/changes" / self.cid
-        set_file_section(self.dir / "spec-delta.md", "Requirements", reqs)
-        set_file_section(self.dir / "spec-delta.md", "Known gaps", "- None\n")
+        set_file_section(self.dir / "spec.md", "Requirements", reqs)
+        set_file_section(self.dir / "spec.md", "Known gaps", "- None\n")
         set_file_section(self.dir / "clarifications.md", "Clarifications", round_)
         self.repo.ok("approve", "spec", "--evidence", "Operator: spec ok")
 
@@ -3295,7 +3315,7 @@ class AnalyzeTests(DesignedBase):
         self.init("production")
         self.repo.ok("new", "x", "--title", "Analyze", "--size", "standard", "--capability", "analyze=ANL")
         change = self.repo.root / "specs/changes/0001-x"
-        set_file_section(change / "spec-delta.md", "Requirements", ANL_REQS)
+        set_file_section(change / "spec.md", "Requirements", ANL_REQS)
         before = snapshot(self.repo.root)
         code, out = self.repo.run("analyze")
         self.assertEqual(code, 1, out)
@@ -3323,8 +3343,8 @@ class AnalyzeTests(DesignedBase):
         spec = self.repo.root / "specs/changes/0001-x/spec.md"
         set_file_section(spec, "Requirements", ANL_REQS)
         set_file_section(spec, "Known gaps", "- None\n")
-        set_file_section(spec, "Tasks", ANL_TASKS)
-        self.assertFalse((spec.parent / "design.md").exists())
+        set_file_section(spec.parent / "tasks.md", "Tasks", ANL_TASKS)
+        (spec.parent / "design.md").unlink()  # the scenario's Given: a mini draft with no design.md
         before = snapshot(self.repo.root)
         code, out = self.repo.run("analyze")
         self.assertEqual(code, 0, out)
@@ -3338,11 +3358,11 @@ class AnalyzeTests(DesignedBase):
         spec = self.repo.root / "specs/changes/0001-x/spec.md"
         set_file_section(spec, "Requirements", ANL_REQS)
         set_file_section(spec, "Known gaps", "- None\n")
-        set_file_section(spec, "Clarifications", ANL_ROUND)  # production needs a Critic round, even for mini
-        set_file_section(spec, "Tasks", ANL_TASKS)
+        set_file_section(spec.parent / "clarifications.md", "Clarifications", ANL_ROUND)  # production needs a Critic round, even for mini
+        set_file_section(spec.parent / "tasks.md", "Tasks", ANL_TASKS)
+        (spec.parent / "design.md").unlink()  # the scenario's Given: no design.md
         self.repo.ok("approve", "plan", "--evidence", "Operator: plan ok")
-        self.assertEqual(sdd.read_front_matter(spec.read_text()).get("status"), "planned")
-        self.assertFalse((spec.parent / "design.md").exists())
+        self.assertEqual(sdd.read_front_matter((spec.parent / "proposal.md").read_text()).get("status"), "planned")
         before = snapshot(self.repo.root)
         code, out = self.repo.run("analyze")
         self.assertEqual(code, 0, out)
@@ -3395,8 +3415,8 @@ class DesignTraceTests(DesignedBase):
         self.init("production")
         self.repo.ok("new", "x", "--title", "Analyze", "--size", "standard", "--capability", "analyze=ANL")
         self.dir = self.repo.root / "specs/changes/0001-x"
-        set_file_section(self.dir / "spec-delta.md", "Requirements", ANL_REQS)
-        set_file_section(self.dir / "spec-delta.md", "Known gaps", "- None\n")
+        set_file_section(self.dir / "spec.md", "Requirements", ANL_REQS)
+        set_file_section(self.dir / "spec.md", "Known gaps", "- None\n")
         set_file_section(self.dir / "clarifications.md", "Clarifications", ANL_ROUND)
         self.repo.ok("approve", "spec", "--evidence", "Operator: spec ok")
         (self.dir / "design.md").write_text("## Approach\n- a component with no requirement named\n")
@@ -3713,7 +3733,7 @@ class FailureModeTests(DesignedBase):
     def test_REQ_ANL_003_S3_living_spec_scenario_counts(self):
         self.living_orchestration()  # REQ-ORC-001.N1 exists only in the living spec
         self.designed(design=fm_design("- FM1 the queue is full → REQ-ORC-001.N1"))
-        self.assertNotIn("REQ-ORC", (self.dir / "spec-delta.md").read_text())
+        self.assertNotIn("REQ-ORC", (self.dir / "spec.md").read_text())
         code, lines = self.analyze_unchanged()
         self.assertEqual(code, 0, lines)
         self.assertEqual([line for line in lines if "Failure modes" in line or "REQ-ORC" in line], [], lines)
@@ -3789,8 +3809,8 @@ class FailureModeTests(DesignedBase):
         self.init("production")
         self.repo.ok("new", "x", "--title", "Analyze", "--size", "standard", "--capability", "analyze=ANL")
         self.dir = self.repo.root / "specs/changes/0001-x"
-        set_file_section(self.dir / "spec-delta.md", "Requirements", ANL_REQS)
-        set_file_section(self.dir / "spec-delta.md", "Known gaps", "- None\n")
+        set_file_section(self.dir / "spec.md", "Requirements", ANL_REQS)
+        set_file_section(self.dir / "spec.md", "Known gaps", "- None\n")
         set_file_section(self.dir / "clarifications.md", "Clarifications", ANL_ROUND)
         self.repo.ok("approve", "spec", "--evidence", "Operator: spec ok")
         (self.dir / "design.md").write_text(fm_design("- the queue may fill up"))
@@ -3878,8 +3898,8 @@ class FailureModeTests(DesignedBase):
         self.init("production")
         self.repo.ok("new", "x", "--title", "Analyze", "--size", "standard", "--capability", "analyze=ANL")
         self.dir = self.repo.root / "specs/changes/0001-x"
-        set_file_section(self.dir / "spec-delta.md", "Requirements", ANL_REQS)
-        set_file_section(self.dir / "spec-delta.md", "Known gaps", "- None\n")
+        set_file_section(self.dir / "spec.md", "Requirements", ANL_REQS)
+        set_file_section(self.dir / "spec.md", "Known gaps", "- None\n")
         set_file_section(self.dir / "clarifications.md", "Clarifications", ANL_ROUND)
         self.repo.ok("approve", "spec", "--evidence", "Operator: spec ok")
         (self.dir / "design.md").write_text("## Approach\n- a component, no failure modes section yet\n")
@@ -4032,8 +4052,8 @@ class ContractTests(DesignedBase):
         self.init("production")
         self.repo.ok("new", "x", "--title", "Analyze", "--size", "standard", "--capability", "analyze=ANL")
         self.dir = self.repo.root / "specs/changes/0001-x"
-        set_file_section(self.dir / "spec-delta.md", "Requirements", ANL_REQS)
-        set_file_section(self.dir / "spec-delta.md", "Known gaps", "- None\n")
+        set_file_section(self.dir / "spec.md", "Requirements", ANL_REQS)
+        set_file_section(self.dir / "spec.md", "Known gaps", "- None\n")
         (self.dir / "design.md").write_text(contract_design(["- interface: sdd.py analyze"]))
         code, lines = self.check_unchanged(stage="spec")
         self.assertEqual([line for line in lines if "contract" in line], [], lines)
@@ -4248,7 +4268,7 @@ class BalanceTests(DesignedBase):
     def test_REQ_ANL_007_B2_no_requirements_no_balance_warning(self):
         self.init("production")
         self.repo.ok("new", "x", "--title", "Analyze", "--size", "standard", "--capability", "analyze=ANL")
-        spec = self.repo.root / "specs/changes/0001-x/spec-delta.md"
+        spec = self.repo.root / "specs/changes/0001-x/spec.md"
         set_file_section(spec, "Requirements", "")  # no requirement at all
         code, lines = self.analyze_unchanged()
         self.assertTrue(lines[0].startswith("analyze 0001-x (assurance: production)"), lines)
@@ -4326,8 +4346,8 @@ class PlanGateAnalyzeTests(DesignedBase):
     def test_REQ_ANL_008_N3_mini_plan_approval_is_unchanged(self):
         self.init("internal")
         self.repo.ok("new", "durations", "--title", "Parse durations", "--capability", "duration=DUR")
-        spec = self.repo.root / "specs/changes/0001-durations/spec.md"
-        self.repo.fill("0001-durations")  # a mini change: one spec.md, VALID_REQS and VALID_TASKS
+        spec = self.repo.root / "specs/changes/0001-durations/proposal.md"
+        self.repo.fill("0001-durations")  # a mini change: VALID_REQS and VALID_TASKS
         code, out = self.repo.run("approve", "plan", "--evidence", "Operator in chat: 'approve'")
         self.assertEqual(code, 0, out)
         self.assertEqual(out, "0001-durations: plan approved → planned\n", out)
@@ -4359,8 +4379,8 @@ class NextTests(DesignedBase):
             (self.repo.root / "specs/archive" / earlier).mkdir(parents=True)
         self.repo.ok("new", "x", "--title", "Analyze", "--size", "standard", "--capability", "analyze=ANL")
         self.dir = self.repo.root / "specs/changes" / self.cid
-        set_file_section(self.dir / "spec-delta.md", "Requirements", reqs)
-        set_file_section(self.dir / "spec-delta.md", "Known gaps", "- None\n")
+        set_file_section(self.dir / "spec.md", "Requirements", reqs)
+        set_file_section(self.dir / "spec.md", "Known gaps", "- None\n")
         if round_:
             set_file_section(self.dir / "clarifications.md", "Clarifications", round_)
 
@@ -4447,7 +4467,7 @@ class NextTests(DesignedBase):
                  "- N/A access: the trace runs locally with no users\n"
                  "- N/A state: the trace keeps no state between runs\n"
                  "- N/A dependency: the trace calls no other component or service\n")
-        set_file_section(self.dir / "spec-delta.md", "Requirements", ANL_REQS + added)
+        set_file_section(self.dir / "spec.md", "Requirements", ANL_REQS + added)
         set_file_section(self.dir / "tasks.md", "Tasks", ANL_TASKS + "".join(
             f"- [ ] T{n} REQ-ANL-002.{sid} Check the trace\n  - tier: mid\n  - test:\n  - red:\n  - green:\n"
             for n, sid in ((3, "S1"), (4, "N1"))))
@@ -4576,7 +4596,7 @@ class NextTests(DesignedBase):
     def case_REQ_ORC_004_S11_mini_change_at_verified_prints_review_gate_alone(self):
         cid = self.mini_verifying()
         self.repo.ok("advance", "verified")
-        status = sdd.read_front_matter(self.repo.spec(cid).read_text()).get("status")
+        status = sdd.read_front_matter(self.repo.whole(cid)).get("status")
         self.assertEqual(status, "verified")
         code, lines = self.next_unchanged()
         self.assertEqual(code, 0, lines)
@@ -4584,7 +4604,7 @@ class NextTests(DesignedBase):
 
     def case_REQ_ORC_004_S12_mini_change_at_verifying_with_pass_prints_review_gate_alone(self):
         cid = self.mini_verifying()
-        text = self.repo.spec(cid).read_text()
+        text = self.repo.whole(cid)
         verdict = sdd.latest_verdict(sdd.sections(sdd.strip_comments(text)).get("Verification", ""))
         self.assertEqual(verdict[0], "PASS")
         code, lines = self.next_unchanged()
@@ -4611,7 +4631,7 @@ class NextTests(DesignedBase):
 
     def edit_approved_spec(self):
         """Change a Then cell of the approved spec, leaving the Amendments section untouched."""
-        path = self.dir / "spec-delta.md"
+        path = self.dir / "spec.md"
         text = path.read_text()
         self.assertIn("| it prints the report |", text)
         path.write_text(text.replace("| it prints the report |", "| it prints the whole report |", 1))
@@ -5193,8 +5213,8 @@ class ComponentCommandTests(DesignedBase):
         self.init("production")
         self.repo.ok("new", "x", "--title", "Analyze", "--size", "standard", "--capability", "analyze=ANL")
         directory = self.repo.root / "specs/changes/0001-x"
-        set_file_section(directory / "spec-delta.md", "Requirements", ANL_REQS)
-        set_file_section(directory / "spec-delta.md", "Known gaps", "- None\n")
+        set_file_section(directory / "spec.md", "Requirements", ANL_REQS)
+        set_file_section(directory / "spec.md", "Known gaps", "- None\n")
         before = snapshot(self.repo.root)
         code, out = self.repo.run("check", "--stage", "spec")
         self.assertNotIn("Test component", out)
@@ -5372,7 +5392,7 @@ class DefectAddTests(Base):
         self.assertEqual(self.log.read_text(), defect_log(row))
 
     def test_REQ_DEF_001_B6_any_change_status_may_record_a_defect(self):
-        spec = self.repo.spec(self.cid)
+        spec = self.repo.main_file(self.cid)
         spec.write_text(sdd.set_front_matter(spec.read_text(), "status", "verified"))
         code, out = self.repo.run("defect", "add", "--test", "test_REQ_DUR_001_S1_parses", "--severity", "minor")
         self.assertEqual(code, 0, out)
@@ -5744,8 +5764,8 @@ class DefectCountTests(DesignedBase):
         self.init("production")  # the standard draft of spec_approved, before its spec gate
         self.repo.ok("new", "x", "--title", "Analyze", "--size", "standard", "--capability", "analyze=ANL")
         directory = self.repo.root / "specs/changes/0001-x"
-        set_file_section(directory / "spec-delta.md", "Requirements", ANL_REQS)
-        set_file_section(directory / "spec-delta.md", "Known gaps", "- None\n")
+        set_file_section(directory / "spec.md", "Requirements", ANL_REQS)
+        set_file_section(directory / "spec.md", "Known gaps", "- None\n")
         set_file_section(directory / "clarifications.md", "Clarifications", ANL_ROUND)
         self.write_log(COUNT_LOG)
         code, out = self.unchanged("check", "--stage", "spec")
@@ -5926,8 +5946,8 @@ class DefectGateBase(Base):
         self.repo.ok("new", "x", "--title", "X", "--size", "standard", "--capability", "duration=DUR")
         self.dir = self.repo.root / "specs/changes/0007-x"
         self.front = self.dir / "proposal.md"
-        set_file_section(self.dir / "spec-delta.md", "Requirements", VALID_REQS)
-        set_file_section(self.dir / "spec-delta.md", "Known gaps", "- None\n")
+        set_file_section(self.dir / "spec.md", "Requirements", VALID_REQS)
+        set_file_section(self.dir / "spec.md", "Known gaps", "- None\n")
         set_file_section(self.dir / "clarifications.md", "Clarifications", ROUND_DONE)
         self.repo.ok("approve", "spec", "--evidence", "ok")
         set_file_section(self.dir / "design.md", "Test strategy", "- Test command: `python3 -m unittest`\n")
@@ -5945,7 +5965,7 @@ class DefectGateBase(Base):
         cid = self.new("x")
         self.assertEqual(cid, "0007-x")
         self.dir = self.repo.root / "specs/changes" / cid
-        self.front = self.dir / "spec.md"
+        self.front = self.dir / "proposal.md"
         self.repo.fill(cid, design_and_tasks=DONE_TASKS)
         self.repo.write("tests/test_dur.py", "REQ_DUR_001_S1 REQ_DUR_001_N1")
         self.repo.ok("approve", "plan", "--evidence", "ok")
@@ -5965,7 +5985,8 @@ class DefectGateBase(Base):
             set_file_section(self.dir / "tasks.md", "Tasks", STD_DONE_TASKS.replace("- [x] T1", "- [ ] T1", 1))
             set_file_section(self.dir / "verification.md", "Verification", "Verdict: GAPS — F1\n")
         else:
-            self.front.write_text(self.front.read_text().replace("- [x] T1", "- [ ] T1", 1))
+            tasks = self.dir / "tasks.md"
+            tasks.write_text(tasks.read_text().replace("- [x] T1", "- [ ] T1", 1))
             self.repo.set_section("0007-x", "Verification", "Verdict: GAPS — F1\n")
         code, out = self.repo.run("check", "--stage", "verify")
         self.assertEqual(code, 1, out)  # the verify check fails
@@ -6172,7 +6193,7 @@ class DefectBlockTests(DefectGateBase):
         self.assertEqual(cid, "0007-x")
         self.repo.fill(cid, design_and_tasks=DONE_TASKS)
         self.dir = self.repo.root / "specs/changes" / cid
-        self.front = self.dir / "spec.md"
+        self.front = self.dir / "proposal.md"
         self.log.write_text(defect_log(drow(1, "critical", "undecided")))
         self.repo.ok("approve", "plan", "--evidence", "ok")
         self.assertEqual(self.status_of(), "planned")
@@ -6227,7 +6248,7 @@ class DefectLogGateTests(DefectGateBase):
         cid = self.new("x")  # B1: a draft ready for plan approval
         self.repo.fill(cid, design_and_tasks=DONE_TASKS)
         self.dir = self.repo.root / "specs/changes" / cid
-        self.front = self.dir / "spec.md"
+        self.front = self.dir / "proposal.md"
         self.log.write_text(self.BAD_LOG)
         code, out = self.repo.run("approve", "plan", "--evidence", "ok")
         self.assertEqual(code, 0, out)
@@ -6288,8 +6309,8 @@ class DefectCheckTests(DefectGateBase):
         self.setUp()  # a fresh repository for B2: a standard change at designed
         self.repo.ok("new", "x", "--title", "X", "--size", "standard", "--capability", "duration=DUR")
         self.dir = self.repo.root / "specs/changes/0007-x"
-        set_file_section(self.dir / "spec-delta.md", "Requirements", VALID_REQS)
-        set_file_section(self.dir / "spec-delta.md", "Known gaps", "- None\n")
+        set_file_section(self.dir / "spec.md", "Requirements", VALID_REQS)
+        set_file_section(self.dir / "spec.md", "Known gaps", "- None\n")
         set_file_section(self.dir / "clarifications.md", "Clarifications", ROUND_DONE)
         self.repo.ok("approve", "spec", "--evidence", "ok")
         set_file_section(self.dir / "design.md", "Test strategy", "- Test command: `python3 -m unittest`\n")
@@ -6490,7 +6511,7 @@ class RunnerBase(Base):
         self.cid = "0001-x"
         self.dir = self.repo.root / "specs/changes" / self.cid
         self.runs = self.repo.root / "specs/.sdd/runs"
-        set_file_section(self.dir / "spec-delta.md", "Requirements", VALID_REQS)
+        set_file_section(self.dir / "spec.md", "Requirements", VALID_REQS)
         self.set_status("implementing")
         self.design()
         self.tasks()
@@ -7631,7 +7652,7 @@ class DesignGateTests(DesignBase):
         self.repo.ok("new", "demo", "--title", "Demo", "--capability", "duration=DUR")
         cid = sorted(p.name for p in (self.repo.root / "specs/changes").iterdir() if p.is_dir())[-1]
         self.repo.fill(cid)
-        return self.repo.spec(cid)
+        return self.repo.main_file(cid)
 
     def status_of(self, path):
         return re.search(r"^status: (\S+)", path.read_text(), re.M).group(1)
@@ -7687,8 +7708,8 @@ class DesignGateTests(DesignBase):
         """A standard change in verifying, verify check OK, "Verdict: PASS"; returns its folder."""
         self.repo.ok("new", "x", "--title", "X", "--size", "standard", "--capability", "duration=DUR")
         folder = sorted(p for p in (self.repo.root / "specs/changes").iterdir() if p.is_dir())[-1]
-        set_file_section(folder / "spec-delta.md", "Requirements", VALID_REQS)
-        set_file_section(folder / "spec-delta.md", "Known gaps", "- None\n")
+        set_file_section(folder / "spec.md", "Requirements", VALID_REQS)
+        set_file_section(folder / "spec.md", "Known gaps", "- None\n")
         set_file_section(folder / "clarifications.md", "Clarifications", ROUND_DONE)
         self.repo.ok("approve", "spec", "--evidence", "ok")
         set_file_section(folder / "design.md", "Test strategy", "- Test command: `python3 -m unittest`\n")
@@ -8135,7 +8156,7 @@ class NoUiTests(Base):
         self.repo.ok("new", "demo", "--title", "Demo", "--capability", "duration=DUR")
         cid = sorted(p.name for p in (self.repo.root / "specs/changes").iterdir() if p.is_dir())[-1]
         self.repo.fill(cid)
-        return self.repo.spec(cid)
+        return self.repo.main_file(cid)
 
     def no_design(self, out):
         """No design finding: no drift, no design line, nothing about a UI record, profile or approval
@@ -8212,8 +8233,8 @@ class TopicsBase(Base):
         self.repo.ok("new", "x", "--title", "X", "--size", "standard", "--type", kind, "--capability", "duration=DUR")
         folder = self.repo.change_dir(self.cid)
         reqs = MODIFIED_WITH_REGRESSION if kind == "defect" else VALID_REQS
-        set_file_section(folder / "spec-delta.md", "Requirements", reqs)
-        set_file_section(folder / "spec-delta.md", "Known gaps", "- None\n")
+        set_file_section(folder / "spec.md", "Requirements", reqs)
+        set_file_section(folder / "spec.md", "Known gaps", "- None\n")
         set_file_section(folder / "clarifications.md", "Clarifications", ROUND_DONE)
         self.repo.set_topics(self.cid, topics)
         return self.cid
@@ -8321,7 +8342,7 @@ class TopicsCheckTests(TopicsBase):
 
     def test_REQ_PRP_001_N13_a_second_topics_section_is_refused(self):
         self.standard()
-        delta = self.repo.change_dir(self.cid) / "spec-delta.md"
+        delta = self.repo.change_dir(self.cid) / "spec.md"
         fenced = "```markdown\n## Topics\n```\n"  # a quoted heading in a fence does not count
         delta.write_text(delta.read_text() + "\n## Topics\n" + covered_except() + "\n" + fenced)
         out = self.refused_with("the change has two '## Topics' sections")
@@ -8329,7 +8350,7 @@ class TopicsCheckTests(TopicsBase):
 
     def test_REQ_PRP_001_N13_a_fenced_topics_heading_does_not_count(self):
         self.standard()
-        delta = self.repo.change_dir(self.cid) / "spec-delta.md"
+        delta = self.repo.change_dir(self.cid) / "spec.md"
         delta.write_text(delta.read_text() + "\n```markdown\n## Topics\n| why | x | y |\n```\n")
         code, out = self.check()
         self.assertEqual(code, 0, out)
@@ -8703,7 +8724,7 @@ class TermsCheckTests(TermsBase):
         self.standard()
         basket = terms_table(("basket", "the items a customer will buy", "product owner"))
         self.set_terms(self.cid, basket)
-        delta = self.repo.change_dir(self.cid) / "spec-delta.md"
+        delta = self.repo.change_dir(self.cid) / "spec.md"
         delta.write_text(delta.read_text().rstrip("\n") + "\n\n## Terms\n" + basket)
         out = self.refused_with("the change has two '## Terms' sections")
         self.assertEqual(self.term_errors(out), ["  - the change has two '## Terms' sections"], out)
@@ -9167,7 +9188,7 @@ class ConstitutionUiTests(DesignBase):
         self.repo.ok("new", slug, "--title", "Demo", "--capability", "duration=DUR")
         cid = sorted(p.name for p in (self.repo.root / "specs/changes").iterdir() if p.is_dir())[-1]
         self.repo.fill(cid)
-        return self.repo.spec(cid)
+        return self.repo.main_file(cid)
 
     def test_REQ_UIK_007_N3_an_edited_ui_section_is_a_constitution_change(self):
         self.approved()
@@ -9436,7 +9457,7 @@ class IntentApproveTests(TopicsBase):
 
     def test_REQ_APR_008_B1_a_marker_outside_the_intent_does_not_block_it(self):
         main = self.intent_draft()
-        spec = self.repo.change_dir(self.cid) / "spec-delta.md"
+        spec = self.repo.change_dir(self.cid) / "spec.md"
         set_file_section(spec, "Requirements", VALID_REQS + "\n[NEEDS CLARIFICATION: guests too?]\n")
         code, out = self.repo.run("approve", "intent", "--evidence", "ok (operator)")
         self.assertEqual(code, 0, out)
@@ -9457,13 +9478,13 @@ class IntentLockTests(TopicsBase):
     intent_rows = IntentApproveTests.intent_rows
 
     def locked_draft(self):
-        """The REQ-APR-008.S1 change after its intent approval, then requirements added to spec-delta.md
+        """The REQ-APR-008.S1 change after its intent approval, then requirements added to spec.md
         (ready for spec approval) and design.md edited."""
         main = self.intent_draft()
         self.repo.ok("approve", "intent", "--evidence", "Approve intent (operator, chat 2026-12-03)")
         folder = self.repo.change_dir(self.cid)
-        set_file_section(folder / "spec-delta.md", "Requirements", VALID_REQS)
-        set_file_section(folder / "spec-delta.md", "Known gaps", "- None\n")
+        set_file_section(folder / "spec.md", "Requirements", VALID_REQS)
+        set_file_section(folder / "spec.md", "Known gaps", "- None\n")
         set_file_section(folder / "clarifications.md", "Clarifications", ROUND_DONE)
         design = folder / "design.md"
         design.write_text(design.read_text() + "\n- Parse with one regular expression.\n")
@@ -9746,7 +9767,7 @@ class UltraApproveTests(TopicsBase):
 
     def test_REQ_APR_005_N2_spec_ultra_with_an_open_question_is_refused(self):
         self.ultra_standard()
-        spec = self.repo.change_dir(self.cid) / "spec-delta.md"
+        spec = self.repo.change_dir(self.cid) / "spec.md"
         set_file_section(spec, "Requirements", VALID_REQS + "\n[NEEDS CLARIFICATION: guests too?]\n")
         self.refused_ultra("spec", "open question(s) must be answered first")
 
@@ -9874,7 +9895,7 @@ class UltraApproveTests(TopicsBase):
         self.repo.ok("approve", "plan", "--ultra", "--evidence", ULTRA_EVIDENCE)
         self.repo.ok("advance", "implementing")
         self.assertEqual(self.status(main), "implementing")
-        spec = self.repo.change_dir(self.cid) / "spec-delta.md"
+        spec = self.repo.change_dir(self.cid) / "spec.md"
         set_file_section(spec, "Requirements", VALID_REQS.replace("minutes.", "minutes or hours."))
         set_file_section(main, "Amendments", "- A1 2026-12-03: hours too -> REQ-DUR-001\n")
         text = main.read_text()
@@ -9962,7 +9983,7 @@ class UltraResultsTests(TopicsBase):
         archived = self.repo.root / "specs/archive" / self.cid
         self.assertTrue((archived / "spec.md").exists(), out)
         self.assertFalse((self.repo.root / "specs/changes" / self.cid).exists())
-        self.assertEqual(sdd.read_front_matter((archived / "spec.md").read_text()).get("status"), "archived")
+        self.assertEqual(sdd.read_front_matter((archived / "proposal.md").read_text()).get("status"), "archived")
 
     def ultra_standard_verifying(self):
         """A standard change 0001-x run in ultra ("intent", "spec (ultra)", "plan (ultra)"), verify-ready."""
@@ -10141,8 +10162,8 @@ class ExecutionLogTests(DefectGateBase):
         self.repo.ok("new", "x", "--title", "X", "--size", "standard", "--capability", "duration=DUR")
         self.dir = self.repo.root / "specs/changes/0007-x"
         self.front = self.dir / "proposal.md"
-        set_file_section(self.dir / "spec-delta.md", "Requirements", VALID_REQS)
-        set_file_section(self.dir / "spec-delta.md", "Known gaps", "- None\n")
+        set_file_section(self.dir / "spec.md", "Requirements", VALID_REQS)
+        set_file_section(self.dir / "spec.md", "Known gaps", "- None\n")
         set_file_section(self.dir / "clarifications.md", "Clarifications", ROUND_DONE)
         self.repo.ok("approve", "spec", "--evidence", "ok")
 
@@ -10159,9 +10180,9 @@ class ExecutionLogTests(DefectGateBase):
                 self.assertTrue((folder / "execution-log.md").exists(), (size, kind, out))
                 self.assertEqual((folder / "execution-log.md").read_text(), LOG_HEADER, (size, kind))
                 self.assertIn("execution-log.md", out.splitlines()[0])
-                if size == "mini":
-                    self.assertEqual(sorted(p.name for p in folder.iterdir()), ["execution-log.md", "spec.md"])
-                    self.assertIn("(spec.md, execution-log.md)", out)
+                if size == "mini":  # the scenario's Then: spec.md and execution-log.md (REQ-CHG-001: all 7)
+                    self.assertTrue((folder / "spec.md").exists())
+                    self.assertIn("spec.md", out.splitlines()[0])
                 if kind == "defect":
                     self.assertIn("## Defect", (folder / "proposal.md").read_text())
 
@@ -10199,8 +10220,8 @@ class ExecutionLogTests(DefectGateBase):
     def test_REQ_ORC_013_N2_a_malformed_log_row_is_read_by_no_check(self):
         self.repo.ok("new", "x", "--title", "X", "--size", "standard", "--capability", "duration=DUR")
         self.dir = self.repo.root / "specs/changes/0007-x"
-        set_file_section(self.dir / "spec-delta.md", "Requirements", VALID_REQS)
-        set_file_section(self.dir / "spec-delta.md", "Known gaps", "- None\n")
+        set_file_section(self.dir / "spec.md", "Requirements", VALID_REQS)
+        set_file_section(self.dir / "spec.md", "Known gaps", "- None\n")
         set_file_section(self.dir / "clarifications.md", "Clarifications", ROUND_DONE)
         with open(self.dir / "execution-log.md", "a") as f:
             f.write("| only | two cells Verdict: GAPS |\n")
@@ -10354,6 +10375,330 @@ class StakeholderBase(TermsBase):
         self.assertFalse((self.folder() / "stakeholders").exists())
         self.assertEqual(snapshot(self.repo.root), before)
         return out
+
+    def constitution(self):
+        return self.repo.root / "specs" / "constitution.md"
+
+    def vision(self, body):
+        """Set the constitution's Vision body (None removes the heading)."""
+        constitution_sections(self.constitution(), Vision=body)
+
+    def living(self, name, prefix, titles, extra=""):
+        """Write specs/capabilities/<name>/spec.md: one requirement block per title, then `extra`."""
+        path = self.repo.root / "specs" / "capabilities" / name / "spec.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        blocks = "".join(f"### REQ-{prefix}-{n:03d} {title}\nThe system shall {title.lower()}.\n\n"
+                         for n, title in enumerate(titles, 1))
+        path.write_text(f"---\ncapability: {name}\nprefix: {prefix}\n---\n\n# Capability: {name}\n\n"
+                        f"## Requirements\n\n{blocks}{extra}")
+        return path
+
+    def names(self, value):
+        """Set the change's `capabilities:` front-matter line to `value`."""
+        main = self.repo.main_file(self.cid)
+        main.write_text(re.sub(r"^capabilities:.*$", f"capabilities: {value}".rstrip(), main.read_text(),
+                               count=1, flags=re.M))
+
+    def s5(self, vision="A booking service for small venues and their customers."):
+        """The S5 draft: the S1 draft naming checkout=CHK, the Vision `vision`, and the living spec
+        checkout holding "Pay by card" then "Refund a guest order"."""
+        main = self.s1()
+        self.names("checkout=CHK")
+        self.vision(vision)
+        self.living("checkout", "CHK", ["Pay by card", "Refund a guest order"])
+        return main
+
+    def instructions(self):
+        """The interview file's text from `## Interview instructions` to `## Intent`, lower-cased."""
+        text = self.interview().read_text()
+        return text[text.index("## Interview instructions"):text.index("\n## Intent\n")].lower()
+
+
+class StakeholderContextTests(StakeholderBase):
+    """REQ-STK-001: the interview file carries the Vision and the current behavior of the named capabilities."""
+
+    def run_ok(self):
+        code, out = self.repo.run("stakeholders", "interview")
+        self.assertEqual(code, 0, out)
+        return out, self.interview().read_text().splitlines()
+
+    def at(self, lines, line):
+        """The index of the whole line `line` in `lines`, asserted present."""
+        self.assertIn(line, lines)
+        return lines.index(line)
+
+    def test_REQ_STK_001_S5_B7_vision_and_current_behavior_after_the_terms(self):
+        with self.subTest("REQ-STK-001.S5"):
+            self.s5()
+            unchanged = {p: p.read_bytes() for p in
+                         (self.constitution(), self.repo.root / "specs/capabilities/checkout/spec.md")}
+            out, lines = self.run_ok()
+            self.assertEqual(out.strip(), f"{self.cid}: wrote specs/changes/{self.cid}/stakeholders/interview.md: "
+                                          "send it to each stakeholder")
+            terms = self.at(lines, "## Terms")
+            vision = self.at(lines, "## Vision")
+            self.assertGreater(vision, terms)
+            self.assertEqual(lines[vision + 1], "A booking service for small venues and their customers.")
+            current = self.at(lines, "## Current behavior (checkout)")
+            self.assertGreater(current, vision)
+            self.assertEqual(lines[current + 1:current + 3], ["- Pay by card", "- Refund a guest order"])
+            text = "\n".join(lines)
+            self.assertNotIn("REQ-CHK-001", text)
+            self.assertNotIn("REQ-CHK-002", text)
+            self.assertEqual({p: p.read_bytes() for p in unchanged}, unchanged)
+
+        with self.subTest("REQ-STK-001.B7"):
+            self.fresh()
+            self.s5(vision="A booking service.\n<!-- draft wording -->")
+            _, lines = self.run_ok()
+            vision = self.at(lines, "## Vision")
+            self.assertEqual(lines[vision + 1], "A booking service.")
+            self.assertNotIn("draft wording", "\n".join(lines))
+
+    def no_heading(self, lines, prefix):
+        """No whole line of interview.md starts with `prefix` (instruction prose naming a part never matches)."""
+        self.assertEqual([line for line in lines if line.startswith(prefix)], [])
+
+    def test_REQ_STK_001_B5_B6_B8_a_declined_empty_or_missing_vision_gives_no_part(self):
+        with self.subTest("REQ-STK-001.B5"):
+            self.s5(vision="Declined.")
+            _, lines = self.run_ok()
+            self.no_heading(lines, "## Vision")
+            self.assertNotIn("Declined.", "\n".join(lines))
+            self.at(lines, "## Current behavior (checkout)")
+
+        with self.subTest("REQ-STK-001.B6"):
+            self.fresh()
+            self.s5(vision="<!-- fill in at init -->")
+            _, lines = self.run_ok()
+            self.no_heading(lines, "## Vision")
+            self.assertNotIn("fill in at init", "\n".join(lines))
+
+        with self.subTest("REQ-STK-001.B8"):
+            self.fresh()
+            self.s5(vision=None)
+            _, lines = self.run_ok()
+            self.no_heading(lines, "## Vision")
+            self.at(lines, "## Current behavior (checkout)")
+
+    def test_REQ_STK_001_S6_B9_B10_B11_current_behavior_per_capability(self):
+        with self.subTest("REQ-STK-001.S6"):
+            self.s5()
+            self.living("accounts", "ACC", ["Sign in"])
+            self.names("checkout=CHK, accounts=ACC")
+            _, lines = self.run_ok()
+            first = self.at(lines, "## Current behavior (checkout)")
+            self.assertEqual(lines[first + 1:first + 3], ["- Pay by card", "- Refund a guest order"])
+            second = self.at(lines, "## Current behavior (accounts)")
+            self.assertGreater(second, first)
+            self.assertEqual(lines[second + 1], "- Sign in")
+
+        with self.subTest("REQ-STK-001.B9"):
+            self.fresh()
+            self.s1()
+            self.names("gift-cards=GFT")
+            _, lines = self.run_ok()
+            self.no_heading(lines, "## Current behavior")
+            self.assertFalse((self.repo.root / "specs" / "capabilities" / "gift-cards").exists())
+
+        with self.subTest("REQ-STK-001.B10"):
+            self.fresh()
+            self.s5()
+            self.living("checkout", "CHK", [], extra="<!--\n### REQ-CHK-009 Old rule\nThe system shall x.\n-->\n")
+            _, lines = self.run_ok()
+            self.no_heading(lines, "## Current behavior")
+            self.assertNotIn("Old rule", "\n".join(lines))
+
+        with self.subTest("REQ-STK-001.B11"):
+            self.fresh()
+            self.s5()
+            self.names("")
+            out, lines = self.run_ok()
+            self.at(lines, "## Vision")
+            self.no_heading(lines, "## Current behavior")
+            self.assertNotIn("error", out)
+
+    def test_REQ_STK_001_S7_S3_a_second_run_rewrites_the_context_from_the_current_text(self):
+        with self.subTest("REQ-STK-001.S7"):
+            self.s5()
+            self.run_ok()
+            self.living("checkout", "CHK", ["Pay by card", "Refund a guest order", "Pay by voucher"])
+            _, lines = self.run_ok()
+            current = self.at(lines, "## Current behavior (checkout)")
+            self.assertEqual(lines[current + 1:current + 4],
+                             ["- Pay by card", "- Refund a guest order", "- Pay by voucher"])
+
+        with self.subTest("REQ-STK-001.S3"):
+            self.fresh()
+            main = self.s1()
+            self.run_ok()
+            set_file_section(main, "Scope", "- In: hours and minutes\n- Out: days\n")
+            before = snapshot(self.repo.root)
+            _, lines = self.run_ok()
+            self.assertIn("- Out: days", lines)
+            self.assertNotIn("- Out: seconds", lines)
+            after = snapshot(self.repo.root)
+            changed = sorted(k for k in set(before) | set(after) if before.get(k) != after.get(k))
+            self.assertEqual(changed, [f"specs/changes/{self.cid}/stakeholders/interview.md"])
+
+    def test_REQ_STK_001_N12_a_malformed_capabilities_line_is_refused(self):
+        self.s5()
+        self.names("Check Out=CHK")
+        self.refused_nothing_written("capability name 'Check Out' must use lowercase letters, digits and hyphens",
+                                     snapshot(self.repo.root))
+
+    def unreadable(self, path):
+        """Make `path` unreadable until the test ends; skip the test as root, who reads it anyway."""
+        if os.geteuid() == 0:
+            self.skipTest("root reads an unreadable file")
+        mode = path.stat().st_mode
+        self.addCleanup(os.chmod, path, mode)
+        os.chmod(path, 0)
+
+    def refused_unreadable(self, path, error):
+        """`stakeholders interview` refuses with `error` while `path` is unreadable (never a traceback)."""
+        self.unreadable(path)
+        try:
+            code, out = self.repo.run("stakeholders", "interview")
+        except OSError as exc:
+            self.fail(f"a traceback instead of the error: {exc!r}")
+        finally:
+            os.chmod(path, 0o644)
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"error: {error}", out)
+        return out
+
+    def test_REQ_STK_001_N13_an_unreadable_living_spec_is_refused(self):
+        self.s5()
+        self.run_ok()
+        living = self.repo.root / "specs" / "capabilities" / "checkout" / "spec.md"
+        before = snapshot(self.repo.root)
+        self.refused_unreadable(living, "interview file not written: cannot read specs/capabilities/checkout/spec.md")
+        self.assertEqual(snapshot(self.repo.root), before)
+
+    def test_REQ_STK_001_N14_an_unreadable_constitution_is_refused(self):
+        self.s1()
+        before = snapshot(self.repo.root)
+        self.refused_unreadable(self.constitution(), "interview file not written: cannot read specs/constitution.md")
+        self.assertFalse((self.folder() / "stakeholders").exists())
+        self.assertEqual(snapshot(self.repo.root), before)
+
+    def test_REQ_STK_001_N15_a_read_error_comes_before_the_intent_check(self):
+        main = self.s5()
+        set_file_section(main, "Intent", "<!-- why the change, for whom -->\n")
+        before = snapshot(self.repo.root)
+        out = self.refused_unreadable(self.repo.root / "specs" / "capabilities" / "checkout" / "spec.md",
+                                      "interview file not written: cannot read specs/capabilities/checkout/spec.md")
+        self.assertNotIn("Intent", out)
+        self.assertFalse((self.folder() / "stakeholders").exists())
+        self.assertEqual(snapshot(self.repo.root), before)
+
+
+class StakeholderInstructionTests(StakeholderBase):
+    """REQ-STK-008 to REQ-STK-010: the shipped interview instructions hold the phrases their scenarios quote
+    (case ignored; the wording around them is free and is checked by review and the next pilot)."""
+
+    def text(self):
+        """The instructions of the S1 draft's interview file, lower-cased, line breaks folded to one space
+        (a phrase the template wraps across two lines is still found)."""
+        self.s1()
+        self.repo.ok("stakeholders", "interview")
+        return " ".join(self.instructions().split())
+
+    def holds(self, text, *phrases):
+        for phrase in phrases:
+            self.assertIn(phrase.lower(), text, phrase)
+
+    def test_REQ_STK_008_S1_REQ_STK_001_S1_the_model_recommendation_comes_before_the_first_step(self):
+        text = self.text()
+        first = text.index("### ")
+        self.holds(text[:first], "most capable model", "extended thinking", "reasoning effort", "small or fast")
+        lines = self.interview().read_text().splitlines()
+        self.assertEqual(lines[lines.index("## Interview instructions") + 1:].count(f"Change: {self.cid}"), 1)
+
+    def test_REQ_STK_009_S1_S2_S3_behavior_questions_in_the_apps_context_and_the_checklist(self):
+        text = self.text()
+        with self.subTest("REQ-STK-009.S1"):
+            self.holds(text, "from the project's specs", "what the app already does")
+
+        with self.subTest("REQ-STK-009.S2"):
+            self.holds(text, "what it must never do", "a recent situation")
+            first = text.index("checklist")
+            self.assertLess(text.index("what it must never do"), first)
+            self.assertLess(text.index("a recent situation"), first)
+
+        with self.subTest("REQ-STK-009.S3"):
+            self.holds(text, "checklist", "near the end")
+            start = text.index("checklist")
+            end = text.find("### ", start)
+            block = text[start:end if end != -1 else None]
+            self.holds(block, "matters most", "missing", "change", "never happen", "success", "constraints",
+                       "open question", "anything else")
+
+    OLD_EXAMPLES = ("Faster checkout means fewer calls to us about lost carts",
+                    "Refunds for guest orders are not mentioned",
+                    "Guests should not be able to pay on delivery",
+                    "A guest's card is charged twice",
+                    "Support gets no more calls than today",
+                    "The payment provider's contract ends in March")
+
+    def test_REQ_STK_009_S4_to_S8_examples_from_the_context_reactions_coverage_and_depth(self):
+        text = self.text()
+        with self.subTest("REQ-STK-009.S4"):
+            self.holds(text, "never a random use case", "finance", "support", "store-ops", "the finance lead")
+            for sentence in self.OLD_EXAMPLES:
+                self.assertNotIn(sentence.lower(), text, sentence)
+
+        with self.subTest("REQ-STK-009.S5"):
+            self.holds(text, "react to", "in their own words")
+
+        with self.subTest("REQ-STK-009.S6"):
+            self.holds(text, "already covered by", "changed to")
+
+        with self.subTest("REQ-STK-009.S8"):
+            self.holds(text, "partial", "recorded as given", "never say the app lacks")
+
+        with self.subTest("REQ-STK-009.S7"):
+            self.holds(text, "when X happens, the app should Y", "exact values")
+            self.assertNotIn("don't ask for rules", text)
+
+    def test_REQ_STK_009_B1_no_context_part_and_the_examples_come_from_the_intent_and_the_scope(self):
+        self.s1()
+        self.names("gift-cards=GFT")
+        self.vision("declined")
+        self.repo.ok("stakeholders", "interview")
+        lines = self.interview().read_text().splitlines()
+        self.assertEqual([line for line in lines if line.startswith(("## Vision", "## Current behavior"))], [])
+        self.holds(" ".join(self.instructions().split()), "from the Intent and the Scope")
+
+    def test_REQ_STK_010_S1_to_S5_follow_up_depth_left_open_two_readings_and_coverage(self):
+        text = self.text()
+        with self.subTest("REQ-STK-010.S1"):
+            self.holds(text, "follow-up", "how deep")
+
+        with self.subTest("REQ-STK-010.S2"):
+            self.holds(text, "one or two follow-ups", "later in the interview")
+
+        with self.subTest("REQ-STK-010.S3"):
+            self.holds(text, "left open", "never drop")
+
+        with self.subTest("REQ-STK-010.S4"):
+            self.holds(text, "read two ways")
+
+        with self.subTest("REQ-STK-010.S5"):
+            self.holds(text, "covered, skipped or left open", "read the list back")
+            self.assertLess(text.index("covered, skipped or left open"), text.index("read the list back"))
+            self.assertEqual(text.count("read the list back"), 1)
+
+    def test_REQ_STK_010_B1_a_return_with_a_left_open_point_is_stored_unchanged(self):
+        self.s1()
+        self.repo.ok("stakeholders", "interview")
+        given = self.ret("finance", ["Refunds for guest orders work like member refunds",
+                                     "Left open: refunds of gift card orders"])
+        out = self.repo.ok("stakeholders", "return", str(given))
+        self.assertEqual(out.strip(), f"{self.cid}: stored the return of finance (2 points)")
+        self.assertEqual((self.folder() / "stakeholders" / "returns" / "finance.md").read_bytes(),
+                         given.read_bytes())
 
 
 class StakeholderInterviewTests(StakeholderBase):
@@ -10510,6 +10855,60 @@ class StakeholderPrivateTests(StakeholderBase):
     def test_REQ_STK_002_N5_a_fenced_code_block_in_the_intent_is_refused(self):
         set_file_section(self.s1(), "Intent", "Reports must add up.\n\n```\nSELECT * FROM orders\nWHERE 1\n```\n")
         self.refused_private('private detail in Intent: fenced code block "SELECT * FROM orders"')
+
+    def test_REQ_STK_002_N9_N11_a_private_detail_in_the_vision_is_refused(self):
+        with self.subTest("REQ-STK-002.N9"):
+            self.s1()
+            self.vision("notes in /Users/ana/vision")
+            self.refused_private("private detail in Vision: /Users/ana/vision")
+
+        with self.subTest("REQ-STK-002.N11"):
+            self.fresh()
+            self.s1()
+            self.vision("Deploys are simple.\n\n```\nmake deploy\n## not a heading\nmake test\n```\n\nDone.")
+            self.refused_private('private detail in Vision: fenced code block "make deploy"')
+
+            self.fresh()  # a "## " line inside the fence neither ends the Vision nor hides the block's first line
+            self.s1()
+            self.vision("Deploys are simple.\n\n```\n## deploy notes\nmake deploy\n```\n\nDone.")
+            self.refused_private('private detail in Vision: fenced code block "## deploy notes"')
+
+    def test_REQ_STK_002_N10_a_private_detail_in_a_requirement_title_is_refused(self):
+        self.s5()
+        living = self.living("checkout", "CHK", ["Export to ~/reports"])
+        before = living.read_bytes()
+        self.refused_private("private detail in Current behavior (checkout): ~/reports")
+        self.assertEqual(living.read_bytes(), before)
+
+    def test_REQ_STK_002_N12_a_detail_added_to_the_vision_after_a_first_run_refuses_the_second(self):
+        self.s5()
+        self.repo.ok("stakeholders", "interview")
+        first = self.interview().read_bytes()
+        self.vision("A booking service for small venues. Contact ops@example.com.")
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("stakeholders", "interview")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.finding_lines(out), ["private detail in Vision: ops@example.com"], out)
+        self.assertIn(f"error: {PRIVATE_ERROR}", out)
+        self.assertEqual(self.interview().read_bytes(), first)
+        self.assertEqual(snapshot(self.repo.root), before)
+
+    def test_REQ_STK_002_B5_B6_harmless_slashes_pass_and_findings_of_two_parts_both_print(self):
+        with self.subTest("REQ-STK-002.B5"):
+            self.s5(vision="open 24/7 for venues")
+            self.living("checkout", "CHK", ["Pay by card and/or voucher"])
+            self.repo.ok("stakeholders", "interview")
+            text = self.interview().read_text()
+            self.assertIn("open 24/7 for venues", text)
+            self.assertIn("- Pay by card and/or voucher", text.splitlines())
+
+        with self.subTest("REQ-STK-002.B6"):
+            self.fresh()
+            main = self.s5()
+            set_file_section(main, "Scope", "- logs in /Users/ana/app\n")
+            self.living("checkout", "CHK", ["Export to ~/reports"])
+            self.refused_private("private detail in Scope: /Users/ana/app",
+                                 "private detail in Current behavior (checkout): ~/reports")
 
     def test_REQ_STK_002_B4_a_two_segment_product_route_is_refused_like_a_path(self):
         set_file_section(self.s1(), "Scope", "- the /api/orders endpoint\n")
@@ -11418,6 +11817,838 @@ class StakeholderCloseTests(StakeholderBase):
                          ["error: the stakeholder round is closed: the interview file is not written again"], out)
         self.assertEqual(self.interview().read_bytes(), interview)
         self.assertEqual(snapshot(self.repo.root), before)
+
+
+
+# ---------------------------------------------------------------- 0043: one set of change files at every size
+
+UNIFORM_FILES = ["proposal.md", "spec.md", "clarifications.md", "design.md", "tasks.md", "verification.md",
+                 "execution-log.md"]
+MINI_DESIGN_LABEL = "> Mini change: short design notes, with no failure modes or contracts."
+MINI_PROPOSAL_LABEL = "> Mini change: one gate, where the plan approval covers the spec and the plan."
+
+
+EARLIER_MINI_TEMPLATE = '---\nid: {{id}}\ntitle: {{title}}\ntype: {{type}}\nsize: mini\nassurance: {{assurance}}\nstatus: draft\ncapabilities: {{capabilities}}\ncreated: {{date}}\n---\n\n# {{id}} — {{title}}\n\n## Intent\n<!-- Spec Author: why this change, for whom, and the outcome. Use the operator\'s\nwords. No technology choices. 2–5 lines. -->\n\n{{defect}}## Scope\n- In:\n- Out:\n\n## Topics\n<!-- Spec Author: the proposal interview (method/interview.md). One row per\ntopic: the 9 core topics below, plus a conditional topic when an answer\npoints to it. Answer in the operator\'s words, or `N/A: <reason>` (at least\n3 words). Source: who gave the answer, e.g. "product owner". -->\n| Topic | Answer | Source |\n| --- | --- | --- |\n| why | | |\n| outcome | | |\n| users | | |\n| today | | |\n| scope | | |\n| priority | | |\n| must-never | | |\n| unknowns | | |\n| stakeholders | | |\n\n<!-- Terms: when the change uses or defines domain terms, add a `## Terms`\nsection here holding this table, one row per term:\n    | Term | Meaning | Source |\n    | --- | --- | --- |\nEach meaning comes from the domain sources named in the constitution, never\nfrom general knowledge; Source names where it came from. Archive merges the\nrows into specs/lexicon.md. Format: method/format.md. -->\n\n## Requirements\n<!-- Spec Author: one block per requirement. Grammar: method/format.md.\n\n### REQ-CHK-001 Guest can pay without an account\nWhen a visitor without a session submits a valid cart and email address,\nthe checkout service shall create a paid order and queue a confirmation email.\n\n| ID | Category | Given | When | Then |\n| --- | --- | --- | --- | --- |\n| S1 | happy | a cart with 2 in-stock items, no session | the visitor pays with "a@b.c" | an order is "paid" · an email is queued to "a@b.c" |\n| N1 | validation | a valid cart, no session | the visitor submits email "abc" | error "invalid email" · no order · no charge |\n\n- N/A access: guest flow has no identity; abuse is covered by REQ-SEC-002\n\nGet the next free ID with `sdd.py next-req <PREFIX>`. -->\n\n## Known gaps\n<!-- Behavior this change deliberately does not handle, one line each.\nRequired at `prototype` (write "- None" if there are none). Optional otherwise. -->\n\n## Design notes\n<!-- Planner: just enough "how" for a small change: modules touched, approach,\ntest strategy. Keep the test command line; "Test one" runs a single test\nfor sdd replay and sdd mutate, e.g. `python3 -m unittest {name}`. "Test\ncomponent" runs the tests of one capability at a checkpoint; `{prefix}` stands\nfor its requirement prefix, e.g. `python3 -m unittest -k REQ_{prefix}_`. "Test\nreport" is the JUnit XML file the runner writes, git-ignored, e.g.\n`build/junit.xml`. -->\n- Test command:\n- Test one:\n- Test component:\n- Test report:\n\n## Tasks\n<!-- Planner: one task per scenario; schedule each negative next to its happy path.\n\n- [ ] T1 REQ-CHK-001.S1 Guest pays for a cart\n  - tier: mid\n  - test:\n  - red:\n  - green:\n\nImplementer: fill test/red/green while working, then tick the box.\nWhen the constitution asks for a mutation check, add a "## Mutations"\nsection after the tasks (format: method/format.md). -->\n\n## Verification\n<!-- Verifier: commands run, results, coverage, findings, verdict. -->\n\n## Open questions\n<!-- Mark unknowns where they occur as [NEEDS CLARIFICATION: question] and list them here. -->\n\n## Clarifications\n<!-- Spec Critic: one round per review, started with `sdd.py round`. Format:\nmethod/format.md. Required before the gate at production and above. -->\n\n## Amendments\n<!-- Spec changes after approval, one line each, then `sdd.py approve amend`:\n- A1 2026-10-07: <reason> → <what changed> -->\n\n## Approvals\n<!-- Written by sdd.py approve. Gates: intent (optional, after the interview;\nlocks Intent, Defect, Scope, Topics, Terms) → plan (locks the spec) → verified\nwith sdd.py advance verified. In ultra the plan row reads "plan (ultra)", and\nthe operator\'s results approval (sdd.py approve results) replaces advance verified. -->\n| Gate | Date | Evidence |\n| --- | --- | --- |\n'  # templates/mini-spec.md of 1.7.0
+
+
+def earlier_mini(root, cid, title="X", status="draft", reqs=None, extra_fm="", sections=None):
+    """Write change `cid` in the earlier mini layout (spec.md alone, as 1.7.0 wrote it); returns its folder.
+    `reqs` fills Requirements; `sections` maps a section name to the body that replaces its comment."""
+    text = EARLIER_MINI_TEMPLATE
+    for key, value in dict(id=cid, title=title, type="feature", assurance="internal",
+                           capabilities="parser=PAR", date="2026-12-01", defect="").items():
+        text = text.replace("{{" + key + "}}", value)
+    text = text.replace("status: draft\n", f"status: {status}\n{extra_fm}")
+    bodies = dict(sections or {})
+    if reqs is not None:
+        bodies["Requirements"] = reqs
+    parts = re.split(r"(?m)^(## .*\n)", text)  # [preamble, heading, body, heading, body, ...]
+    for i in range(1, len(parts), 2):
+        name = parts[i][3:].strip()
+        if name in bodies:
+            parts[i + 1] = bodies[name] + "\n"
+    text = "".join(parts)
+    folder = Path(root) / "specs" / "changes" / cid
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "spec.md").write_text(text)
+    return folder
+
+
+class UniformNewTests(Base):
+    """REQ-CHG-001, REQ-CHG-002: new writes the same seven files at every size and type."""
+
+    def setUp(self):
+        super().setUp()
+        self.init()
+
+    def folder(self, cid):
+        return self.repo.root / "specs/changes" / cid
+
+    def names(self, cid):
+        return sorted(p.name for p in self.folder(cid).iterdir())
+
+    def test_REQ_CHG_001_S1_S2_S3_B1_B2_new_writes_the_seven_files(self):
+        cases = (("REQ-CHG-001.S1", ["fix", "--title", "Fix", "--size", "mini"], "mini", "feature"),
+                 ("REQ-CHG-001.S2", ["parser", "--title", "Parser", "--size", "standard"], "standard", "feature"),
+                 ("REQ-CHG-001.S3", ["crash", "--title", "Crash", "--type", "defect", "--size", "mini"],
+                  "mini", "defect"),
+                 ("REQ-CHG-001.B1", ["fix", "--title", "Fix"], "mini", "feature"))
+        for scenario, args, size, kind in cases:
+            with self.subTest(scenario):
+                self.setUp()
+                code, out = self.repo.run("new", *args, "--capability", "parser=PAR")
+                self.assertEqual(code, 0, out)
+                cid = "0001-" + args[0]
+                self.assertEqual(self.names(cid), sorted(UNIFORM_FILES), scenario)
+                self.assertFalse((self.folder(cid) / "spec-delta.md").exists())
+                proposal = (self.folder(cid) / "proposal.md").read_text()
+                spec = (self.folder(cid) / "spec.md").read_text()
+                self.assertEqual(sdd.read_front_matter(proposal).get("size"), size)
+                self.assertFalse(spec.startswith("---"), scenario)
+                self.assertIn("## Requirements", spec.splitlines())
+                self.assertIn("## Known gaps", spec.splitlines())
+                self.assertIn(f"created specs/changes/{cid}/ ({', '.join(UNIFORM_FILES)})", out.splitlines()[0])
+                if kind == "defect":
+                    self.assertIn("## Defect", proposal.splitlines())
+                    self.assertNotIn("## Defect", spec)
+        with self.subTest("REQ-CHG-001.B2"):
+            self.setUp()
+            self.repo.ok("new", "a", "--title", "A", "--capability", "parser=PAR", "--size", "mini")
+            self.repo.ok("new", "b", "--title", "B", "--capability", "parser=PAR", "--size", "standard")
+            self.assertEqual(self.names("0001-a"), sorted(UNIFORM_FILES))
+            self.assertEqual(self.names("0002-b"), sorted(UNIFORM_FILES))
+        with self.subTest("REQ-CHG-002.S1 REQ-CHG-002.S2"):
+            self.setUp()
+            self.repo.ok("new", "fix", "--title", "Fix", "--capability", "parser=PAR", "--size", "mini")
+            self.assertEqual(self.names("0001-fix"), sorted(UNIFORM_FILES))
+            design = (self.folder("0001-fix") / "design.md").read_text().splitlines()
+            self.assertEqual(design[0], MINI_DESIGN_LABEL)
+            self.assertIn("## Design notes", design)
+            for key in ("- Test command:", "- Test one:", "- Test component:", "- Test report:"):
+                self.assertIn(key, design)
+            self.assertNotIn("## Failure modes", design)
+            self.assertNotIn("## Contracts", design)
+            proposal = (self.folder("0001-fix") / "proposal.md").read_text().splitlines()
+            title = proposal.index("# 0001-fix — Fix")
+            self.assertEqual(proposal[title + 1], MINI_PROPOSAL_LABEL)
+            self.assertIn(MINI_PROPOSAL_LABEL, sdd.strip_comments("\n".join(proposal)).splitlines())
+        with self.subTest("REQ-CHG-002.S3"):
+            self.setUp()
+            self.repo.ok("new", "parser", "--title", "Parser", "--capability", "parser=PAR", "--size", "standard")
+            for name in self.names("0001-parser"):
+                lines = (self.folder("0001-parser") / name).read_text().splitlines()
+                self.assertFalse(any(line.startswith("> Mini change:") for line in lines), name)
+
+
+    def test_REQ_CHG_001_N1_N2_N3_refused_new_writes_nothing(self):
+        """REQ-CHG-001.N1 (size), REQ-CHG-001.N2 (slug), REQ-CHG-001.N3 (not initialized)."""
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("new", "fix", "--title", "Fix", "--capability", "parser=PAR", "--size", "full")
+        self.assertEqual(code, 1, out)
+        self.assertIn("error: size 'full' is not available yet (available: mini, standard)", out)
+        self.assertEqual(snapshot(self.repo.root), before)  # no folder, specs/.sdd/active unchanged
+        code, out = self.repo.run("new", "Bad Slug", "--title", "x", "--capability", "parser=PAR")
+        self.assertEqual(code, 1, out)
+        self.assertIn("error: invalid slug 'Bad Slug'", out)
+        self.assertEqual(snapshot(self.repo.root), before)
+        bare = Repo()
+        self.addCleanup(bare.close)
+        code, out = bare.run("new", "fix", "--title", "Fix", "--capability", "parser=PAR")
+        self.assertEqual(code, 1, out)
+        self.assertIn("error: this repository is not initialized: run `sdd init` first", out)
+        self.assertFalse((bare.root / "specs" / "changes").exists())
+        self.assertEqual(snapshot(bare.root), {})
+
+
+    def test_REQ_CHG_002_N1_N2_labels_are_never_checked(self):
+        self.repo.ok("new", "fix", "--title", "Fix", "--capability", "duration=DUR", "--size", "mini")
+        self.repo.fill("0001-fix")
+        folder = self.folder("0001-fix")
+        code, labelled = self.repo.run("check", "--stage", "spec")
+        design, proposal = folder / "design.md", folder / "proposal.md"
+        design.write_text(design.read_text().replace(MINI_DESIGN_LABEL + "\n", "", 1))
+        proposal.write_text(proposal.read_text().replace(MINI_PROPOSAL_LABEL, "> small change", 1))
+        self.assertNotIn(MINI_DESIGN_LABEL, design.read_text())
+        code2, unlabelled = self.repo.run("check", "--stage", "spec")
+        self.assertEqual((code2, unlabelled), (code, labelled))  # REQ-CHG-002.N1
+        self.assertNotIn("label", unlabelled.lower())
+        self.assertNotIn("Mini change", unlabelled)
+        self.repo.ok("approve", "plan", "--evidence", "ok (operator)")  # REQ-CHG-002.N2
+        for path in (design, proposal):
+            path.write_text("".join(line for line in path.read_text().splitlines(keepends=True)
+                                    if not line.startswith("> ")))
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("check")
+        self.assertNotIn("the spec changed since it was approved", out)
+        self.assertEqual(sdd.read_front_matter(proposal.read_text()).get("status"), "planned")
+        self.assertEqual(snapshot(self.repo.root), before)
+
+    def test_REQ_CHG_001_S4_new_beside_an_earlier_layout_draft(self):
+        old = earlier_mini(self.repo.root, "0009-x")
+        self.repo.root.joinpath("specs/.sdd/active").write_text("0009-x\n")
+        before = {p.name: p.read_bytes() for p in old.iterdir()}
+        code, out = self.repo.run("new", "fix", "--title", "Fix", "--capability", "parser=PAR")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.names("0010-fix"), sorted(UNIFORM_FILES))
+        self.assertIn("note: 0009-x is still 'draft'", out)
+        self.assertEqual({p.name: p.read_bytes() for p in old.iterdir()}, before)
+
+
+
+PAR_REQS = VALID_REQS.replace("REQ-DUR-001", "REQ-PAR-001")
+PAR_TASKS = """\
+- [ ] T1 REQ-PAR-001.S1 Parse
+  - test: tests/test_x.py::tests.test_x.T.test_REQ_PAR_001_S1
+  - red:
+  - green:
+- [ ] T2 REQ-PAR-001.N1 Reject
+  - test:
+  - red:
+  - green:
+"""
+PAR_DESIGN = "- Test command: `python3 -m unittest`\n- Test one: `python3 -m unittest {name}`\n"
+
+
+class UniformReadTests(Base):
+    """REQ-CHG-003, REQ-CHG-004, REQ-PRP-001.S5 N15, REQ-EVD-002.B5: changes are read the same way at every size."""
+
+    def setUp(self):
+        super().setUp()
+        self.init()
+
+    def folder(self, cid):
+        return self.repo.root / "specs/changes" / cid
+
+    def uniform(self, size="mini", slug="x", reqs=PAR_REQS, design=None, tasks=None):
+        """A draft in the uniform files: proposal.md with the 9 core topics, spec.md with `reqs`."""
+        self.repo.ok("new", slug, "--title", "X", "--capability", "parser=PAR", "--size", size)
+        cid = sorted(p.name for p in (self.repo.root / "specs/changes").iterdir())[-1]
+        folder = self.folder(cid)
+        set_file_section(folder / "spec.md", "Requirements", reqs)
+        set_file_section(folder / "spec.md", "Known gaps", "- None\n")
+        if design is not None:
+            set_file_section(folder / "design.md", "Design notes" if size == "mini" else "Test strategy", design)
+        if tasks is not None:
+            set_file_section(folder / "tasks.md", "Tasks", tasks)
+        return folder
+
+    def status_counts(self):
+        before = snapshot(self.repo.root)
+        out = self.repo.ok("status")
+        self.assertEqual(snapshot(self.repo.root), before)
+        return out
+
+    def test_REQ_CHG_003_S1_S2_S5_status_and_design_read_the_uniform_files(self):
+        for scenario, size in (("REQ-CHG-003.S1", "mini"), ("REQ-CHG-003.S2", "standard")):
+            with self.subTest(scenario):
+                self.setUp()
+                self.uniform(size)
+                out = self.status_counts()
+                self.assertIn(f"feature · size {size} · assurance internal · status draft", out)
+                self.assertIn("1 requirements · scenarios: 1 happy, 1 negative, 0 boundary", out)
+        with self.subTest("REQ-CHG-003.S5"):
+            self.setUp()
+            self.uniform("mini", design=PAR_DESIGN, tasks=PAR_TASKS)
+            self.repo.ok("approve", "plan", "--evidence", "ok (operator)")
+            code, out = self.repo.run("test", "T1")
+            self.assertEqual(out.splitlines()[0],
+                             "test T1: python3 -m unittest tests.test_x.T.test_REQ_PAR_001_S1", out)
+
+
+    def test_REQ_CHG_003_N1_missing_spec_md_reads_as_no_requirements(self):
+        folder = self.uniform("mini")
+        (folder / "spec.md").unlink()
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("check", "--stage", "spec")
+        self.assertEqual(code, 1, out)
+        self.assertIn("no requirements yet: add at least one '### REQ-<PREFIX>-<NNN> Title' block", out)
+        self.assertNotIn("Traceback", out)
+        self.assertEqual(snapshot(self.repo.root), before)
+
+
+    def test_REQ_CHG_003_S3_S4_round_and_plan_approval(self):
+        """REQ-CHG-003.S3 (round writes clarifications.md), REQ-CHG-003.S4 (approve plan at mini)."""
+        folder = self.uniform("mini", design=PAR_DESIGN, tasks=PAR_TASKS)
+        proposal, spec = (folder / "proposal.md").read_bytes(), (folder / "spec.md").read_bytes()
+        code, out = self.repo.run("round")
+        self.assertEqual(code, 0, out)
+        self.assertIn("added Round 1", out)
+        self.assertIn(f"specs/changes/{folder.name}/clarifications.md", out)
+        clar = (folder / "clarifications.md").read_text()
+        self.assertIn("### Round 1", clar)
+        self.assertIn("| REQ-PAR-001 | ? |", clar)
+        self.assertEqual(sdd.read_front_matter((folder / "proposal.md").read_text()).get("status"), "draft")
+        self.assertEqual((folder / "proposal.md").read_bytes(), proposal)
+        self.assertEqual((folder / "spec.md").read_bytes(), spec)
+        (folder / "clarifications.md").write_text(clar.replace("| REQ-PAR-001 | ? |", "| REQ-PAR-001 | ok |"))
+        # REQ-CHG-003.S4: the plan gate writes proposal.md only
+        kept = {name: (folder / name).read_bytes() for name in ("spec.md", "design.md", "tasks.md")}
+        code, out = self.repo.run("approve", "plan", "--evidence", "ok (operator)")
+        self.assertEqual(code, 0, out)
+        text = (folder / "proposal.md").read_text()
+        self.assertEqual(sdd.approvals(text), ["plan"])
+        self.assertEqual(sdd.read_front_matter(text).get("status"), "planned")
+        self.assertRegex(text, r"(?m)^spec_hash: [0-9a-f]{12}$")
+        self.assertEqual({name: (folder / name).read_bytes() for name in kept}, kept)
+
+
+    def test_REQ_CHG_003_N4_mini_has_a_single_gate(self):
+        folder = self.uniform("mini", design=PAR_DESIGN, tasks=PAR_TASKS)
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("approve", "spec", "--evidence", "ok (operator)")
+        self.assertEqual(code, 1, out)
+        self.assertIn("error: mini changes have a single gate: sdd.py approve plan", out)
+        text = (folder / "proposal.md").read_text()
+        self.assertEqual(sdd.read_front_matter(text).get("status"), "draft")
+        self.assertNotIn("| spec |", text)
+        self.assertEqual(snapshot(self.repo.root), before)
+
+
+    def planned_mini(self):
+        folder = self.uniform("mini", design=PAR_DESIGN, tasks=PAR_TASKS)
+        self.repo.ok("approve", "plan", "--evidence", "ok (operator)")
+        return folder
+
+    def test_REQ_CHG_003_N2_N3_spec_lock(self):
+        with self.subTest("REQ-CHG-003.N3"):
+            folder = self.planned_mini()
+            design, tasks = folder / "design.md", folder / "tasks.md"
+            design.write_text(design.read_text() + "- Approach: one regex\n")
+            tasks.write_text(tasks.read_text() + "- [ ] T3 REQ-PAR-001.S1 Another check\n")
+            before = snapshot(self.repo.root)
+            code, out = self.repo.run("check")
+            self.assertNotIn("the spec changed since it was approved", out)
+            self.assertEqual(sdd.read_front_matter((folder / "proposal.md").read_text()).get("status"), "planned")
+            self.assertEqual(snapshot(self.repo.root), before)
+        with self.subTest("REQ-CHG-003.N2"):
+            self.setUp()
+            folder = self.planned_mini()
+            spec = folder / "spec.md"
+            spec.write_text(spec.read_text().replace("return the total number of minutes.",
+                                                     "return the total number of seconds.", 1))
+            before = snapshot(self.repo.root)
+            code, out = self.repo.run("check")
+            self.assertEqual(code, 1, out)
+            self.assertIn("the spec changed since it was approved", out)
+            self.assertEqual(sdd.read_front_matter((folder / "proposal.md").read_text()).get("status"), "planned")
+            self.assertEqual(snapshot(self.repo.root), before)
+
+    def test_REQ_CHG_003_B1_B2_size_cap(self):
+        folder = self.uniform("mini", design=PAR_DESIGN, tasks=PAR_TASKS)
+        lines = sdd.counted_lines(sdd.change_text(folder / "proposal.md"))
+        known = folder / "spec.md"
+        base = known.read_text()
+
+        def pad(n):
+            known.write_text(base.replace("## Known gaps\n", "## Known gaps\n" + "- gap\n" * n, 1))
+        pad(200 - lines)
+        self.assertEqual(sdd.counted_lines(sdd.change_text(folder / "proposal.md")), 200)
+        code, out = self.repo.run("check")
+        self.assertNotIn("size cap", out)  # REQ-CHG-003.B1
+        pad(201 - lines)
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("check")
+        self.assertIn("size cap: 201 lines > 200 for mini; trim, or split into smaller changes", out)  # REQ-CHG-003.B2
+        self.assertEqual(snapshot(self.repo.root), before)
+
+
+    @staticmethod
+    def par_reqs(n):
+        return "\n".join(PAR_REQS.replace("REQ-PAR-001", f"REQ-PAR-{i:03d}") for i in range(1, n + 1))
+
+    def earlier_standard(self, slug="y", reqs=None):
+        """A standard change in the earlier layout: proposal.md and spec-delta.md, no spec.md."""
+        folder = self.uniform("standard", slug=slug, reqs=reqs or PAR_REQS)
+        (folder / "spec.md").rename(folder / "spec-delta.md")
+        return folder
+
+    def test_REQ_CHG_004_S1_S2_S3_S5_N2_earlier_layouts_are_read(self):
+        with self.subTest("REQ-CHG-004.S1"):
+            old = earlier_mini(self.repo.root, "0009-x", reqs=self.par_reqs(2))
+            self.repo.root.joinpath("specs/.sdd/active").write_text("0009-x\n")
+            before = snapshot(self.repo.root)
+            out = self.repo.ok("status")
+            self.assertIn("2 requirements · scenarios: 2 happy, 2 negative, 0 boundary", out)
+            self.assertEqual(snapshot(self.repo.root), before)
+        with self.subTest("REQ-CHG-004.S3"):
+            code, out = self.repo.run("round", "--change", "0009-x")
+            self.assertEqual(code, 0, out)
+            self.assertIn("### Round 1", (old / "spec.md").read_text())
+            self.assertIn("specs/changes/0009-x/spec.md", out)
+            self.assertFalse((old / "clarifications.md").exists())
+        with self.subTest("REQ-CHG-004.S2"):
+            self.setUp()
+            folder = self.earlier_standard(reqs=self.par_reqs(3))
+            before = snapshot(self.repo.root)
+            out = self.repo.ok("status")
+            self.assertIn("3 requirements · scenarios: 3 happy, 3 negative, 0 boundary", out)
+            self.assertFalse((folder / "spec.md").exists())
+            self.assertEqual(snapshot(self.repo.root), before)
+        with self.subTest("REQ-CHG-004.S5"):
+            self.setUp()
+            folder = self.earlier_standard()
+            set_file_section(folder / "clarifications.md", "Clarifications", ROUND_DONE.replace("DUR", "PAR"))
+            self.repo.ok("approve", "spec", "--evidence", "ok (operator)")
+            before = snapshot(self.repo.root)
+            code, out = self.repo.run("check", "--change", folder.name)
+            self.assertNotIn("the spec changed since it was approved", out)
+            self.assertEqual(snapshot(self.repo.root), before)
+        with self.subTest("REQ-CHG-004.N2"):
+            self.setUp()
+            old = earlier_mini(self.repo.root, "0009-x", reqs=PAR_REQS, sections={
+                "Known gaps": "- None\n", "Design notes": PAR_DESIGN, "Tasks": PAR_TASKS})
+            self.repo.root.joinpath("specs/.sdd/active").write_text("0009-x\n")
+            self.repo.set_topics("0009-x", COVERED_TOPICS)
+            self.repo.ok("approve", "plan", "--evidence", "ok (operator)")
+            spec = old / "spec.md"
+            spec.write_text(spec.read_text().replace("return the total number of minutes.",
+                                                     "return the total number of seconds.", 1))
+            before = snapshot(self.repo.root)
+            code, out = self.repo.run("check", "--change", "0009-x")
+            self.assertEqual(code, 1, out)
+            self.assertIn("the spec changed since it was approved", out)
+            self.assertEqual(sdd.read_front_matter(spec.read_text()).get("status"), "planned")
+            self.assertEqual(snapshot(self.repo.root), before)
+
+
+    def test_REQ_CHG_004_N1_both_spec_files_is_an_error(self):
+        folder = self.uniform("standard", slug="w")
+        (folder / "spec-delta.md").write_text((folder / "spec.md").read_text())
+        self.uniform("mini", slug="v", reqs=PAR_REQS.replace("REQ-PAR-001", "REQ-PAR-002"))  # another change
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("check", "--change", folder.name)
+        self.assertEqual(code, 1, out)
+        self.assertIn("the change has both spec.md and spec-delta.md: keep one", out)
+        self.assertEqual(snapshot(self.repo.root), before)
+        code, out = self.repo.run("check")  # the other change, active: not reported, no traceback
+        self.assertNotIn("both spec.md and spec-delta.md", out)
+        self.assertNotIn("Traceback", out)
+
+
+    def verified_uniform_mini(self, slug="z"):
+        folder = self.uniform("mini", slug=slug, reqs=VALID_REQS.replace("DUR", "PAR"))
+        set_file_section(folder / "design.md", "Design notes", "- Test command: `python3 -m unittest`\n")
+        set_file_section(folder / "tasks.md", "Tasks", DONE_TASKS.split("## Tasks\n", 1)[1].replace("DUR", "PAR"))
+        set_file_section(folder / "verification.md", "Verification", "Verdict: PASS\n")
+        self.repo.write("tests/test_par.py", "REQ_PAR_001_S1 REQ_PAR_001_N1")
+        self.repo.ok("approve", "plan", "--evidence", "ok (operator)")
+        self.repo.ok("advance", "implementing")
+        self.repo.ok("advance", "verifying")
+        self.repo.ok("advance", "verified")
+        return folder
+
+    def test_REQ_CHG_004_S4_B2_archive_keeps_the_files(self):
+        with self.subTest("REQ-CHG-004.S4"):
+            a = earlier_mini(self.repo.root, "0001-a").parent.parent / "archive" / "0001-a"
+            a.parent.mkdir(parents=True, exist_ok=True)
+            (self.repo.root / "specs/changes/0001-a").rename(a)
+            b = a.parent / "0002-b"
+            b.mkdir()
+            (b / "proposal.md").write_text("---\nid: 0002-b\nsize: standard\nstatus: archived\n---\n")
+            (b / "spec-delta.md").write_text("## Requirements\n")
+            kept = {p: p.read_bytes() for p in sorted(a.parent.rglob("*")) if p.is_file()}
+            folder = self.verified_uniform_mini()
+            self.assertEqual(folder.name, "0003-z")
+            code, out = self.repo.run("archive")
+            self.assertEqual(code, 0, out)
+            archived = self.repo.root / "specs/archive/0003-z"
+            self.assertEqual(sorted(p.name for p in archived.iterdir()), sorted(UNIFORM_FILES))
+            self.assertEqual({p: p.read_bytes() for p in kept}, kept)
+            self.assertEqual(sorted(p for p in a.parent.rglob("*") if p.is_file() and "0003-z" not in str(p)),
+                             sorted(kept))
+        with self.subTest("REQ-CHG-004.B2"):
+            self.setUp()
+            folder = self.earlier_standard(reqs=VALID_REQS.replace("DUR", "PAR"))
+            set_file_section(folder / "clarifications.md", "Clarifications", ROUND_DONE.replace("DUR", "PAR"))
+            self.repo.ok("approve", "spec", "--evidence", "ok (operator)")
+            set_file_section(folder / "design.md", "Test strategy", "- Test command: `python3 -m unittest`\n")
+            self.repo.ok("advance", "designed")
+            set_file_section(folder / "tasks.md", "Tasks", DONE_TASKS.split("## Tasks\n", 1)[1].replace("DUR", "PAR"))
+            set_file_section(folder / "verification.md", "Verification", "Verdict: PASS\n")
+            self.repo.write("tests/test_par.py", "REQ_PAR_001_S1 REQ_PAR_001_N1")
+            self.repo.ok("approve", "plan", "--evidence", "ok (operator)")
+            self.repo.ok("advance", "implementing")
+            self.repo.ok("advance", "verifying")
+            self.repo.ok("approve", "results", "--evidence", "ok (operator)")
+            files = {p.name: p.read_bytes() for p in folder.iterdir()}
+            code, out = self.repo.run("archive", "--change", folder.name)
+            self.assertEqual(code, 0, out)
+            archived = self.repo.root / "specs/archive" / folder.name
+            self.assertEqual(sorted(p.name for p in archived.iterdir()), sorted(files))
+            self.assertFalse((archived / "spec.md").exists())
+            for name, data in files.items():
+                now = (archived / name).read_bytes()
+                if name == "proposal.md":
+                    now = now.replace(b"status: archived", b"status: verified")
+                self.assertEqual(now, data, name)
+
+
+    def test_REQ_CHG_004_B1_numbering_over_earlier_layouts(self):
+        changes, archive = self.repo.root / "specs/changes", self.repo.root / "specs/archive"
+        for base, cid in ((changes, "0038-q"), (archive, "0041-r")):
+            folder = base / cid
+            folder.mkdir(parents=True)
+            (folder / "proposal.md").write_text(f"---\nid: {cid}\nsize: standard\nstatus: draft\n---\n")
+            (folder / "spec-delta.md").write_text("## Requirements\n")
+        r = {p: p.read_bytes() for p in (archive / "0041-r").iterdir()}
+        code, out = self.repo.run("new", "fix", "--title", "Fix", "--capability", "parser=PAR")
+        self.assertEqual(code, 0, out)
+        self.assertIn("active change: 0042-fix", out)
+        self.assertEqual({p: p.read_bytes() for p in (archive / "0041-r").iterdir()}, r)
+
+
+    def test_REQ_PRP_001_S5_N15_topics_in_the_uniform_files(self):
+        folder = self.uniform("mini")
+        code, out = self.repo.run("check")
+        self.assertNotIn("topic", out.lower())  # REQ-PRP-001.S5
+        spec = folder / "spec.md"
+        spec.write_text(spec.read_text() + "\n## Topics\n" + COVERED_TOPICS)
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("check")
+        self.assertEqual(code, 1, out)
+        self.assertIn("the change has two '## Topics' sections", out)  # REQ-PRP-001.N15
+        self.assertEqual(snapshot(self.repo.root), before)
+
+    def test_REQ_EVD_002_B5_mutations_in_a_mini_tasks_file(self):
+        folder = self.uniform("mini", design=PAR_DESIGN, tasks=PAR_TASKS)
+        main = folder / "proposal.md"
+        lines = sdd.counted_lines(sdd.change_text(main))
+        tasks = folder / "tasks.md"
+        entry = "- M1 REQ-PAR-001.N1 src/par.py\n  - find: `if not text:`\n  - replace: `if False:`\n"
+        tasks.write_text(tasks.read_text() + "\n## Mutations\n" + entry + "".join(f"- note {i}\n" for i in range(26)))
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("check")
+        self.assertNotIn("M1", out)
+        self.assertEqual(sdd.counted_lines(sdd.change_text(main)), lines)
+        secs = sdd.sections(sdd.strip_comments(sdd.change_text(main)))
+        self.assertEqual(len(sdd.parse_mutations(secs["Mutations"])), 1)
+        self.assertEqual(snapshot(self.repo.root), before)
+
+
+
+FILLED_SECTIONS = {
+    "Intent": "Parse durations for the timesheet.\n",
+    "Scope": "- In: hours and minutes\n- Out: seconds\n",
+    "Requirements": PAR_REQS,
+    "Known gaps": "- Huge numbers overflow\n",
+    "Design notes": PAR_DESIGN + "- Approach: one regex\n",
+    "Tasks": PAR_TASKS + "\n## Mutations\n- M1 REQ-PAR-001.N1 src/par.py\n  - find: `if not t:`\n  - replace: `if 0:`\n",
+    "Verification": "Verdict: PASS\n",
+    "Open questions": "- none left\n",
+    "Clarifications": "### Round 1 — 2026-12-01 · Critic: same session\n\n| REQ | Verdict | Notes |\n"
+                      "| --- | --- | --- |\n| REQ-PAR-001 | ok | |\n",
+    "Amendments": "- A1 2026-12-02: a reason → a change\n",
+}
+
+
+class MigrateTests(Base):
+    """REQ-CHG-005, REQ-CHG-002.S4 S5: migrate moves the changes in specs/changes/ to the uniform files."""
+
+    def setUp(self):
+        super().setUp()
+        self.init()
+        self.changes = self.repo.root / "specs/changes"
+
+    def migrate(self):
+        return self.repo.run("migrate")
+
+    def assert_lines_kept(self, old: bytes, folder: Path, added=(MINI_DESIGN_LABEL, MINI_PROPOSAL_LABEL), skip=()):
+        """Every line of the old spec.md is in exactly one new file, byte for byte and in its order
+        (`skip`: files written from the templates, which hold no old line)."""
+        old_lines = old.decode().splitlines(keepends=True)
+        new_lines = []
+        for name in [n for n in UNIFORM_FILES[:-1] if n not in skip]:
+            lines = [l for l in (folder / name).read_bytes().decode().splitlines(keepends=True)
+                     if l.rstrip("\r\n") not in added]
+            it = iter(old_lines)
+            self.assertTrue(all(any(l == o for o in it) for l in lines), f"{name}: lines out of order or changed")
+            new_lines += lines
+        self.assertEqual(sorted(new_lines), sorted(old_lines))
+
+    def test_REQ_CHG_005_S1_migrate_moves_an_earlier_mini_draft(self):
+        folder = earlier_mini(self.repo.root, "0009-x", sections=FILLED_SECTIONS)
+        old = (folder / "spec.md").read_bytes()
+        code, out = self.migrate()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(sorted(p.name for p in folder.iterdir()), sorted(UNIFORM_FILES))
+        self.assertEqual(out.splitlines(), ["moved 0009-x to the uniform files",
+                                            "moved 1 change(s); specs/archive/ unchanged"])
+        self.assert_lines_kept(old, folder)
+        proposal = (folder / "proposal.md").read_text()
+        front = old.decode()[:old.decode().index("\n---\n") + 5]
+        self.assertTrue(proposal.startswith(front))
+        spec = (folder / "spec.md").read_text()
+        self.assertEqual([l for l in spec.splitlines() if l.startswith("## ")], ["## Requirements", "## Known gaps"])
+        self.assertEqual((folder / "execution-log.md").read_text(), LOG_HEADER)
+        tasks = (folder / "tasks.md").read_text()
+        self.assertEqual([l for l in tasks.splitlines() if l.startswith("## ")], ["## Tasks", "## Mutations"])
+        # REQ-CHG-002.S4: the labels go to design.md and proposal.md only
+        design = (folder / "design.md").read_text().splitlines()
+        self.assertEqual(design[0], MINI_DESIGN_LABEL)
+        lines = proposal.splitlines()
+        self.assertEqual(lines[lines.index("# 0009-x — X") + 1], MINI_PROPOSAL_LABEL)
+        for name in ("spec.md", "clarifications.md", "tasks.md", "verification.md"):
+            self.assertFalse(any(l.startswith("> Mini change:") for l in (folder / name).read_text().splitlines()),
+                             name)
+        with self.subTest("REQ-CHG-002.S5"):
+            self.setUp()
+            folder = earlier_mini(self.repo.root, "0009-x")
+            spec = folder / "spec.md"
+            spec.write_text(spec.read_text().replace("# 0009-x — X\n\n", "", 1))
+            self.assertNotIn("# 0009-x", spec.read_text())
+            code, out = self.migrate()
+            self.assertEqual(code, 0, out)
+            lines = (folder / "proposal.md").read_text().splitlines()
+            close = lines.index("---", 1)
+            self.assertEqual(lines[close + 1], MINI_PROPOSAL_LABEL)
+
+
+    def earlier_standard(self, cid="0010-y", log=True):
+        """A standard draft in the earlier layout: proposal.md, spec-delta.md and the other files of 1.7.0."""
+        folder = self.changes / cid
+        folder.mkdir(parents=True)
+        (folder / "proposal.md").write_text(f"---\nid: {cid}\ntitle: Y\ntype: feature\nsize: standard\n"
+                                            "assurance: internal\nstatus: draft\ncapabilities: parser=PAR\n"
+                                            f"created: 2026-12-01\n---\n\n# {cid} — Y\n\n## Intent\nY.\n")
+        (folder / "spec-delta.md").write_text("<!-- old comment -->\n\n## Requirements\n" + PAR_REQS
+                                              + "\n## Known gaps\n- None\n")
+        for name in ("clarifications.md", "design.md", "tasks.md", "verification.md"):
+            (folder / name).write_text(f"## {name}\nsome text\n")
+        if log:
+            (folder / "execution-log.md").write_text(LOG_HEADER + "| a | b | c | d | e |\n")
+        return folder
+
+    def files(self, folder):
+        return {p.name: p.read_bytes() for p in folder.iterdir()}
+
+    def test_REQ_CHG_005_S2_migrate_renames_spec_delta(self):
+        folder = self.earlier_standard()
+        before = self.files(folder)
+        code, out = self.migrate()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.splitlines(), ["moved 0010-y to the uniform files",
+                                            "moved 1 change(s); specs/archive/ unchanged"])
+        after = self.files(folder)
+        self.assertEqual(after["spec.md"], before["spec-delta.md"])
+        self.assertNotIn("spec-delta.md", after)
+        for name in ("proposal.md", "clarifications.md", "design.md", "tasks.md", "verification.md",
+                     "execution-log.md"):
+            self.assertEqual(after[name], before[name], name)
+
+    def test_REQ_CHG_005_S3_archive_untouched(self):
+        earlier_mini(self.repo.root, "0009-x", sections=FILLED_SECTIONS)
+        self.earlier_standard()
+        self.repo.ok("new", "z", "--title", "Z", "--capability", "parser=PAR")
+        self.assertTrue((self.changes / "0011-z").exists())
+        archive = self.repo.root / "specs/archive"
+        archive.mkdir(exist_ok=True)
+        earlier_mini(self.repo.root, "0001-a").rename(archive / "0001-a")
+        b = archive / "0002-b"
+        b.mkdir()
+        (b / "proposal.md").write_text("---\nid: 0002-b\nsize: standard\nstatus: archived\n---\n")
+        (b / "spec-delta.md").write_text("## Requirements\n")
+        (self.repo.root / "specs/.sdd/active").write_text("0010-y\n")
+        z = self.files(self.changes / "0011-z")
+        kept = snapshot(archive)
+        active = (self.repo.root / "specs/.sdd/active").read_bytes()
+        code, out = self.migrate()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.splitlines()[-1], "moved 2 change(s); specs/archive/ unchanged")
+        self.assertEqual(self.files(self.changes / "0011-z"), z)
+        self.assertEqual(snapshot(archive), kept)
+        self.assertEqual((self.repo.root / "specs/.sdd/active").read_bytes(), active)
+
+    def test_REQ_CHG_005_S4_lock_holds(self):
+        folder = earlier_mini(self.repo.root, "0009-x", sections=dict(FILLED_SECTIONS, Topics=COVERED_TOPICS,
+                                                                      Verification="", Amendments=""))
+        (self.repo.root / "specs/.sdd/active").write_text("0009-x\n")
+        self.repo.ok("approve", "intent", "--evidence", "ok (operator)")
+        self.repo.ok("approve", "plan", "--evidence", "ok (operator)")
+        text = (folder / "spec.md").read_text()
+        fm = sdd.read_front_matter(text)
+        self.assertTrue(fm.get("spec_hash") and fm.get("intent_hash"))
+        front = text[:text.index("\n---\n") + 5]
+        code, out = self.migrate()
+        self.assertEqual(code, 0, out)
+        code, out = self.repo.run("check", "--change", "0009-x")
+        self.assertNotIn("the spec changed since it was approved", out)
+        self.assertNotIn("intent", out.lower())
+        proposal = (folder / "proposal.md").read_text()
+        self.assertTrue(proposal.startswith(front))
+        self.assertEqual(sdd.read_front_matter(proposal).get("status"), "planned")
+
+    def test_REQ_CHG_005_S5_extra_files_kept(self):
+        data = b"# Stakeholder return\nChange: 0042-v\nStakeholder: finance\n\n## Points\n- P1 gift cards\n"
+        fingerprint = return_fingerprint(data)
+        folder = earlier_mini(self.repo.root, "0042-v", extra_fm=f"stakeholder_returns: finance={fingerprint}\n")
+        (folder / "solution.md").write_text("a solution\n")
+        (folder / "stakeholders/returns").mkdir(parents=True)
+        (folder / "stakeholders/returns/finance.md").write_bytes(data)
+        (self.repo.root / "specs/.sdd/active").write_text("0042-v\n")
+        _, before_out = self.repo.run("check", "--change", "0042-v")
+        extra = {p: p.read_bytes() for p in [folder / "solution.md"] + sorted((folder / "stakeholders").rglob("*"))
+                 if p.is_file()}
+        code, out = self.migrate()
+        self.assertEqual(code, 0, out)
+        self.assertEqual({p: p.read_bytes() for p in extra}, extra)
+        code, out = self.repo.run("check", "--change", "0042-v")
+        for line in out.splitlines():
+            self.assertFalse("finance" in line and ("missing" in line or "changed" in line), line)
+
+    def test_REQ_CHG_005_N1_N2_N6_refusals_write_nothing(self):
+        cases = (("REQ-CHG-005.N1", "0011-w", "error: 0011-w has both spec.md and spec-delta.md: keep one, "
+                                               "then run migrate again"),
+                 ("REQ-CHG-005.N2", "0012-u", "error: 0012-u: spec.md has no front matter, so it can't be moved"),
+                 ("REQ-CHG-005.N6", "0009-x", "error: 0009-x: design.md already exists, so it can't be moved"))
+        for scenario, cid, error in cases:
+            with self.subTest(scenario):
+                self.setUp()
+                x = earlier_mini(self.repo.root, "0009-x")
+                if scenario.endswith("N1"):
+                    w = self.changes / "0011-w"
+                    w.mkdir()
+                    for name in ("proposal.md", "spec.md", "spec-delta.md"):
+                        (w / name).write_text(f"## {name}\n")
+                elif scenario.endswith("N2"):
+                    (self.changes / "0012-u").mkdir()
+                    (self.changes / "0012-u/spec.md").write_text("# no front matter\n\n## Requirements\n")
+                else:
+                    (x / "design.md").write_text("## Design notes\nby hand\n")
+                before = snapshot(self.changes)
+                code, out = self.migrate()
+                self.assertEqual(code, 1, out)
+                self.assertEqual(out.strip(), error)
+                self.assertEqual(snapshot(self.changes), before)
+
+    def test_REQ_CHG_005_N7_unclosed_comment(self):
+        earlier_mini(self.repo.root, "0009-x")
+        s = self.changes / "0013-s"
+        s.mkdir()
+        (s / "spec.md").write_text("---\nid: 0013-s\nsize: mini\nstatus: draft\n---\n\n## Requirements\n<!--\n"
+                                   "### REQ-PAR-001 Hidden\n\n## Design notes\n- Test command: x\n\n## Tasks\n- [ ] T1\n")
+        before = snapshot(self.changes)
+        code, out = self.migrate()
+        self.assertEqual(code, 1, out)
+        self.assertEqual(out.strip(), "error: 0013-s: spec.md has an unclosed comment or code fence, so it can't "
+                                      "be moved: close it, then run migrate again")
+        self.assertEqual(snapshot(self.changes), before)
+        with self.subTest("an unclosed fence"):
+            (s / "spec.md").write_text("---\nid: 0013-s\nsize: mini\nstatus: draft\n---\n\n## Requirements\n```\n"
+                                       "## Tasks\n\n## Design notes\n- Test command: x\n")
+            before = snapshot(self.changes)
+            code, out = self.migrate()
+            self.assertEqual(code, 1, out)
+            self.assertIn("0013-s: spec.md has an unclosed comment or code fence", out)
+            self.assertEqual(snapshot(self.changes), before)
+
+    def test_REQ_CHG_005_N3_N4_B1_nothing_to_move(self):
+        nothing = "nothing to move: every change in specs/changes/ has the uniform files"
+        with self.subTest("REQ-CHG-005.B1"):
+            before = snapshot(self.repo.root)
+            code, out = self.migrate()
+            self.assertEqual((code, out.strip()), (0, nothing))
+            self.assertEqual(snapshot(self.repo.root), before)
+        with self.subTest("REQ-CHG-005.N3"):
+            earlier_mini(self.repo.root, "0009-x", sections=FILLED_SECTIONS)
+            self.repo.ok("migrate")
+            before = snapshot(self.repo.root)
+            code, out = self.migrate()
+            self.assertEqual((code, out.strip()), (0, nothing))
+            self.assertEqual(snapshot(self.repo.root), before)
+        with self.subTest("REQ-CHG-005.N4"):
+            bare = Repo()
+            self.addCleanup(bare.close)
+            code, out = bare.run("migrate")
+            self.assertEqual(code, 1, out)
+            self.assertEqual(out.strip(), "error: this repository is not initialized: run `sdd init` first")
+            self.assertEqual(snapshot(bare.root), {})
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "permissions don't apply to root")
+    def test_REQ_CHG_005_N5_write_failure_rolls_back(self):
+        x = earlier_mini(self.repo.root, "0009-x", sections=FILLED_SECTIONS)
+        y = self.earlier_standard(log=False)
+        before = self.files(y)
+        y.chmod(0o555)
+        self.addCleanup(y.chmod, 0o755)
+        code, out = self.migrate()
+        self.assertEqual(code, 1, out)
+        lines = out.strip().splitlines()
+        self.assertEqual(lines[0], "moved 0009-x to the uniform files")
+        self.assertRegex(lines[-1], r"^error: cannot write specs/changes/0010-y/\S+: 0010-y is left as it was$")
+        self.assertNotIn("change(s)", out)
+        self.assertEqual(sorted(p.name for p in x.iterdir()), sorted(UNIFORM_FILES))
+        self.assertEqual(self.files(y), before)
+
+    def test_REQ_CHG_005_S6_missing_files_created(self):
+        folder = self.earlier_standard(log=False)
+        (folder / "verification.md").unlink()
+        old_spec = (folder / "spec-delta.md").read_bytes()
+        kept = {n: (folder / n).read_bytes() for n in ("proposal.md", "clarifications.md", "design.md", "tasks.md")}
+        code, out = self.migrate()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(sorted(p.name for p in folder.iterdir()), sorted(UNIFORM_FILES))
+        self.assertEqual((folder / "spec.md").read_bytes(), old_spec)
+        self.assertFalse((folder / "spec-delta.md").exists())
+        self.assertEqual((folder / "verification.md").read_text(),
+                         (sdd.TEMPLATES / "change" / "verification.md").read_text())
+        self.assertEqual((folder / "execution-log.md").read_text(), LOG_HEADER)
+        for name, data in kept.items():
+            self.assertEqual((folder / name).read_bytes(), data, name)
+
+    def test_REQ_CHG_005_N8_partial_write_put_back(self):
+        x = earlier_mini(self.repo.root, "0009-x", sections=FILLED_SECTIONS)
+        w = earlier_mini(self.repo.root, "0008-t")
+        before = self.files(x)
+        link = x / "verification.md"
+        link.symlink_to(x / "no-such-target")
+        code, out = self.migrate()
+        self.assertEqual(code, 1, out)
+        lines = out.strip().splitlines()
+        self.assertEqual(lines[0], "moved 0008-t to the uniform files")
+        self.assertEqual(lines[-1], "error: cannot write specs/changes/0009-x/verification.md: 0009-x is left as it was")
+        self.assertNotIn("change(s)", out)
+        self.assertEqual(sorted(p.name for p in w.iterdir()), sorted(UNIFORM_FILES))
+        self.assertEqual(sorted(p.name for p in x.iterdir()), ["spec.md", "verification.md"])
+        self.assertTrue(link.is_symlink())
+        self.assertEqual((x / "spec.md").read_bytes(), before["spec.md"])
+
+    def test_REQ_CHG_005_B2_B5_missing_sections_and_abandoned(self):
+        with self.subTest("REQ-CHG-005.B2"):
+            folder = earlier_mini(self.repo.root, "0009-x", sections=FILLED_SECTIONS)
+            spec = folder / "spec.md"
+            text = spec.read_text()
+            for name in ("Clarifications", "Mutations", "Verification"):
+                text = re.sub(rf"^## {name}\n.*?(?=^## |\Z)", "", text, count=1, flags=re.S | re.M)
+            spec.write_text(text)
+            old = spec.read_bytes()
+            code, out = self.migrate()
+            self.assertEqual(code, 0, out)
+            templates = sdd.TEMPLATES / "change"
+            for name in ("clarifications.md", "verification.md"):
+                self.assertEqual((folder / name).read_text(), (templates / name).read_text(), name)
+            tasks = (folder / "tasks.md").read_text()
+            self.assertEqual([l for l in tasks.splitlines() if l.startswith("## ")], ["## Tasks"])
+            self.assertTrue(tasks.startswith("## Tasks\n"))
+            self.assert_lines_kept(old, folder, skip=("clarifications.md", "verification.md"))
+        with self.subTest("REQ-CHG-005.B5"):
+            self.setUp()
+            folder = earlier_mini(self.repo.root, "0008-t", status="abandoned")
+            code, out = self.migrate()
+            self.assertEqual(code, 0, out)
+            self.assertEqual(sorted(p.name for p in folder.iterdir()), sorted(UNIFORM_FILES))
+            self.assertEqual(sdd.read_front_matter((folder / "proposal.md").read_text()).get("status"), "abandoned")
+
+    def test_REQ_CHG_005_B3_B4_comments_fences_and_crlf(self):
+        with self.subTest("REQ-CHG-005.B3"):
+            reqs = PAR_REQS + "<!-- a note\n## Tasks\n-->\n```\n## Verification\n```\n"
+            folder = earlier_mini(self.repo.root, "0009-x", sections=dict(FILLED_SECTIONS, Requirements=reqs))
+            spec = folder / "spec.md"
+            spec.write_text(spec.read_text() + "\n## Notes\na note of mine\n")
+            old = spec.read_bytes()
+            code, out = self.migrate()
+            self.assertEqual(code, 0, out)
+            new_spec = spec.read_text()
+            self.assertIn("<!-- a note\n## Tasks\n-->\n```\n## Verification\n```\n", new_spec)
+            self.assertLess(new_spec.index("## Requirements"), new_spec.index("<!-- a note"))
+            self.assertLess(new_spec.index("```\n## Verification"), new_spec.index("## Known gaps"))
+            self.assertIn("## Notes\na note of mine\n", (folder / "proposal.md").read_text())
+            self.assert_lines_kept(old, folder)
+        with self.subTest("REQ-CHG-005.B4"):
+            self.setUp()
+            folder = earlier_mini(self.repo.root, "0009-x", sections=FILLED_SECTIONS)
+            spec = folder / "spec.md"
+            spec.write_bytes(spec.read_bytes().replace(b"\n", b"\r\n"))
+            old = spec.read_bytes()
+            code, out = self.migrate()
+            self.assertEqual(code, 0, out)
+            self.assertEqual(sorted(p.name for p in folder.iterdir()), sorted(UNIFORM_FILES))
+            moved = b"".join((folder / name).read_bytes() for name in UNIFORM_FILES[:-1])
+            for line in old.splitlines(keepends=True):
+                self.assertIn(line, moved)
+            self.assertEqual((folder / "spec.md").read_bytes().count(b"## Requirements\r\n"), 1)
+            self.assertIn(b"## Design notes\r\n", (folder / "design.md").read_bytes())
+            self.assertIn(b"## Tasks\r\n", (folder / "tasks.md").read_bytes())
+            self.assert_lines_kept(old, folder)
 
 
 if __name__ == "__main__":

@@ -80,6 +80,7 @@ Maintained by `sdd.py archive`. Do not edit by hand. -->
 - 0007-passed-before — Tests that passed before the run count as regressions (2026-11-03): added REQ-EVD-006
 - 0008-run-plan — A scripted plan of a run's steps and checkpoints (2026-11-25): added REQ-EVD-007, added REQ-EVD-008, added REQ-EVD-009, added REQ-EVD-010, added REQ-EVD-011
 - 0011-trim-test-runner — Trim the test runner to run one step and report failures (2026-11-30): modified REQ-EVD-007, modified REQ-EVD-011, removed REQ-EVD-008, removed REQ-EVD-009, removed REQ-EVD-010
+- 0043-uniform-change-files — Every change has the same files with the same names, whatever its size (2026-12-09): modified REQ-EVD-002
 
 ## Requirements
 
@@ -131,8 +132,8 @@ and after the run.
 - N/A access: sdd.py runs locally with no users or roles; who may run it is governed by the agent rules
 
 ### REQ-EVD-002 The change lists its planned mutations
-sdd.py shall read a `## Mutations` section, in tasks.md for a standard change
-and in spec.md for a mini one and not counted toward the size cap, in which
+sdd.py shall read a `## Mutations` section, in tasks.md (in spec.md for a
+mini change in the earlier mini layout) and not counted toward the size cap, in which
 each entry is a line `- M<n> <scenario> <file>` followed by `  - find:` and
 `  - replace:` lines whose text is everything between the line's first and
 last backtick, and check shall report as an error an entry with a missing
@@ -154,6 +155,7 @@ find text.
 | B2 | boundary | entry M1 whose replace text equals its find text | check | exit 1 · the error says M1 changes nothing · no file is changed |
 | B3 | boundary | entry M1 with "  - replace: ``", an empty replace | check | exit 0 · no mutation error (the find text is deleted) |
 | B4 | boundary | a standard change with a 30-line Mutations section in tasks.md | status | the spec line count is the same as without the section · no file is changed |
+| B5 | boundary | a mini change in the uniform files with a 30-line Mutations section in tasks.md holding M1 | check | no mutation error · the spec line count is the same as without the section · no file is changed |
 
 - N/A dependency: only the change's own files are read; whether the named file exists is checked by mutate (REQ-EVD-003)
 - N/A access: sdd.py runs locally with no users or roles; who may run it is governed by the agent rules

@@ -20,9 +20,10 @@ Author** (`method/roles/spec-author.md`), then **Planner**
 4. **As Spec Author:** run the proposal interview (`method/interview.md`)
    at `mini` depth: every core topic in a line or two, conditional topics
    only when one clearly applies. Record the `## Topics` table (and
-   `## Terms` when the change uses domain terms) before Scope. A defect
+   `## Terms` when the change uses domain terms) in `proposal.md`. A defect
    change uses its defect intake instead (`method/phases/bug.md`). Then
-   write Intent, Scope, Requirements (scenarios, N/A lines) and Known gaps. Write `[NEEDS CLARIFICATION: …]` for anything that is a
+   write Intent and Scope (`proposal.md`), and Requirements (scenarios, N/A
+   lines) and Known gaps (`spec.md`). Write `[NEEDS CLARIFICATION: …]` for anything that is a
    product decision you can't settle from the request or the code.
 5. Run `SDD check --stage spec` and fix every error. An uncovered topic goes
    back to the operator as an interview question, not a guess. When the
@@ -41,8 +42,8 @@ Author** (`method/roles/spec-author.md`), then **Planner**
    questions"), each with options and your recommendation. Fold the answers
    in, remove the markers, and log them under
    `## Open questions`. Re-run `SDD check --stage spec`.
-7. **As Planner:** write Design notes (including the real test command) and
-   Tasks.
+7. **As Planner:** write the Design notes (including the real test command)
+   in `design.md` and the Tasks in `tasks.md`.
 8. Run `SDD check` until it reports `result: OK`. At `production` and above,
    a Critic round is required before the gate: run `sdd clarify` now, in a
    fresh session.

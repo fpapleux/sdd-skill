@@ -4,8 +4,8 @@ Start a change (`mini` or `standard`) step by step: the proposal interview,
 then intent and scope. Role: **Spec Author** (`method/roles/spec-author.md`).
 
 1. Do steps 1–3 of `method/phases/quick.md`: size, capability, `SDD new`.
-   For a `standard` change, add `--size standard`. Intent, Scope and the
-   interview then go in `proposal.md`. A capability is a unit of coherent
+   For a `standard` change, add `--size standard`. At either size, Intent,
+   Scope and the interview then go in `proposal.md`. A capability is a unit of coherent
    functional purpose (for example checkout, catalog or accounts), small
    enough to test as one component; propose the ones the change needs, and
    the operator confirms them at the spec gate.

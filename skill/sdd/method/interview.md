@@ -76,8 +76,8 @@ asked.
 
 ## Recording the answers
 
-In the main change file (`proposal.md` for a `standard` change, `spec.md`
-for a `mini`):
+In the main change file, `proposal.md`, at every size (`spec.md` for a
+mini change still in the earlier layout):
 
 1. `## Intent`: a short paragraph, in the person's words: why, for whom, and
    the outcome.

@@ -22,7 +22,7 @@ the full study in [sdd-skill-study.md](sdd-skill-study.md).
 | | |
 | --- | --- |
 | **A script enforces every gate** | Approvals are recorded with your words, and the approved spec is locked. The agent can't skip a step or approve its own work. |
-| **Process sized to the change** | A small fix is one file and one approval. Payment code gets full failure coverage and independent review. |
+| **Process sized to the change** | A small fix gets short design notes and one approval. Payment code gets full failure coverage and independent review. |
 | **Failure cases are required** | The script checks that each requirement covers the failure cases its risk level calls for, at the spec gate. |
 | **Layered tests, less re-testing** | Tests run per task, per component, then once for the whole solution. Nothing re-tests the whole solution for each task. |
 | **Verified with evidence** | An independent Verifier reruns each task's failing test and breaks rules on purpose. Results need its PASS. |
@@ -30,7 +30,7 @@ the full study in [sdd-skill-study.md](sdd-skill-study.md).
 | **Cheaper models for routine work** | Strong models are kept for hard tasks and review. In change 0005, 65 of 71 tasks ran on cheaper models. |
 | **Plain files, no lock-in** | Specs and state are plain files in git. Work moves between Claude Code and Codex. The script uses only the Python standard library. |
 
-> **Status: version 1.7.0, v1 complete.** The `mini` and `standard` sizes
+> **Status: version 1.8.0, v1 complete.** The `mini` and `standard` sizes
 > work end to end at every assurance level, and a scripted test runner runs
 > a task, a component or the full suite and reports the failed tests. Each
 > change starts with a proposal interview on a fixed set of topics, and
@@ -41,7 +41,10 @@ the full study in [sdd-skill-study.md](sdd-skill-study.md).
 > built from it unless you record an opt-out in the constitution (1.6.0).
 > Before you approve the intent, stakeholders outside the session can add
 > their input through one interview file they run in their own chat, and
-> you decide every conflict (1.7.0). SDD is developed with SDD, at `production`
+> you decide every conflict (1.7.0). Every change has the same seven files
+> with the same names, whatever its size (1.7.1). The interview file gives the
+> stakeholder's chat the app's Vision and current behavior, and a follow-up
+> depth the stakeholder chooses (1.8.0). SDD is developed with SDD, at `production`
 > assurance. Next, in v2: impact-targeted testing, retiring resolved known
 > gaps, `harden`, releases, deploy and the rest of `production` assurance. One developer per codebase
 > today. What each version changed is in the [release notes](RELEASE_NOTES.md);
@@ -118,8 +121,9 @@ The agent first runs the **proposal interview**: a short set of questions
 on why you want the change, what success looks like, who uses it, how it
 works today, what is in and out, its priority, what must never happen, what
 is unknown and who else has a say. It records your answers in your words.
-Then it writes the whole change in one file,
-`specs/changes/0001-total-command/spec.md`, and checks it with the script. It
+Then it writes the change in its folder, `specs/changes/0001-total-command/`
+(`proposal.md`, `spec.md`, `design.md`, `tasks.md` and the rest), and checks
+it with the script. It
 asks you only the questions that are product decisions (for example, *"A line
 that can't be parsed: A) stop with an error, or B) skip it?"*), then shows a
 short review digest:
@@ -149,7 +153,8 @@ If you prefer to go step by step instead of using `quick`:
 `propose` → `specify` → `tasks` → `approve`.
 
 Bigger work (several areas, or a new component or interface) is a
-**`standard`** change: a folder of files and three approvals instead of one.
+**`standard`** change: the same files, a fuller design (failure modes,
+contracts) and three approvals instead of one.
 The next section walks through it.
 
 ## How it works
@@ -170,7 +175,7 @@ spec, the plan and the results.
 | 7 | Verify | An independent Verifier checks the work against the spec | `/sdd verify` | **✓ results** |
 | 8 | Archive | The change is merged into the living spec | `/sdd archive` | |
 
-A `mini` change runs the same loop in one file with **one approval**: you
+A `mini` change runs the same loop in the same files with **one approval**: you
 approve the spec and the plan together. Until then, the agent doesn't touch
 production code for that change.
 
@@ -270,10 +275,10 @@ specs/
   constitution.md                  # vision, domain, assurance level + project rules (you approve it)
   lexicon.md                       # the project's domain terms, each with its source
   capabilities/<name>/spec.md      # LIVING spec: current approved behavior, known gaps, history
-  changes/0001-total-command/spec.md   # in-flight mini change (one file)
-  changes/0002-guest-checkout/         # in-flight standard change: proposal.md, spec-delta.md,
-                                       #   design.md, tasks.md, verification.md
-  archive/0001-total-command/spec.md   # finished changes
+  changes/0002-guest-checkout/         # an in-flight change, mini or standard: proposal.md,
+                                       #   spec.md, clarifications.md, design.md, tasks.md,
+                                       #   verification.md, execution-log.md
+  archive/0001-total-command/          # finished changes, in the layout they were archived in
   defects.md                       # failures found during runs, and your decisions
   .sdd/active                      # which change is active
   ui.json                          # projects with a UI: the UI record
@@ -384,7 +389,7 @@ change and decides the paperwork. **Assurance** is set once per project and
 decides the proof. Small work stays light, and important work gets the proof
 it needs.
 
-There's also a two-page illustrated guide: [docs/two-dials.pdf](docs/two-dials.pdf).
+There's also a two-page illustrated guide: [docs/two-dials.html](docs/two-dials.html).
 
 | | Dial 1 · Size | Dial 2 · Assurance |
 | --- | --- | --- |
@@ -398,8 +403,8 @@ There's also a two-page illustrated guide: [docs/two-dials.pdf](docs/two-dials.p
 | Size ↓ · Assurance → | `prototype` | `internal` | `production` | `critical` |
 | --- | --- | --- | --- | --- |
 | **`inline`** · no spec files | Change a demo label | Fix a typo in a report | One-line config fix, test first | Fix a refund error message, test first |
-| **`mini`** · 1 file, 1 approval | Clickable checkout demo | Team CSV invoice importer | "Resend confirmation" on the live shop | A small fee rule in billing |
-| **`standard`** · a folder, 3 approvals | Multi-screen pitch prototype | Internal approval workflow | Guest checkout on the live shop | A refund engine redesign |
+| **`mini`** · short design, 1 approval | Clickable checkout demo | Team CSV invoice importer | "Resend confirmation" on the live shop | A small fee rule in billing |
+| **`standard`** · full design, 3 approvals | Multi-screen pitch prototype | Internal approval workflow | Guest checkout on the live shop | A refund engine redesign |
 | **`full`** *(v3)* · + contracts, 4 approvals | Not used | Not used | A public API change | New refund rules in the payment service |
 
 ### Picking the settings
@@ -419,8 +424,8 @@ unsure between two, take the higher one.
 | Size | Typical change | What you get | Approvals | Normal flow |
 | --- | --- | --- | --- | --- |
 | `inline` | Typo, copy change, one-line fix, config tweak, dependency bump | No spec files. The commit message cites the requirement or bug. | None: your request is the approval | Just ask |
-| **`mini`** (default) | One area, up to ~5 requirements, no new component | One `spec.md`: requirements, design notes, tasks, results | 1: spec + plan together | `quick` → approve → `implement` → `verify` → `archive` |
-| `standard` | Several areas, or a new component, interface or data model | A change folder: proposal, spec changes, design, tasks, verification | 3: spec · plan · results | propose → specify → clarify → **✓ spec** → design + tasks → **✓ plan** → implement → verify → **✓ results** → archive |
+| **`mini`** (default) | One area, up to ~5 requirements, no new component | The seven change files; `design.md` holds short design notes | 1: spec + plan together | `quick` → approve → `implement` → `verify` → `archive` |
+| `standard` | Several areas, or a new component, interface or data model | The same seven files; `design.md` adds failure modes and contracts | 3: spec · plan · results | propose → specify → clarify → **✓ spec** → design + tasks → **✓ plan** → implement → verify → **✓ results** → archive |
 | `full` *(v3)* | Data migration, public API, security model, irreversible operations | Change folder + interface contracts + decision records | 4: spec · design · tasks · results | Like standard, plus a separate design approval |
 
 Until `full` arrives, those changes run as `standard`, and the change lists
@@ -462,7 +467,7 @@ script checks that it was done, the same way each time.
 | The approved spec is fingerprinted; any edit fails the check until amended. | Every scenario has a task, and a test that names its ID. | `mutate` breaks each rule in a scratch copy and expects a test to fail. |
 | Results need a PASS verdict, or nothing is marked verified. | The script merges each change into the living spec. | `analyze`, `next`, `sort-failures` and `defect` do the mechanical parts of review, so the model spends no tokens on them. |
 
-As of 1.7.0 the script is about 4,500 lines with 19 commands and 924 tests
+As of 1.8.0 the script is about 4,700 lines with 20 commands and 971 tests
 of its own. In change 0005, `replay` confirmed all 71 tasks and `mutate` caught
 all 59 planned mutations.
 
@@ -524,7 +529,7 @@ python3 ~/.claude/skills/sdd/scripts/sdd.py next-req DUR     # next free require
 ```
 
 Other commands: `init`, `new`, `round`, `analyze [--json]`, `next`, `approve`,
-`advance`, `archive`, `use`, `replay --base <rev>`, `mutate`,
+`advance`, `archive`, `use`, `migrate`, `replay --base <rev>`, `mutate`,
 `test <T<n>|component <PREFIX>|full>`, `sort-failures <file>`, `defect add|decide|close`,
 `stakeholders interview|return <file>|close` and `ui setup|update`. Run `sdd.py --help` for
 details. Exit code `1` means errors were found.
@@ -700,6 +705,8 @@ planned) or `specs/archive/` (done):
 | 0040 | Ultra mode: every step after the intent approval runs without the operator, up to a findings report; an execution log in every change | done (1.5.0) |
 | 0041 | The UI standard is the default for every screen; only the operator opts out, in the constitution's UI section | done (1.6.0) |
 | 0033 | Stakeholders contribute to a change's intent through one interview file: their returns are reconciled with the product owner, who decides each conflict and approves the final intent | done (1.7.0) |
+| 0043 | Every change has the same seven files, whatever its size; `migrate` moves the drafts in the earlier layouts | done (1.7.1) |
+| 0044 | The stakeholder interview file carries the app's Vision and current behavior, opens with behavior questions, follows up at the depth the stakeholder chooses and records what is left open | done (1.8.0) |
 | 0009, 0010 | Retiring resolved known gaps; impact-targeted testing | draft, v2 |
 | 0013–0018, 0037 | UI: screen specs, other frameworks, template packs, visual tests, design import, existing projects, `ui update` by files | draft |
 | 0020, 0021 | Releases built once; deploy with its own approval, receipt and rollback | draft, v2 |
@@ -729,7 +736,7 @@ full design rationale is in [sdd-skill-study.md](sdd-skill-study.md).
 
 ## FAQ
 
-**Isn't this waterfall?** No. A `mini` change is one file and one approval,
+**Isn't this waterfall?** No. A `mini` change is short notes and one approval,
 usually a few minutes of reading. When implementation discovers the spec is
 wrong, the agent stops and you amend it. The ceremony scales with the dials.
 
@@ -780,7 +787,7 @@ python3 -m unittest tests.test_sdd     # the script's test suite
 | `skill/sdd/ui/` | The shipped UI standard: `app/` (the Next.js app), `profile/theme.css` (the starter theme), `manifest.json` (each shipped file's fingerprint) |
 | `tools/ui_release.py` | Release step for the UI standard; not shipped |
 | `tests/test_sdd.py` | Tests for `sdd.py`, including failure cases |
-| `docs/two-dials.html` / `.pdf` | The two-dials guide. Rebuild with `weasyprint docs/two-dials.html docs/two-dials.pdf`, and keep the README section in sync. |
+| `docs/two-dials.html` | The two-dials guide. Keep it and the README section in sync. |
 | `sdd-skill-study.md` | Design study: rationale, landscape review, decisions |
 
 **Versioning:** `MAJOR.MINOR.BUILD`, recorded in `skill/sdd/SKILL.md`
