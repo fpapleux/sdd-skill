@@ -1,0 +1,162 @@
+<!-- Planner: one task per scenario (group triangulating happy/boundary
+examples of one rule), each negative right after its happy path.
+
+- [ ] T1 REQ-CHK-001.S1 Guest pays for a cart
+  - tier: mid
+  - test:
+  - red:
+  - green:
+
+When the constitution asks for a mutation check, add a "## Mutations"
+section after the tasks (format: method/format.md):
+- M1 REQ-CHK-001.N1 src/cart.py
+  - find: `if not items:`
+  - replace: `if False:`
+-->
+
+## Tasks
+
+- [x] T1 REQ-STK-001.S5 REQ-STK-001.B7 interview_context: the Vision part after the Terms, comments removed, read after the round checks
+  - tier: strong
+  - test: tests/test_sdd.py::StakeholderContextTests.test_REQ_STK_001_S5_B7_vision_and_current_behavior_after_the_terms
+  - red: AssertionError: '## Vision' not found in ['# Stakeholder interview — 0001-x: X', ... '| hold | a booking kept for 15 minutes |'] (1 tests, failures=1: the file ends at the Terms, no Vision or Current behavior part)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T2 REQ-STK-001.B5 REQ-STK-001.B6 REQ-STK-001.B8 a Vision that is declined, empty or missing gives no part
+  - tier: light
+  - test: tests/test_sdd.py::StakeholderContextTests.test_REQ_STK_001_B5_B6_B8_a_declined_empty_or_missing_vision_gives_no_part
+  - red: AssertionError: Lists differ: ['## Vision'] != [] (1 tests, failures=1: a declined Vision "Declined." is carried as a Vision part)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T3 REQ-STK-001.S6 REQ-STK-001.B9 REQ-STK-001.B10 REQ-STK-001.B11 Current behavior parts per capability in front-matter order, none for a missing or requirement-less living spec, an empty capabilities line
+  - tier: mid
+  - test: tests/test_sdd.py::StakeholderContextTests.test_REQ_STK_001_S6_B9_B10_B11_current_behavior_per_capability
+  - red: AssertionError: Lists differ: ['## Current behavior (checkout)'] != [] (1 tests, failures=1: a living spec with no requirement outside comments gives an empty Current behavior part; S6, B9, B11 hold already)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T4 REQ-STK-001.S7 REQ-STK-001.S3 a second run rewrites the context from the current living specs and Scope
+  - tier: light
+  - test: tests/test_sdd.py::StakeholderContextTests.test_REQ_STK_001_S7_S3_a_second_run_rewrites_the_context_from_the_current_text
+  - red: pre-existing (after T3) — a second run already rewrites the file from the current Scope and living specs
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T5 REQ-STK-001.N12 a malformed capabilities line is refused and writes nothing
+  - tier: light
+  - test: tests/test_sdd.py::StakeholderContextTests.test_REQ_STK_001_N12_a_malformed_capabilities_line_is_refused
+  - red: AssertionError: 0 != 1 : 0001-x: wrote specs/changes/0001-x/stakeholders/interview.md ... (1 tests, failures=1: 'Check Out=CHK' is accepted and the file is written)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T6 REQ-STK-001.N13 an unreadable living spec is refused and writes nothing
+  - tier: mid
+  - test: tests/test_sdd.py::StakeholderContextTests.test_REQ_STK_001_N13_an_unreadable_living_spec_is_refused
+  - red: AssertionError: a traceback instead of the error: PermissionError(13, 'Permission denied') (1 tests, failures=1: an unreadable living spec raises instead of the 'cannot read' refusal)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T7 REQ-STK-001.N14 an unreadable constitution is refused and writes nothing
+  - tier: mid
+  - test: tests/test_sdd.py::StakeholderContextTests.test_REQ_STK_001_N14_an_unreadable_constitution_is_refused
+  - red: AssertionError: a traceback instead of the error: PermissionError(13, 'Permission denied') (1 tests, failures=1: an unreadable constitution raises instead of the 'cannot read' refusal)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T8 REQ-STK-001.N15 a context read error comes before the Intent check and prints nothing else
+  - tier: mid
+  - test: tests/test_sdd.py::StakeholderContextTests.test_REQ_STK_001_N15_a_read_error_comes_before_the_intent_check
+  - red: pre-existing (after T7) — the context is read before the Intent check, so the read error comes first and alone
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T9 REQ-STK-001.S2 REQ-STK-001.S4 REQ-STK-001.N1 REQ-STK-001.N2 REQ-STK-001.N3 REQ-STK-001.N4 REQ-STK-001.N5 REQ-STK-001.N6 REQ-STK-001.N7 REQ-STK-001.N8 REQ-STK-001.N9 REQ-STK-001.N10 REQ-STK-001.N11 REQ-STK-001.B1 REQ-STK-001.B2 REQ-STK-001.B3 REQ-STK-001.B4 the kept interview scenarios still pass with the new parts (regression of the existing tests, no new code)
+  - tier: light
+  - test: tests/test_sdd.py::StakeholderInterviewTests.test_REQ_STK_001_S1_S2_stakeholders_interview_writes_the_file_and_leaves_the_change
+  - red: pre-existing (after T8) — the kept interview scenarios hold with the new parts: their Vision is declined and their living specs are missing, so the file gains no part
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s (the whole class StakeholderInterviewTests: 9 tests OK)
+- [x] T10 REQ-STK-002.N9 REQ-STK-002.N11 a private detail in the Vision, fenced code included, refuses the file
+  - tier: mid
+  - test: tests/test_sdd.py::StakeholderPrivateTests.test_REQ_STK_002_N9_N11_a_private_detail_in_the_vision_is_refused
+  - red: AssertionError: 0 != 1 : 0001-x: wrote specs/changes/0001-x/stakeholders/interview.md ... (1 tests, failures=1: a path in the Vision is carried and the file is written)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T11 REQ-STK-002.N10 a private detail in a requirement title refuses the file
+  - tier: mid
+  - test: tests/test_sdd.py::StakeholderPrivateTests.test_REQ_STK_002_N10_a_private_detail_in_a_requirement_title_is_refused
+  - red: pre-existing (after T10) — private_findings already scans the requirement titles as the Current behavior part, added with the Vision block
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T12 REQ-STK-002.N12 a private detail added to the capabilities after a first run refuses the second
+  - tier: light
+  - test: tests/test_sdd.py::StakeholderPrivateTests.test_REQ_STK_002_N12_a_detail_added_to_the_vision_after_a_first_run_refuses_the_second
+  - red: pre-existing (after T10) — interview_context re-reads the constitution on every run and the Vision scan refuses before any write, so the first file stays
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T13 REQ-STK-002.B5 REQ-STK-002.B6 harmless slashes in the Vision or titles pass, findings in two parts both print
+  - tier: light
+  - test: tests/test_sdd.py::StakeholderPrivateTests.test_REQ_STK_002_B5_B6_harmless_slashes_pass_and_findings_of_two_parts_both_print
+  - red: pre-existing (after T10) — text_findings leaves harmless slashes alone and private_findings lists the Scope block before the Current behavior block
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T14 REQ-STK-002.N1 REQ-STK-002.N2 REQ-STK-002.N3 REQ-STK-002.N4 REQ-STK-002.N5 REQ-STK-002.N6 REQ-STK-002.N7 REQ-STK-002.N8 REQ-STK-002.B1 REQ-STK-002.B2 REQ-STK-002.B3 REQ-STK-002.B4 the kept private-detail scenarios still pass (regression of the existing tests, no new code)
+  - tier: light
+  - test: tests/test_sdd.py::StakeholderPrivateTests.test_REQ_STK_002_N1_a_path_in_the_scope_is_refused
+  - red: pre-existing (after T13) — the kept private-detail scenarios hold: their Vision is declined and their living specs are missing, so the new blocks add no finding
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s (the whole class StakeholderPrivateTests OK)
+- [x] T15 REQ-STK-008.S1 REQ-STK-001.S1 the instructions recommend the most capable model with extended thinking, before the role, one generic interview (relaxes the earlier S1 test)
+  - tier: mid
+  - test: tests/test_sdd.py::StakeholderInstructionTests.test_REQ_STK_008_S1_REQ_STK_001_S1_the_model_recommendation_comes_before_the_first_step
+  - red: AssertionError: 'most capable model' not found in '## interview instructions ... you need no other tool or file.' (1 tests, failures=1: no model recommendation before the first step)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T16 REQ-STK-009.S1 REQ-STK-009.S2 REQ-STK-009.S3 behavior questions in the app's context, must-nevers, checklist areas found inside the checklist block
+  - tier: mid
+  - test: tests/test_sdd.py::StakeholderInstructionTests.test_REQ_STK_009_S1_S2_S3_behavior_questions_in_the_apps_context_and_the_checklist
+  - red: AssertionError: 'checklist' not found in '## interview instructions ... ### interview ask one question at a time ... cover these, in this order: ...' (1 tests, failures=1: no app context, no behavior questions, no checklist block)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T17 REQ-STK-009.S4 REQ-STK-009.S5 REQ-STK-009.S6 REQ-STK-009.S7 REQ-STK-009.S8 made-up situations, react-to restatements, already-covered behavior, partial matches, the old example sentences absent
+  - tier: mid
+  - test: tests/test_sdd.py::StakeholderInstructionTests.test_REQ_STK_009_S4_to_S8_examples_from_the_context_reactions_coverage_and_depth
+  - red: AssertionError: 'when x happens, the app should y' not found in '## interview instructions ...' (1 tests, failures=1: the old example sentences stay, no react-to, coverage, partial-match or behavior-depth text)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T18 REQ-STK-009.B1 no Current behavior heading line when no living spec exists, instructions unchanged
+  - tier: light
+  - test: tests/test_sdd.py::StakeholderInstructionTests.test_REQ_STK_009_B1_no_context_part_and_the_examples_come_from_the_intent_and_the_scope
+  - red: AssertionError: 'from the intent and the scope' not found in '## interview instructions ...' (1 tests, failures=1: the instructions don't say where examples come from when no context part exists)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T19 REQ-STK-010.S1 REQ-STK-010.S2 REQ-STK-010.S3 REQ-STK-010.S4 REQ-STK-010.S5 follow-up depth, left open, read two ways, covered skipped or left open
+  - tier: mid
+  - test: tests/test_sdd.py::StakeholderInstructionTests.test_REQ_STK_010_S1_to_S5_follow_up_depth_left_open_two_readings_and_coverage
+  - red: AssertionError: 'covered, skipped or left open' not found in '## interview instructions ...' (1 tests, failures=1: no follow-up, depth, left-open, two-readings or coverage rule)
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.3s
+- [x] T20 REQ-STK-010.B1 a return with a Left open point loads as before (also carries method/stakeholders.md, format.md, README and version 1.8.0)
+  - tier: light
+  - test: tests/test_sdd.py::StakeholderInstructionTests.test_REQ_STK_010_B1_a_return_with_a_left_open_point_is_stored_unchanged
+  - red: pre-existing (after T19) — stakeholders return reads a point line whatever its text, so a 'Left open:' point loads and is stored byte for byte
+  - green: 1 passed, 0 failed, 0 errors, 0 skipped (1 tests) in 0.2s (also method/stakeholders.md, method/format.md, README, RELEASE_NOTES, SKILL.md version 1.8.0)
+
+## Mutations
+- M1 REQ-STK-001.S5 skill/sdd/scripts/sdd.py
+  - find: `titles = [m.group(5).strip() for m in`
+  - replace: `titles = [m.group(1) + " " + m.group(5).strip() for m in`
+- M2 REQ-STK-001.B7 skill/sdd/scripts/sdd.py
+  - find: `lines, located = clean.splitlines(), blank_fences(clean).splitlines()`
+  - replace: `lines, located = text.splitlines(), blank_fences(clean).splitlines()`
+- M3 REQ-STK-001.S5 skill/sdd/scripts/sdd.py
+  - find: `if parts.get("Vision"):`
+  - replace: `if False:`
+- M4 REQ-STK-001.B5 skill/sdd/scripts/sdd.py
+  - find: `    if is_declined(vision):`
+  - replace: `    if False:`
+- M5 REQ-STK-001.B6 skill/sdd/scripts/sdd.py
+  - find: `    if parts.get("Vision"):`
+  - replace: `    if True:`
+- M6 REQ-STK-001.N14 skill/sdd/scripts/sdd.py
+  - find: `vision = vision_text(read_context(project, project.constitution))`
+  - replace: `vision = vision_text(project.constitution.read_text())`
+- M7 REQ-STK-001.N13 skill/sdd/scripts/sdd.py
+  - find: `        text = read_context(project, path)`
+  - replace: `        text = path.read_text()`
+- M8 REQ-STK-001.N15 skill/sdd/scripts/sdd.py
+  - find: `    context = interview_context(project, fm)  # read after the round checks, before the content checks`
+  - replace: `    context = {"Vision": "", "Current": []}`
+- M9 REQ-STK-002.N11 skill/sdd/scripts/sdd.py
+  - find: `lines, located = clean.splitlines(), blank_fences(clean).splitlines()`
+  - replace: `lines, located = clean.splitlines(), clean.splitlines()`
+- M10 REQ-STK-001.B10 skill/sdd/scripts/sdd.py
+  - find: `        if titles:`
+  - replace: `        if True:`
+- M11 REQ-STK-001.S6 skill/sdd/scripts/sdd.py
+  - find: `for item in fm.get("capabilities", "").split(",") if item.strip())`
+  - replace: `for item in sorted(fm.get("capabilities", "").split(",")) if item.strip())`
+- M12 REQ-STK-002.N9 skill/sdd/scripts/sdd.py
+  - find: `              ("Vision", parts.get("Vision", "")),`
+  - replace: `              ("Vision", ""),`
+- M13 REQ-STK-002.N10 skill/sdd/scripts/sdd.py
+  - find: `*((f"Current behavior ({name})", "\n".join(titles)) for name, titles in parts.get("Current", []))]`
+  - replace: `]`
+- M14 REQ-STK-001.N13 skill/sdd/scripts/sdd.py
+  - find: `raise SddError(f"interview file not written: cannot read {path.relative_to(project.root).as_posix()}")`
+  - replace: `raise`

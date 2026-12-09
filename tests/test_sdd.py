@@ -10376,6 +10376,330 @@ class StakeholderBase(TermsBase):
         self.assertEqual(snapshot(self.repo.root), before)
         return out
 
+    def constitution(self):
+        return self.repo.root / "specs" / "constitution.md"
+
+    def vision(self, body):
+        """Set the constitution's Vision body (None removes the heading)."""
+        constitution_sections(self.constitution(), Vision=body)
+
+    def living(self, name, prefix, titles, extra=""):
+        """Write specs/capabilities/<name>/spec.md: one requirement block per title, then `extra`."""
+        path = self.repo.root / "specs" / "capabilities" / name / "spec.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        blocks = "".join(f"### REQ-{prefix}-{n:03d} {title}\nThe system shall {title.lower()}.\n\n"
+                         for n, title in enumerate(titles, 1))
+        path.write_text(f"---\ncapability: {name}\nprefix: {prefix}\n---\n\n# Capability: {name}\n\n"
+                        f"## Requirements\n\n{blocks}{extra}")
+        return path
+
+    def names(self, value):
+        """Set the change's `capabilities:` front-matter line to `value`."""
+        main = self.repo.main_file(self.cid)
+        main.write_text(re.sub(r"^capabilities:.*$", f"capabilities: {value}".rstrip(), main.read_text(),
+                               count=1, flags=re.M))
+
+    def s5(self, vision="A booking service for small venues and their customers."):
+        """The S5 draft: the S1 draft naming checkout=CHK, the Vision `vision`, and the living spec
+        checkout holding "Pay by card" then "Refund a guest order"."""
+        main = self.s1()
+        self.names("checkout=CHK")
+        self.vision(vision)
+        self.living("checkout", "CHK", ["Pay by card", "Refund a guest order"])
+        return main
+
+    def instructions(self):
+        """The interview file's text from `## Interview instructions` to `## Intent`, lower-cased."""
+        text = self.interview().read_text()
+        return text[text.index("## Interview instructions"):text.index("\n## Intent\n")].lower()
+
+
+class StakeholderContextTests(StakeholderBase):
+    """REQ-STK-001: the interview file carries the Vision and the current behavior of the named capabilities."""
+
+    def run_ok(self):
+        code, out = self.repo.run("stakeholders", "interview")
+        self.assertEqual(code, 0, out)
+        return out, self.interview().read_text().splitlines()
+
+    def at(self, lines, line):
+        """The index of the whole line `line` in `lines`, asserted present."""
+        self.assertIn(line, lines)
+        return lines.index(line)
+
+    def test_REQ_STK_001_S5_B7_vision_and_current_behavior_after_the_terms(self):
+        with self.subTest("REQ-STK-001.S5"):
+            self.s5()
+            unchanged = {p: p.read_bytes() for p in
+                         (self.constitution(), self.repo.root / "specs/capabilities/checkout/spec.md")}
+            out, lines = self.run_ok()
+            self.assertEqual(out.strip(), f"{self.cid}: wrote specs/changes/{self.cid}/stakeholders/interview.md: "
+                                          "send it to each stakeholder")
+            terms = self.at(lines, "## Terms")
+            vision = self.at(lines, "## Vision")
+            self.assertGreater(vision, terms)
+            self.assertEqual(lines[vision + 1], "A booking service for small venues and their customers.")
+            current = self.at(lines, "## Current behavior (checkout)")
+            self.assertGreater(current, vision)
+            self.assertEqual(lines[current + 1:current + 3], ["- Pay by card", "- Refund a guest order"])
+            text = "\n".join(lines)
+            self.assertNotIn("REQ-CHK-001", text)
+            self.assertNotIn("REQ-CHK-002", text)
+            self.assertEqual({p: p.read_bytes() for p in unchanged}, unchanged)
+
+        with self.subTest("REQ-STK-001.B7"):
+            self.fresh()
+            self.s5(vision="A booking service.\n<!-- draft wording -->")
+            _, lines = self.run_ok()
+            vision = self.at(lines, "## Vision")
+            self.assertEqual(lines[vision + 1], "A booking service.")
+            self.assertNotIn("draft wording", "\n".join(lines))
+
+    def no_heading(self, lines, prefix):
+        """No whole line of interview.md starts with `prefix` (instruction prose naming a part never matches)."""
+        self.assertEqual([line for line in lines if line.startswith(prefix)], [])
+
+    def test_REQ_STK_001_B5_B6_B8_a_declined_empty_or_missing_vision_gives_no_part(self):
+        with self.subTest("REQ-STK-001.B5"):
+            self.s5(vision="Declined.")
+            _, lines = self.run_ok()
+            self.no_heading(lines, "## Vision")
+            self.assertNotIn("Declined.", "\n".join(lines))
+            self.at(lines, "## Current behavior (checkout)")
+
+        with self.subTest("REQ-STK-001.B6"):
+            self.fresh()
+            self.s5(vision="<!-- fill in at init -->")
+            _, lines = self.run_ok()
+            self.no_heading(lines, "## Vision")
+            self.assertNotIn("fill in at init", "\n".join(lines))
+
+        with self.subTest("REQ-STK-001.B8"):
+            self.fresh()
+            self.s5(vision=None)
+            _, lines = self.run_ok()
+            self.no_heading(lines, "## Vision")
+            self.at(lines, "## Current behavior (checkout)")
+
+    def test_REQ_STK_001_S6_B9_B10_B11_current_behavior_per_capability(self):
+        with self.subTest("REQ-STK-001.S6"):
+            self.s5()
+            self.living("accounts", "ACC", ["Sign in"])
+            self.names("checkout=CHK, accounts=ACC")
+            _, lines = self.run_ok()
+            first = self.at(lines, "## Current behavior (checkout)")
+            self.assertEqual(lines[first + 1:first + 3], ["- Pay by card", "- Refund a guest order"])
+            second = self.at(lines, "## Current behavior (accounts)")
+            self.assertGreater(second, first)
+            self.assertEqual(lines[second + 1], "- Sign in")
+
+        with self.subTest("REQ-STK-001.B9"):
+            self.fresh()
+            self.s1()
+            self.names("gift-cards=GFT")
+            _, lines = self.run_ok()
+            self.no_heading(lines, "## Current behavior")
+            self.assertFalse((self.repo.root / "specs" / "capabilities" / "gift-cards").exists())
+
+        with self.subTest("REQ-STK-001.B10"):
+            self.fresh()
+            self.s5()
+            self.living("checkout", "CHK", [], extra="<!--\n### REQ-CHK-009 Old rule\nThe system shall x.\n-->\n")
+            _, lines = self.run_ok()
+            self.no_heading(lines, "## Current behavior")
+            self.assertNotIn("Old rule", "\n".join(lines))
+
+        with self.subTest("REQ-STK-001.B11"):
+            self.fresh()
+            self.s5()
+            self.names("")
+            out, lines = self.run_ok()
+            self.at(lines, "## Vision")
+            self.no_heading(lines, "## Current behavior")
+            self.assertNotIn("error", out)
+
+    def test_REQ_STK_001_S7_S3_a_second_run_rewrites_the_context_from_the_current_text(self):
+        with self.subTest("REQ-STK-001.S7"):
+            self.s5()
+            self.run_ok()
+            self.living("checkout", "CHK", ["Pay by card", "Refund a guest order", "Pay by voucher"])
+            _, lines = self.run_ok()
+            current = self.at(lines, "## Current behavior (checkout)")
+            self.assertEqual(lines[current + 1:current + 4],
+                             ["- Pay by card", "- Refund a guest order", "- Pay by voucher"])
+
+        with self.subTest("REQ-STK-001.S3"):
+            self.fresh()
+            main = self.s1()
+            self.run_ok()
+            set_file_section(main, "Scope", "- In: hours and minutes\n- Out: days\n")
+            before = snapshot(self.repo.root)
+            _, lines = self.run_ok()
+            self.assertIn("- Out: days", lines)
+            self.assertNotIn("- Out: seconds", lines)
+            after = snapshot(self.repo.root)
+            changed = sorted(k for k in set(before) | set(after) if before.get(k) != after.get(k))
+            self.assertEqual(changed, [f"specs/changes/{self.cid}/stakeholders/interview.md"])
+
+    def test_REQ_STK_001_N12_a_malformed_capabilities_line_is_refused(self):
+        self.s5()
+        self.names("Check Out=CHK")
+        self.refused_nothing_written("capability name 'Check Out' must use lowercase letters, digits and hyphens",
+                                     snapshot(self.repo.root))
+
+    def unreadable(self, path):
+        """Make `path` unreadable until the test ends; skip the test as root, who reads it anyway."""
+        if os.geteuid() == 0:
+            self.skipTest("root reads an unreadable file")
+        mode = path.stat().st_mode
+        self.addCleanup(os.chmod, path, mode)
+        os.chmod(path, 0)
+
+    def refused_unreadable(self, path, error):
+        """`stakeholders interview` refuses with `error` while `path` is unreadable (never a traceback)."""
+        self.unreadable(path)
+        try:
+            code, out = self.repo.run("stakeholders", "interview")
+        except OSError as exc:
+            self.fail(f"a traceback instead of the error: {exc!r}")
+        finally:
+            os.chmod(path, 0o644)
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"error: {error}", out)
+        return out
+
+    def test_REQ_STK_001_N13_an_unreadable_living_spec_is_refused(self):
+        self.s5()
+        self.run_ok()
+        living = self.repo.root / "specs" / "capabilities" / "checkout" / "spec.md"
+        before = snapshot(self.repo.root)
+        self.refused_unreadable(living, "interview file not written: cannot read specs/capabilities/checkout/spec.md")
+        self.assertEqual(snapshot(self.repo.root), before)
+
+    def test_REQ_STK_001_N14_an_unreadable_constitution_is_refused(self):
+        self.s1()
+        before = snapshot(self.repo.root)
+        self.refused_unreadable(self.constitution(), "interview file not written: cannot read specs/constitution.md")
+        self.assertFalse((self.folder() / "stakeholders").exists())
+        self.assertEqual(snapshot(self.repo.root), before)
+
+    def test_REQ_STK_001_N15_a_read_error_comes_before_the_intent_check(self):
+        main = self.s5()
+        set_file_section(main, "Intent", "<!-- why the change, for whom -->\n")
+        before = snapshot(self.repo.root)
+        out = self.refused_unreadable(self.repo.root / "specs" / "capabilities" / "checkout" / "spec.md",
+                                      "interview file not written: cannot read specs/capabilities/checkout/spec.md")
+        self.assertNotIn("Intent", out)
+        self.assertFalse((self.folder() / "stakeholders").exists())
+        self.assertEqual(snapshot(self.repo.root), before)
+
+
+class StakeholderInstructionTests(StakeholderBase):
+    """REQ-STK-008 to REQ-STK-010: the shipped interview instructions hold the phrases their scenarios quote
+    (case ignored; the wording around them is free and is checked by review and the next pilot)."""
+
+    def text(self):
+        """The instructions of the S1 draft's interview file, lower-cased, line breaks folded to one space
+        (a phrase the template wraps across two lines is still found)."""
+        self.s1()
+        self.repo.ok("stakeholders", "interview")
+        return " ".join(self.instructions().split())
+
+    def holds(self, text, *phrases):
+        for phrase in phrases:
+            self.assertIn(phrase.lower(), text, phrase)
+
+    def test_REQ_STK_008_S1_REQ_STK_001_S1_the_model_recommendation_comes_before_the_first_step(self):
+        text = self.text()
+        first = text.index("### ")
+        self.holds(text[:first], "most capable model", "extended thinking", "reasoning effort", "small or fast")
+        lines = self.interview().read_text().splitlines()
+        self.assertEqual(lines[lines.index("## Interview instructions") + 1:].count(f"Change: {self.cid}"), 1)
+
+    def test_REQ_STK_009_S1_S2_S3_behavior_questions_in_the_apps_context_and_the_checklist(self):
+        text = self.text()
+        with self.subTest("REQ-STK-009.S1"):
+            self.holds(text, "from the project's specs", "what the app already does")
+
+        with self.subTest("REQ-STK-009.S2"):
+            self.holds(text, "what it must never do", "a recent situation")
+            first = text.index("checklist")
+            self.assertLess(text.index("what it must never do"), first)
+            self.assertLess(text.index("a recent situation"), first)
+
+        with self.subTest("REQ-STK-009.S3"):
+            self.holds(text, "checklist", "near the end")
+            start = text.index("checklist")
+            end = text.find("### ", start)
+            block = text[start:end if end != -1 else None]
+            self.holds(block, "matters most", "missing", "change", "never happen", "success", "constraints",
+                       "open question", "anything else")
+
+    OLD_EXAMPLES = ("Faster checkout means fewer calls to us about lost carts",
+                    "Refunds for guest orders are not mentioned",
+                    "Guests should not be able to pay on delivery",
+                    "A guest's card is charged twice",
+                    "Support gets no more calls than today",
+                    "The payment provider's contract ends in March")
+
+    def test_REQ_STK_009_S4_to_S8_examples_from_the_context_reactions_coverage_and_depth(self):
+        text = self.text()
+        with self.subTest("REQ-STK-009.S4"):
+            self.holds(text, "never a random use case", "finance", "support", "store-ops", "the finance lead")
+            for sentence in self.OLD_EXAMPLES:
+                self.assertNotIn(sentence.lower(), text, sentence)
+
+        with self.subTest("REQ-STK-009.S5"):
+            self.holds(text, "react to", "in their own words")
+
+        with self.subTest("REQ-STK-009.S6"):
+            self.holds(text, "already covered by", "changed to")
+
+        with self.subTest("REQ-STK-009.S8"):
+            self.holds(text, "partial", "recorded as given", "never say the app lacks")
+
+        with self.subTest("REQ-STK-009.S7"):
+            self.holds(text, "when X happens, the app should Y", "exact values")
+            self.assertNotIn("don't ask for rules", text)
+
+    def test_REQ_STK_009_B1_no_context_part_and_the_examples_come_from_the_intent_and_the_scope(self):
+        self.s1()
+        self.names("gift-cards=GFT")
+        self.vision("declined")
+        self.repo.ok("stakeholders", "interview")
+        lines = self.interview().read_text().splitlines()
+        self.assertEqual([line for line in lines if line.startswith(("## Vision", "## Current behavior"))], [])
+        self.holds(" ".join(self.instructions().split()), "from the Intent and the Scope")
+
+    def test_REQ_STK_010_S1_to_S5_follow_up_depth_left_open_two_readings_and_coverage(self):
+        text = self.text()
+        with self.subTest("REQ-STK-010.S1"):
+            self.holds(text, "follow-up", "how deep")
+
+        with self.subTest("REQ-STK-010.S2"):
+            self.holds(text, "one or two follow-ups", "later in the interview")
+
+        with self.subTest("REQ-STK-010.S3"):
+            self.holds(text, "left open", "never drop")
+
+        with self.subTest("REQ-STK-010.S4"):
+            self.holds(text, "read two ways")
+
+        with self.subTest("REQ-STK-010.S5"):
+            self.holds(text, "covered, skipped or left open", "read the list back")
+            self.assertLess(text.index("covered, skipped or left open"), text.index("read the list back"))
+            self.assertEqual(text.count("read the list back"), 1)
+
+    def test_REQ_STK_010_B1_a_return_with_a_left_open_point_is_stored_unchanged(self):
+        self.s1()
+        self.repo.ok("stakeholders", "interview")
+        given = self.ret("finance", ["Refunds for guest orders work like member refunds",
+                                     "Left open: refunds of gift card orders"])
+        out = self.repo.ok("stakeholders", "return", str(given))
+        self.assertEqual(out.strip(), f"{self.cid}: stored the return of finance (2 points)")
+        self.assertEqual((self.folder() / "stakeholders" / "returns" / "finance.md").read_bytes(),
+                         given.read_bytes())
+
 
 class StakeholderInterviewTests(StakeholderBase):
     """REQ-STK-001, REQ-STK-002: stakeholders interview writes the interview file of the active change."""
@@ -10531,6 +10855,60 @@ class StakeholderPrivateTests(StakeholderBase):
     def test_REQ_STK_002_N5_a_fenced_code_block_in_the_intent_is_refused(self):
         set_file_section(self.s1(), "Intent", "Reports must add up.\n\n```\nSELECT * FROM orders\nWHERE 1\n```\n")
         self.refused_private('private detail in Intent: fenced code block "SELECT * FROM orders"')
+
+    def test_REQ_STK_002_N9_N11_a_private_detail_in_the_vision_is_refused(self):
+        with self.subTest("REQ-STK-002.N9"):
+            self.s1()
+            self.vision("notes in /Users/ana/vision")
+            self.refused_private("private detail in Vision: /Users/ana/vision")
+
+        with self.subTest("REQ-STK-002.N11"):
+            self.fresh()
+            self.s1()
+            self.vision("Deploys are simple.\n\n```\nmake deploy\n## not a heading\nmake test\n```\n\nDone.")
+            self.refused_private('private detail in Vision: fenced code block "make deploy"')
+
+            self.fresh()  # a "## " line inside the fence neither ends the Vision nor hides the block's first line
+            self.s1()
+            self.vision("Deploys are simple.\n\n```\n## deploy notes\nmake deploy\n```\n\nDone.")
+            self.refused_private('private detail in Vision: fenced code block "## deploy notes"')
+
+    def test_REQ_STK_002_N10_a_private_detail_in_a_requirement_title_is_refused(self):
+        self.s5()
+        living = self.living("checkout", "CHK", ["Export to ~/reports"])
+        before = living.read_bytes()
+        self.refused_private("private detail in Current behavior (checkout): ~/reports")
+        self.assertEqual(living.read_bytes(), before)
+
+    def test_REQ_STK_002_N12_a_detail_added_to_the_vision_after_a_first_run_refuses_the_second(self):
+        self.s5()
+        self.repo.ok("stakeholders", "interview")
+        first = self.interview().read_bytes()
+        self.vision("A booking service for small venues. Contact ops@example.com.")
+        before = snapshot(self.repo.root)
+        code, out = self.repo.run("stakeholders", "interview")
+        self.assertEqual(code, 1, out)
+        self.assertEqual(self.finding_lines(out), ["private detail in Vision: ops@example.com"], out)
+        self.assertIn(f"error: {PRIVATE_ERROR}", out)
+        self.assertEqual(self.interview().read_bytes(), first)
+        self.assertEqual(snapshot(self.repo.root), before)
+
+    def test_REQ_STK_002_B5_B6_harmless_slashes_pass_and_findings_of_two_parts_both_print(self):
+        with self.subTest("REQ-STK-002.B5"):
+            self.s5(vision="open 24/7 for venues")
+            self.living("checkout", "CHK", ["Pay by card and/or voucher"])
+            self.repo.ok("stakeholders", "interview")
+            text = self.interview().read_text()
+            self.assertIn("open 24/7 for venues", text)
+            self.assertIn("- Pay by card and/or voucher", text.splitlines())
+
+        with self.subTest("REQ-STK-002.B6"):
+            self.fresh()
+            main = self.s5()
+            set_file_section(main, "Scope", "- logs in /Users/ana/app\n")
+            self.living("checkout", "CHK", ["Export to ~/reports"])
+            self.refused_private("private detail in Scope: /Users/ana/app",
+                                 "private detail in Current behavior (checkout): ~/reports")
 
     def test_REQ_STK_002_B4_a_two_segment_product_route_is_refused_like_a_path(self):
         set_file_section(self.s1(), "Scope", "- the /api/orders endpoint\n")

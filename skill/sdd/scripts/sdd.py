@@ -4294,6 +4294,55 @@ def interview_parts(path: Path, fm: dict) -> dict:
             "Terms": [row[:2] for row in terms]}
 
 
+def vision_text(text: str) -> str:
+    """The constitution's Vision for the interview file (REQ-STK-001): the span from the last `## Vision`
+    line to the next `## ` line, both found with comments removed and fenced code blanked (as
+    constitution_parts() splits it), taken from the comment-stripped text so code blocks are kept, trimmed;
+    "" when there is no Vision heading."""
+    clean = strip_comments(text)
+    match = FRONT_MATTER.match(clean)
+    skip = clean[:match.end()].count("\n") if match else 0
+    lines, located = clean.splitlines(), blank_fences(clean).splitlines()
+    start, end = None, len(lines)
+    for i in range(skip, len(located)):
+        if located[i].startswith("## "):
+            if start is not None and end == len(lines):
+                end = i
+            if located[i][3:].strip() == "Vision":
+                start, end = i, len(lines)
+    return "" if start is None else "\n".join(lines[start + 1:end]).strip()
+
+
+def read_context(project: "Project", path: Path) -> str:
+    """The text of a file the interview file takes its context from; an unreadable one refuses (REQ-STK-001)."""
+    try:
+        return path.read_text()
+    except (OSError, UnicodeDecodeError):
+        raise SddError(f"interview file not written: cannot read {path.relative_to(project.root).as_posix()}")
+
+
+def interview_context(project: "Project", fm: dict) -> dict:
+    """What the interview file carries from the project's specs (REQ-STK-001): the constitution's Vision
+    and, per capability the change names (front-matter order, each once), the titles of its living
+    spec's requirements in file order, without their IDs."""
+    parse_capabilities(fm.get("capabilities", ""))  # its errors come first (REQ-STK-001.N12)
+    names = dict.fromkeys(item.split("=", 1)[0].strip()
+                          for item in fm.get("capabilities", "").split(",") if item.strip())
+    vision = vision_text(read_context(project, project.constitution))
+    if is_declined(vision):
+        vision = ""
+    current = []
+    for name in names:
+        path = project.capabilities / name / "spec.md"
+        if not path.is_file():
+            continue
+        text = read_context(project, path)
+        titles = [m.group(5).strip() for m in map(REQ_HEAD.match, strip_comments(text).splitlines()) if m]
+        if titles:
+            current.append((name, titles))
+    return {"Vision": vision, "Current": current}
+
+
 LEADING_MARKS = "\"'`([{<\u201c\u2018"
 TRAILING_MARKS = "\"'`)]}>\u201d\u2019.,;:!?"
 
@@ -4335,10 +4384,12 @@ def text_findings(section: str, text: str) -> list:
 
 def private_findings(parts: dict) -> list:
     """One line per private detail in the text the interview file takes from the change (REQ-STK-002),
-    in section order: Title, Intent, Scope, Topics, Terms."""
+    in section order: Title, Intent, Scope, Topics, Terms, Vision, then Current behavior per capability."""
     blocks = [("Title", parts["title"]), ("Intent", parts["Intent"]), ("Scope", parts["Scope"]),
               ("Topics", "\n".join(cell for row in parts["Topics"] for cell in row)),
-              ("Terms", "\n".join(cell for row in parts["Terms"] for cell in row))]
+              ("Terms", "\n".join(cell for row in parts["Terms"] for cell in row)),
+              ("Vision", parts.get("Vision", "")),
+              *((f"Current behavior ({name})", "\n".join(titles)) for name, titles in parts.get("Current", []))]
     return [line for section, text in blocks for line in text_findings(section, text)]
 
 
@@ -4351,6 +4402,10 @@ def interview_text(change_id: str, parts: dict) -> str:
     if parts["Terms"]:
         text += "\n## Terms\n| Term | Meaning |\n| --- | --- |\n" + "".join(
             term_row(row) + "\n" for row in parts["Terms"])
+    if parts.get("Vision"):
+        text += f"\n## Vision\n{parts['Vision']}\n"
+    for name, titles in parts.get("Current", []):
+        text += f"\n## Current behavior ({name})\n" + "".join(f"- {title}\n" for title in titles)
     return text
 
 
@@ -4363,7 +4418,9 @@ def cmd_stakeholders_interview(project: Project, args) -> int:
     if round_closed(path):  # REQ-STK-001.N11
         raise SddError("the stakeholder round is closed: the interview file is not written again")
     change_id = path.parent.name
+    context = interview_context(project, fm)  # read after the round checks, before the content checks
     parts = interview_parts(path, fm)
+    parts.update(context)
     lines, errors = [], []
     for name in ("Intent", "Scope"):
         if not parts[name]:

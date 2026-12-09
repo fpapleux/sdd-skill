@@ -246,8 +246,12 @@ and a table to its main file.
 - `interview.md`, written by `SDD stakeholders interview`: the interview
   instructions (`templates/stakeholder-interview.md`), then the change's
   Intent, Scope, Topics (`| Topic | Answer |`, without the `stakeholders`
-  row) and Terms (`| Term | Meaning |`, only when the change has a term).
-  Written again from the current text on each run.
+  row) and Terms (`| Term | Meaning |`, only when the change has a term),
+  then the app's context: `## Vision` (the constitution's Vision, only when
+  it is not empty or declined) and one `## Current behavior (<name>)` per
+  capability the change names whose living spec holds a requirement, one
+  `- <title>` line per requirement, without its ID. Written again from the
+  current text on each run.
 - `returns/<label>.md`, one per stakeholder, copied byte for byte by
   `SDD stakeholders return <file>` and recorded in `stakeholder_returns`.
   Each return is preserved with the change: `SDD check` reports a missing

@@ -10,6 +10,44 @@ v1 increments 1–3 = 0.2–0.4).
 **Behavior** marks changes to what the skill or `sdd.py` does. Other entries
 are planning, specs and documentation.
 
+## 1.8.0 — 2026-12-09
+
+The stakeholder interview works from what the app already does, by change
+0044 (a `standard` change, 5 requirements (2 modified, 3 new), from the
+first pilot's feedback). The pilot reported that the questions were too
+wide, the examples did not come from the app, topics were left
+unexplored, and the interview had too little context about the app. Now the interview file carries the app's context, opens with
+behavior questions, offers follow-ups the stakeholder can decline, and
+records what is left open. The suite is now 971 tests.
+
+- **Behavior:** `stakeholders interview` adds to the file, after the Terms,
+  the constitution's Vision (`## Vision`, left out when empty or declined)
+  and, for each capability the change names whose living spec holds a
+  requirement, a `## Current behavior (<name>)` part with one line per
+  requirement title, without its ID. A malformed capabilities line, or a
+  constitution or living spec that cannot be read, refuses the file
+  (`interview file not written: cannot read <path>`) before any content
+  check and writes nothing (REQ-STK-001).
+- **Behavior:** the private-detail scan also covers the Vision and the
+  requirement titles, as `private detail in Vision: <text>` and
+  `private detail in Current behavior (<name>): <text>`, in section order
+  (REQ-STK-002).
+- **Behavior:** the interview instructions recommend the most capable model
+  with extended thinking or the highest reasoning effort (REQ-STK-008); open
+  with behavior questions drawn from the app's context, keep the eight
+  question areas as a checklist, check a point against the listed current
+  behavior and never say the app lacks one (REQ-STK-009); offer one or two
+  follow-ups per answer at the depth the stakeholder chooses, record a topic
+  left aside as `Left open: <topic>`, clear an answer that can be read two
+  ways, and see every area covered, skipped or left open before the
+  read-back (REQ-STK-010). The six example sentences and the line "Don't ask
+  for rules" are gone; a return holding a `Left open:` point loads as before.
+- Method: `method/stakeholders.md` lists the new parts and refusals and
+  adds the reconciliation rule: a point may be restated as a behavior to
+  affirm it with the product owner, never to choose between readings of an
+  ambiguous point; a `Left open:` point is reconciled like any other.
+  `method/format.md` describes the new parts of `interview.md`.
+
 ## 1.7.1 — 2026-12-09
 
 Every change has the same files with the same names, whatever its size, by

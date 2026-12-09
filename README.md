@@ -30,7 +30,7 @@ the full study in [sdd-skill-study.md](sdd-skill-study.md).
 | **Cheaper models for routine work** | Strong models are kept for hard tasks and review. In change 0005, 65 of 71 tasks ran on cheaper models. |
 | **Plain files, no lock-in** | Specs and state are plain files in git. Work moves between Claude Code and Codex. The script uses only the Python standard library. |
 
-> **Status: version 1.7.1, v1 complete.** The `mini` and `standard` sizes
+> **Status: version 1.8.0, v1 complete.** The `mini` and `standard` sizes
 > work end to end at every assurance level, and a scripted test runner runs
 > a task, a component or the full suite and reports the failed tests. Each
 > change starts with a proposal interview on a fixed set of topics, and
@@ -42,7 +42,9 @@ the full study in [sdd-skill-study.md](sdd-skill-study.md).
 > Before you approve the intent, stakeholders outside the session can add
 > their input through one interview file they run in their own chat, and
 > you decide every conflict (1.7.0). Every change has the same seven files
-> with the same names, whatever its size (1.7.1). SDD is developed with SDD, at `production`
+> with the same names, whatever its size (1.7.1). The interview file gives the
+> stakeholder's chat the app's Vision and current behavior, and a follow-up
+> depth the stakeholder chooses (1.8.0). SDD is developed with SDD, at `production`
 > assurance. Next, in v2: impact-targeted testing, retiring resolved known
 > gaps, `harden`, releases, deploy and the rest of `production` assurance. One developer per codebase
 > today. What each version changed is in the [release notes](RELEASE_NOTES.md);
@@ -465,7 +467,7 @@ script checks that it was done, the same way each time.
 | The approved spec is fingerprinted; any edit fails the check until amended. | Every scenario has a task, and a test that names its ID. | `mutate` breaks each rule in a scratch copy and expects a test to fail. |
 | Results need a PASS verdict, or nothing is marked verified. | The script merges each change into the living spec. | `analyze`, `next`, `sort-failures` and `defect` do the mechanical parts of review, so the model spends no tokens on them. |
 
-As of 1.7.1 the script is about 4,700 lines with 20 commands and 953 tests
+As of 1.8.0 the script is about 4,700 lines with 20 commands and 971 tests
 of its own. In change 0005, `replay` confirmed all 71 tasks and `mutate` caught
 all 59 planned mutations.
 
@@ -704,6 +706,7 @@ planned) or `specs/archive/` (done):
 | 0041 | The UI standard is the default for every screen; only the operator opts out, in the constitution's UI section | done (1.6.0) |
 | 0033 | Stakeholders contribute to a change's intent through one interview file: their returns are reconciled with the product owner, who decides each conflict and approves the final intent | done (1.7.0) |
 | 0043 | Every change has the same seven files, whatever its size; `migrate` moves the drafts in the earlier layouts | done (1.7.1) |
+| 0044 | The stakeholder interview file carries the app's Vision and current behavior, opens with behavior questions, follows up at the depth the stakeholder chooses and records what is left open | done (1.8.0) |
 | 0009, 0010 | Retiring resolved known gaps; impact-targeted testing | draft, v2 |
 | 0013–0018, 0037 | UI: screen specs, other frameworks, template packs, visual tests, design import, existing projects, `ui update` by files | draft |
 | 0020, 0021 | Releases built once; deploy with its own approval, receipt and rollback | draft, v2 |

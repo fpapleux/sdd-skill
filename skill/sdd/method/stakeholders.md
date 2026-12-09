@@ -50,9 +50,13 @@ Must never happen in the round:
 1. Run `SDD stakeholders interview`. It writes
    `specs/changes/<id>/stakeholders/interview.md`: the interview
    instructions (`templates/stakeholder-interview.md`, the same for every
-   stakeholder), then the change's Intent, Scope, Topics and Terms. Sources
-   and the `stakeholders` answer are never carried, nor Open questions,
-   Approvals or the front matter.
+   stakeholder), then the change's Intent, Scope, Topics and Terms, then
+   the app's context from the project's specs: the constitution's Vision
+   (left out when empty or declined) and, for each capability the change
+   names whose living spec holds a requirement, a `Current behavior (<name>)`
+   part listing the requirement titles. Sources and the `stakeholders`
+   answer are never carried, nor Open questions, Approvals or the front
+   matter, nor requirement IDs or statements.
 2. On a refusal, fix the cause with the product owner and run it again:
    - an empty Intent or Scope, or an uncovered interview: finish
      `propose` steps 2–3 first;
@@ -60,9 +64,21 @@ Must never happen in the round:
      line and agree on other words ("the order logs" for a log path, "the
      finance lead" for an email address). Never drop a private detail
      silently: the reworded text is what the stakeholders read.
-3. **The product owner reads the whole file before sending it.** The scan
-   finds absolute paths of two or more segments, home and drive paths,
-   email addresses and fenced code blocks. It does not find people's
+     A private detail in the Vision is reworded through a constitution
+     change the operator approves; one in a requirement title needs a
+     change that rewords it: never edit a living spec or the constitution
+     by hand for this.
+   - `capability name '<x>' must use lowercase letters, digits and hyphens`
+     (or the prefix and `name=PREFIX` errors): fix the change's
+     `capabilities:` line.
+   - `interview file not written: cannot read <path>`: the constitution or
+     a living spec the change names cannot be read; fix the file's access
+     and run it again.
+3. **The product owner reads the whole file before sending it,** the
+   Vision and Current behavior parts included: the Vision may have changed
+   since the constitution was approved. The scan finds absolute paths of two
+   or more segments, home and drive paths, email addresses and fenced code
+   blocks. It does not find people's
    names, relative paths, inline code, a one-segment path such as
    `/checkout`, or a path inside a word: a Markdown link target,
    `file:///…`, `dir=/…`, `C:/…`, `\\server\…`. Open the file, show it,
@@ -79,8 +95,12 @@ Must never happen in the round:
 
 The stakeholder's chat runs the interview from the file alone, with no SDD
 installed: it asks for a label for their team or role (lowercase letters,
-digits and hyphens, such as `finance`), interviews them one topic at a time,
-reads the points back, and writes the return file for them to send back.
+digits and hyphens, such as `finance`), opens with behaviors drawn from the
+Vision and Current behavior parts, offers follow-ups at the depth the
+stakeholder chooses, records a topic left aside as a `Left open: <topic>`
+point, reads the points back, and writes the return file for them to send
+back. The file recommends the most capable model with extended thinking or
+the highest reasoning effort; sdd.py cannot see or enforce the model.
 
 ## 2. Loading the returns
 
@@ -179,6 +199,17 @@ words. Each point gets exactly one disposition:
   draft's Intent in one or two lines: the point, the stakeholder label and
   this change's ID. Record `drift: <the new id>`. Several points may share
   one draft. A drift draft is evaluated later, like any other draft.
+
+- **A `Left open: <topic>` point** is reconciled like any other: usually
+  `merged` into the `unknowns` topic's answer, or
+  `decided: not taken — <reason>` when the product owner drops it.
+
+**Restating a point.** You may restate a point as a behavior ("when X
+happens, the app should Y") beside the stakeholder's words, to affirm it
+with the product owner: the restatement affirms a point, it never chooses
+between readings. When a point is ambiguous, take it to the product owner
+as written and let them decide the reading. Nothing stores or checks a
+restatement.
 
 Rules:
 
