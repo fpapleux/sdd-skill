@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/customers/customer-details-panel",
+  "entry": "index.tsx",
+  "placement": "Context column beside related purchases and activity.",
+  "areas": ["Ecommerce"],
+  "name": "Customer details panel",
+  "contains": "Labeled account and contact details, shipping summary, and segment badges",
+  "bestFor": "Showing the record an operator needs for support or account review"
+}

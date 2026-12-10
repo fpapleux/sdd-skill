@@ -792,7 +792,7 @@ python3 -m unittest tests.test_sdd     # the script's test suite
 
 **Versioning:** `MAJOR.MINOR.BUILD`, recorded in `skill/sdd/SKILL.md`
 (constitution rule 9).
-- A small functional change raises MINOR and resets BUILD to 0.
+- Local candidate builds keep MAJOR and MINOR fixed and raise BUILD.
 - Every build raises BUILD, pushed or not. Every push raises it at least
   once, so no two pushes carry the same version.
 - Each MINOR is tagged on GitHub as `v<MAJOR>.<MINOR>.0`, after it is
@@ -800,8 +800,8 @@ python3 -m unittest tests.test_sdd     # the script's test suite
 - MAJOR became 1 when v1 was complete.
 
 **Release checklist:**
-1. Set the version in `skill/sdd/SKILL.md`: raise MINOR and reset BUILD to
-   0 for a small functional change; otherwise raise BUILD. Before a push,
+1. When choosing a new release version for a small functional change,
+   raise MINOR and reset BUILD to 0 in `skill/sdd/SKILL.md`. Before a push,
    check that the version was never pushed before (`git fetch`, then
    compare with `main` and the tags); if it was, raise BUILD again.
 2. Add a `RELEASE_NOTES.md` entry for the version.

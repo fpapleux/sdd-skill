@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/customers/customer-filter-controls",
+  "entry": "index.tsx",
+  "placement": "Collection choices above the queue toolbar.",
+  "areas": ["Ecommerce"],
+  "name": "Customer filter controls",
+  "contains": "Search, segment tabs, date filter, and value-band filter",
+  "bestFor": "Finding customers by segment or purchase activity"
+}

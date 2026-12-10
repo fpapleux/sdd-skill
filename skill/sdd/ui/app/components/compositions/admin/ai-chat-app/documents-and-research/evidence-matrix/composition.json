@@ -1,0 +1,34 @@
+{
+  "id": "ai-chat-app/documents-and-research/evidence-matrix",
+  "area": "AI Chat App",
+  "purpose": "Documents And Research",
+  "name": "Evidence matrix",
+  "bestFor": "Compare claims against multiple sources and open a citation.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/evidence-comparison",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ai-chat-app/documents-and-research/evidence-matrix",
+  "contract": {
+    "regions": ["matrix"],
+    "cards": ["Claim rows, findings in source columns and selected reference"],
+    "fields": ["Claim rows, findings in source columns and selected reference"],
+    "actions": ["Select a finding to inspect its source reference."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["matrix"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Select a finding to inspect its source reference."],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

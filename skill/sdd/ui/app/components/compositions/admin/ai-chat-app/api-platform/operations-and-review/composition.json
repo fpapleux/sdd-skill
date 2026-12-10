@@ -1,0 +1,34 @@
+{
+  "id": "ai-chat-app/api-platform/operations-and-review",
+  "area": "AI Chat App",
+  "purpose": "Api Platform",
+  "name": "Operations and review",
+  "bestFor": "Inspect a filtered request list and review its selected payload.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/asset-library-and-preview",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ai-chat-app/api-platform/operations-and-review",
+  "contract": {
+    "regions": ["requests"],
+    "cards": ["Search and select requests beside the active preview"],
+    "fields": ["Search and select requests beside the active preview"],
+    "actions": ["Filter requests, select a row and inspect its payload."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["requests"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Filter requests, select a row and inspect its payload."],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

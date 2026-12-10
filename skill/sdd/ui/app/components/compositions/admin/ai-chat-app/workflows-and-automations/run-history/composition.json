@@ -1,0 +1,34 @@
+{
+  "id": "ai-chat-app/workflows-and-automations/run-history",
+  "area": "AI Chat App",
+  "purpose": "Workflows And Automations",
+  "name": "run history",
+  "bestFor": "Review automation runs by status and read their event trails.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/detail-navigation",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ai-chat-app/workflows-and-automations/run-history",
+  "contract": {
+    "regions": ["history"],
+    "cards": ["Section tabs for Completed, Pending"],
+    "fields": ["Section tabs for Completed, Pending"],
+    "actions": ["Switch status tabs and inspect a run event."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["history"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Switch status tabs and inspect a run event."],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

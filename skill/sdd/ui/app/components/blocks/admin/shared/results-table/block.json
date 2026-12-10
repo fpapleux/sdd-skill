@@ -1,0 +1,9 @@
+{
+  "id": "shared/results-table",
+  "entry": "index.tsx",
+  "placement": "Below search and filters with pagination in its footer.",
+  "areas": ["Admin screens"],
+  "name": "Results table",
+  "contains": "Sortable headers, comparison rows, selection, and pagination when configured",
+  "bestFor": "Comparing products, customers, orders, transactions, and logs"
+}

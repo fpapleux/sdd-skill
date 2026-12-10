@@ -1,0 +1,43 @@
+{
+  "id": "ai-chat-app/api-platform/playground",
+  "area": "AI Chat App",
+  "purpose": "Api Platform",
+  "name": "Playground",
+  "bestFor": "Try a configured input beside the local output preview.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/composer",
+    "shared/artifact-pane",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ai-chat-app/api-platform/playground",
+  "contract": {
+    "regions": ["input", "output"],
+    "cards": [
+      "Prompt followed by model, context and submit controls",
+      "Output preview with Receipt, Input representations"
+    ],
+    "fields": [
+      "Prompt followed by model, context and submit controls",
+      "Output preview with Receipt, Input representations"
+    ],
+    "actions": ["Choose a model and send input to update the fixture output."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["input", "output"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Choose a model and send input to update the fixture output."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

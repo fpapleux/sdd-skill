@@ -1,0 +1,9 @@
+{
+  "id": "shared/form-section-card",
+  "entry": "index.tsx",
+  "placement": "Outer card enclosing one related group of fields.",
+  "areas": ["Admin screens"],
+  "name": "Form section card",
+  "contains": "Title, help, project-supplied fields, field errors and related actions",
+  "bestFor": "Grouping identity, pricing, contact, shipping, or preference inputs"
+}

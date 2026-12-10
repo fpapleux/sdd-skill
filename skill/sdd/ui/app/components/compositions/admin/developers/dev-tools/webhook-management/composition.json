@@ -1,0 +1,42 @@
+{
+  "id": "developers/dev-tools/webhook-management",
+  "area": "Developers",
+  "purpose": "Dev Tools",
+  "name": "Webhook management",
+  "bestFor": "Inspect webhook endpoints, event subscriptions and delivery state.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/results-table",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/developers/dev-tools/webhook-management",
+  "contract": {
+    "regions": ["events", "endpoints"],
+    "cards": [
+      "Subscription event filter above the endpoint table",
+      "Endpoint identity, URL, event, status and row control"
+    ],
+    "fields": [
+      "Subscription event filter above the endpoint table",
+      "Endpoint identity, URL, event, status and row control"
+    ],
+    "actions": ["Filter by subscribed event and pause or resume an endpoint."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["events", "endpoints"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Filter by subscribed event and pause or resume an endpoint."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

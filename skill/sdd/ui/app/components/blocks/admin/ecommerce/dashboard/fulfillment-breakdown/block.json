@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/dashboard/fulfillment-breakdown",
+  "entry": "index.tsx",
+  "placement": "fulfillment stages",
+  "areas": ["Ecommerce"],
+  "name": "Fulfillment breakdown",
+  "contains": "Card, status badges, stage counts, and proportional progress",
+  "bestFor": "Showing how orders are distributed across fulfillment stages"
+}

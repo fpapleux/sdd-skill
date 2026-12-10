@@ -37,3 +37,4 @@
 | ORC (orchestration) | running a change through its steps: model tiers, `next` and `status` | specs/capabilities/orchestration/spec.md |
 | `sdd.py test` | runs the tests of one task (`T7`), one component (`component EVD`) or everything (`full`), and reports which tests failed and why; the full output goes to `specs/.sdd/runs/last-run.log` | method/overview.md |
 | `sdd.py sort-failures` | sorts failing tests into regression, expected or outside the change | method/overview.md |
+| Block | A reusable assembly of shadcn components that an agent can use when building a page. | product owner |

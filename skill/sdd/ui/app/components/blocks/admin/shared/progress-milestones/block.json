@@ -1,0 +1,9 @@
+{
+  "id": "shared/progress-milestones",
+  "entry": "index.tsx",
+  "placement": "Immediately below the current stage summary.",
+  "areas": ["Admin screens"],
+  "name": "Progress milestones",
+  "contains": "Ordered stages, current stage, completed and remaining states",
+  "bestFor": "Showing shipment, order, wizard, or execution progress"
+}

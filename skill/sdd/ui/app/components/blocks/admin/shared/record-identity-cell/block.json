@@ -1,0 +1,9 @@
+{
+  "id": "shared/record-identity-cell",
+  "name": "Record identity cell",
+  "contains": "Thumbnail or avatar, linked name, and optional supporting text",
+  "bestFor": "Leading a table row with a recognizable record",
+  "placement": "Leading cell, thumbnail immediately before the linked name.",
+  "areas": ["Admin"],
+  "entry": "index.tsx"
+}

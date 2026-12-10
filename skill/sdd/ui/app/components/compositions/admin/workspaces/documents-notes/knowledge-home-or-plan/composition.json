@@ -1,0 +1,42 @@
+{
+  "id": "workspaces/documents-notes/knowledge-home-or-plan",
+  "area": "Workspaces",
+  "purpose": "Documents Notes",
+  "name": "Knowledge home or plan",
+  "bestFor": "Open recent knowledge plans and track their milestones.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/progress-milestones",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/workspaces/documents-notes/knowledge-home-or-plan",
+  "contract": {
+    "regions": ["recent", "plan", "milestones"],
+    "cards": [
+      "Selectable recent plan cards",
+      "Selected plan, related work and advance action",
+      "Ordered progress milestones"
+    ],
+    "fields": [
+      "Selectable recent plan cards",
+      "Selected plan, related work and advance action",
+      "Ordered progress milestones"
+    ],
+    "actions": ["Select a recent plan and advance its milestone."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["recent", "plan", "milestones"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Select a recent plan and advance its milestone."],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

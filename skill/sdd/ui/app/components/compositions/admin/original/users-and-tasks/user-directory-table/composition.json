@@ -1,0 +1,40 @@
+{
+  "id": "original/users-and-tasks/user-directory-table",
+  "area": "Original",
+  "purpose": "Users And Tasks",
+  "name": "User directory table",
+  "bestFor": "Find members by identity, role and membership status.",
+  "template": "ListPage",
+  "blockIds": [
+    "shared/list-toolbar",
+    "shared/results-table",
+    "shared/record-row-actions",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/original/users-and-tasks/user-directory-table",
+  "contract": {
+    "regions": ["directory"],
+    "cards": ["Member table with Email, Role and row actions"],
+    "fields": ["Member table with Email, Role and row actions"],
+    "actions": [
+      "Filter users, sort roles or open a user from the row actions."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["directory"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Filter users, sort roles or open a user from the row actions."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

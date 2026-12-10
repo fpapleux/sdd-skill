@@ -1,0 +1,43 @@
+{
+  "id": "ecommerce/shipments/shipment-tracking-detail",
+  "area": "Ecommerce",
+  "purpose": "Shipments",
+  "name": "Shipment tracking detail",
+  "bestFor": "Check carrier, ETA, route and current stage before reading the scan history.",
+  "template": "DetailPage",
+  "blockIds": [
+    "ecommerce/shipments/shipment-tracking-summary",
+    "ecommerce/shipments/shipment-progress",
+    "ecommerce/shipments/shipment-activity-timeline",
+    "shared/record-detail-header",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu",
+    "shared/progress-milestones",
+    "shared/event-timeline"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ecommerce/shipments/shipment-tracking-detail",
+  "contract": {
+    "regions": ["tracking beside progress", "timeline"],
+    "cards": ["Route and milestone cards precede a full-width event timeline."],
+    "fields": [
+      "ETA before route fields; milestones in sequence, scans reverse chronological."
+    ],
+    "actions": [
+      "Read the current milestone, then open the header action to edit the shipping label."
+    ],
+    "variants": ["Project-specific values and labels in the named regions."],
+    "slots": ["tracking", "progress", "timeline"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Read the current milestone, then open the header action to edit the shipping label."
+    ],
+    "keyboard": [
+      "Tab follows region order; buttons and menu items support keyboard activation."
+    ],
+    "responsive": [
+      "Side-by-side regions stack in reading order on narrow screens."
+    ]
+  }
+}

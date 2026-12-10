@@ -1,0 +1,40 @@
+{
+  "id": "pages/errors/service-failure-or-maintenance",
+  "area": "Pages",
+  "purpose": "Errors",
+  "name": "Service failure or maintenance",
+  "bestFor": "Review service interruptions and run the appropriate recovery action.",
+  "template": "AuthPage",
+  "blockIds": [
+    "shared/status-and-recovery-card",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/pages/errors/service-failure-or-maintenance",
+  "contract": {
+    "regions": ["example", "recovery"],
+    "cards": [
+      "Gallery status selection for 500, 503",
+      "Centered status, explanation and context-specific recovery action"
+    ],
+    "fields": [
+      "Gallery status selection for 500, 503",
+      "Centered status, explanation and context-specific recovery action"
+    ],
+    "actions": ["Select a status and follow its recovery action."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["example", "recovery"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Select a status and follow its recovery action."],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

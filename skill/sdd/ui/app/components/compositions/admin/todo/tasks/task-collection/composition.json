@@ -1,0 +1,44 @@
+{
+  "id": "todo/tasks/task-collection",
+  "area": "Todo",
+  "purpose": "Tasks",
+  "name": "Task collection",
+  "bestFor": "Organize personal tasks by due date, importance and completion.",
+  "template": "ListPage",
+  "blockIds": [
+    "shared/list-toolbar",
+    "shared/stage-board",
+    "shared/calendar-or-timeline-workspace",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/todo/tasks/task-collection",
+  "contract": {
+    "regions": ["collection"],
+    "cards": [
+      "Task search, scope and view controls above list, board stages or calendar"
+    ],
+    "fields": [
+      "Task search, scope and view controls above list, board stages or calendar"
+    ],
+    "actions": [
+      "Search tasks, select a scope, switch views, complete tasks or drag between board stages."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["collection"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Search tasks, select a scope, switch views, complete tasks or drag between board stages."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

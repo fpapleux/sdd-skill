@@ -1,0 +1,9 @@
+{
+  "id": "shared/list-toolbar",
+  "entry": "index.tsx",
+  "placement": "Above the results, below collection choices.",
+  "areas": ["Admin screens"],
+  "name": "List toolbar",
+  "contains": "Search, collection or status controls, filters, and list actions",
+  "bestFor": "Refining results above a list or table"
+}

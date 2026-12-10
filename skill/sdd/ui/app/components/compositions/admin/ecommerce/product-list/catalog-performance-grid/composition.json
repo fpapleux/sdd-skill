@@ -1,0 +1,33 @@
+{
+  "id": "ecommerce/product-list/catalog-performance-grid",
+  "area": "Ecommerce",
+  "purpose": "Product list",
+  "name": "Catalog performance grid",
+  "bestFor": "Reviewing catalog performance while browsing products.",
+  "template": "ListPage",
+  "blockIds": [
+    "ecommerce/products/product-filter-panel",
+    "ecommerce/products/inventory-card",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ecommerce/product-list/catalog-performance-grid",
+  "contract": {
+    "regions": [
+      "Header action, KPI strip, then search and filters above product cards. Each card combines product media and identity with a panel for the selected product's metrics."
+    ],
+    "cards": ["Metric group above grid; metrics inside selected product card"],
+    "fields": ["Product metrics grouped below identity"],
+    "actions": ["Page header and local metrics action"],
+    "variants": ["Catalog performance grid"],
+    "slots": ["kpis", "filters", "cards"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Filter cards and select a product to view its metrics"],
+    "keyboard": [
+      "Tab through controls in reading order; Enter or Space activates actions."
+    ],
+    "responsive": ["Grid regions stack in source order on narrow screens."]
+  }
+}

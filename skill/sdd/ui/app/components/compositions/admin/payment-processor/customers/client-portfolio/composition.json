@@ -1,0 +1,45 @@
+{
+  "id": "payment-processor/customers/client-portfolio",
+  "area": "Payment Processor",
+  "purpose": "Customers",
+  "name": "Client portfolio",
+  "bestFor": "Review client engagements with their billing terms and project payments.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/list-toolbar",
+    "shared/results-table",
+    "shared/form-section-card",
+    "shared/event-timeline",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/payment-processor/customers/client-portfolio",
+  "contract": {
+    "regions": ["client", "work", "payments"],
+    "fields": [
+      "Cedar Assembly with Account lead, Terms, Balance",
+      "Engagements with Project, Owner, Fee, status",
+      "Payment history in timestamp order"
+    ],
+    "cards": [
+      "Cedar Assembly with Account lead, Terms, Balance",
+      "Engagements with Project, Owner, Fee, status",
+      "Payment history in timestamp order"
+    ],
+    "actions": ["Select an engagement to inspect its billing scope."],
+    "variants": [
+      "Bind project records and permitted actions to the client, work, payments slots."
+    ],
+    "slots": ["client", "work", "payments"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Select an engagement to inspect its billing scope."],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

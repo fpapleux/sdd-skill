@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/shipments/shipment-tracking-summary",
+  "entry": "index.tsx",
+  "placement": "Carrier and ETA above the stage and history cards.",
+  "areas": ["Ecommerce"],
+  "name": "Shipment tracking summary",
+  "contains": "Carrier, service, estimated delivery, route, and current hub",
+  "bestFor": "Answering where a shipment is and when it is expected"
+}

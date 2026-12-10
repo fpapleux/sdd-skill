@@ -150,3 +150,17 @@ outcome:
 drift. Go through each listed file with the operator: keep the project's
 version, take the new one, or merge them. Then show the gallery and
 `SDD approve design`, which clears the list.
+
+## Admin screen choices
+
+Open the installed `ADMIN-CATALOG.md` and present the choices for the screen
+purpose with their preview links. Record the operator's choice and the project
+data, actions and labels for its named slots in the page spec. The page owns
+the named template. Verify the resulting page against the selected preview in
+both ready and exceptional states. When no option fits, record the missing
+purpose or slot and propose a design change.
+
+For an existing SDD app, capture the page's fields, links and interactions
+before UI update. Review kept files and clashes with the operator, bind the
+same project data and handlers to the selected slots, and compare the migrated
+page with the captured behavior before requesting design approval.

@@ -1,0 +1,47 @@
+{
+  "id": "developers/dev-tools/event-and-log-explorer",
+  "area": "Developers",
+  "purpose": "Dev Tools",
+  "name": "Event and log explorer",
+  "bestFor": "Filter developer events and inspect selected event details.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/filter-sidebar",
+    "shared/results-table",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/developers/dev-tools/event-and-log-explorer",
+  "contract": {
+    "regions": ["filters", "events", "details"],
+    "cards": [
+      "Severity and identity filters beside the event table",
+      "Time-stamped event table with selectable IDs",
+      "Separate selected-event details below the table"
+    ],
+    "fields": [
+      "Severity and identity filters beside the event table",
+      "Time-stamped event table with selectable IDs",
+      "Separate selected-event details below the table"
+    ],
+    "actions": [
+      "Filter by severity or event ID, then select an event to inspect its message."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["filters", "events", "details"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Filter by severity or event ID, then select an event to inspect its message."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

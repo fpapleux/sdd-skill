@@ -1,0 +1,39 @@
+{
+  "id": "ai-chat-app/workflows-and-automations/workflow-builder",
+  "area": "AI Chat App",
+  "purpose": "Workflows And Automations",
+  "name": "Workflow builder",
+  "bestFor": "Configure a workflow step while its ordered workspace stays visible.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ai-chat-app/workflows-and-automations/workflow-builder",
+  "contract": {
+    "regions": ["steps", "configuration"],
+    "cards": [
+      "Step selection above the active content",
+      "Selected step label and editable instruction"
+    ],
+    "fields": [
+      "Step selection above the active content",
+      "Selected step label and editable instruction"
+    ],
+    "actions": ["Choose a step and update its saved instruction."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["steps", "configuration"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Choose a step and update its saved instruction."],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

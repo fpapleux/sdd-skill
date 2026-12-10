@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/dashboard/metric-sparkline-card",
+  "entry": "index.tsx",
+  "placement": "compact trend",
+  "areas": ["Ecommerce"],
+  "name": "Metric sparkline card",
+  "contains": "Card, one value, a trend indicator, and a compact chart",
+  "bestFor": "Showing a single metric and its recent movement in a small slot"
+}

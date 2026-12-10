@@ -1,0 +1,44 @@
+{
+  "id": "workspaces/media-motion/transcript-led-editor",
+  "area": "Workspaces",
+  "purpose": "Media Motion",
+  "name": "Transcript-led editor",
+  "bestFor": "Edit spoken passages alongside playback and their timed cues.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/track-timeline",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/workspaces/media-motion/transcript-led-editor",
+  "contract": {
+    "regions": ["transcript", "playback"],
+    "cards": [
+      "Timestamped passages with selected text editor",
+      "Transport and time ruler over sequence and cue lanes"
+    ],
+    "fields": [
+      "Timestamped passages with selected text editor",
+      "Transport and time ruler over sequence and cue lanes"
+    ],
+    "actions": [
+      "Choose a passage to seek its cue and edit the selected transcript."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["transcript", "playback"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Choose a passage to seek its cue and edit the selected transcript."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

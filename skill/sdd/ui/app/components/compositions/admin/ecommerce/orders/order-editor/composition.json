@@ -1,0 +1,45 @@
+{
+  "id": "ecommerce/orders/order-editor",
+  "area": "Ecommerce",
+  "purpose": "Orders",
+  "name": "Order editor",
+  "bestFor": "Choose products with a persistent line summary, then enter delivery details.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/step-navigation",
+    "ecommerce/orders/order-product-picker",
+    "ecommerce/orders/order-line-summary",
+    "shared/form-section-card",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu",
+    "shared/progress-milestones",
+    "shared/list-toolbar"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ecommerce/orders/order-editor",
+  "contract": {
+    "regions": ["editor with secondary summary"],
+    "cards": [
+      "Product picker switches to delivery fields beside a persistent totals card."
+    ],
+    "fields": [
+      "SKU, availability and unit price beside add; quantities directly above total."
+    ],
+    "actions": [
+      "Search SKUs, add or adjust quantities, enter customer details and submit the order."
+    ],
+    "variants": ["Project-specific values and labels in the named regions."],
+    "slots": ["editor", "summary"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Search SKUs, add or adjust quantities, enter customer details and submit the order."
+    ],
+    "keyboard": [
+      "Tab follows region order; buttons and menu items support keyboard activation."
+    ],
+    "responsive": [
+      "Side-by-side regions stack in reading order on narrow screens."
+    ]
+  }
+}

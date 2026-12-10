@@ -1,0 +1,46 @@
+{
+  "id": "payment-processor/transactions/processor-investigation",
+  "area": "Payment Processor",
+  "purpose": "Transactions",
+  "name": "Processor investigation",
+  "bestFor": "Investigate a captured charge using processor context, risk evidence and notes.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/activity-and-health-panel",
+    "shared/notes-and-comments",
+    "shared/event-timeline",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/payment-processor/transactions/processor-investigation",
+  "contract": {
+    "regions": ["charge", "processor", "risk", "notes"],
+    "fields": [
+      "TX-721 · Captured with Amount, Customer, Reference",
+      "Processor context with Network, Authorization, Settlement",
+      "Risk checks with Low risk status and expandable events",
+      "Internal notes with entry below the event history"
+    ],
+    "cards": [
+      "TX-721 · Captured with Amount, Customer, Reference",
+      "Processor context with Network, Authorization, Settlement",
+      "Risk checks with Low risk status and expandable events",
+      "Internal notes with entry below the event history"
+    ],
+    "actions": ["Expand a risk check or append a review note."],
+    "variants": [
+      "Bind project records and permitted actions to the charge, processor, risk, notes slots."
+    ],
+    "slots": ["charge", "processor", "risk", "notes"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Expand a risk check or append a review note."],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "id": "ecommerce/product-edit/grouped-product-editor",
+  "area": "Ecommerce",
+  "purpose": "Product edit",
+  "name": "Grouped product editor",
+  "bestFor": "Editing multiple areas of a product in one view.",
+  "template": "DetailPage",
+  "blockIds": [
+    "ecommerce/products/product-basics-form",
+    "ecommerce/products/product-pricing-form",
+    "ecommerce/products/product-variant-editor",
+    "shared/labelled-switch-field",
+    "shared/amount-field",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ecommerce/product-edit/grouped-product-editor",
+  "contract": {
+    "regions": [
+      "Save and draft actions in the header. Main content groups identity, media, and variants in cards. A secondary column holds pricing and related settings."
+    ],
+    "cards": [
+      "Identity, media and variants as sibling cards; pricing and settings separately"
+    ],
+    "fields": ["Switch before label; related currency fields grouped"],
+    "actions": ["Save and draft in page header"],
+    "variants": ["Grouped product editor"],
+    "slots": ["identity", "media", "variants", "pricing", "settings"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Edit identity, media, variants, stock and pricing; save or save draft"
+    ],
+    "keyboard": [
+      "Tab through controls in reading order; Enter or Space activates actions."
+    ],
+    "responsive": ["Grid regions stack in source order on narrow screens."]
+  }
+}

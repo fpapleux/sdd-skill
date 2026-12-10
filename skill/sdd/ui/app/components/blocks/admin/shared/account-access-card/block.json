@@ -1,0 +1,9 @@
+{
+  "name": "Account access card",
+  "contains": "Heading, credential or identity fields, primary action, and navigation to related access screens",
+  "bestFor": "Sign-in, registration, and recovery",
+  "id": "shared/account-access-card",
+  "entry": "index.tsx",
+  "placement": "Within the access template card, place related navigation after submission.",
+  "areas": ["Pages"]
+}

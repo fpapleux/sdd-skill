@@ -1,0 +1,9 @@
+{
+  "name": "Composer",
+  "contains": "Prompt input, context attachments, model or mode controls, submission",
+  "bestFor": "Starting tasks or continuing a conversation",
+  "id": "shared/composer",
+  "entry": "index.tsx",
+  "placement": "Keep the prompt above context, model and submit controls.",
+  "areas": ["AI Chat App"]
+}

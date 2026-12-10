@@ -1,0 +1,51 @@
+{
+  "id": "workspaces/3d-materials/scene-assembly",
+  "area": "Workspaces",
+  "purpose": "3D Materials",
+  "name": "Scene assembly",
+  "bestFor": "Arrange world assets around the viewport with material settings and an animation timeline.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/page-layer-or-object-navigator",
+    "shared/canvas-viewport",
+    "shared/selection-inspector",
+    "shared/track-timeline",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/workspaces/3d-materials/scene-assembly",
+  "contract": {
+    "regions": ["assets", "viewport", "materials", "animation"],
+    "cards": [
+      "Collapsible World tree with active item selection",
+      "Zoomable scene viewport with selectable objects",
+      "Selected identity and editable material settings",
+      "Transport and time ruler over sequence and cue lanes"
+    ],
+    "fields": [
+      "Collapsible World tree with active item selection",
+      "Zoomable scene viewport with selectable objects",
+      "Selected identity and editable material settings",
+      "Transport and time ruler over sequence and cue lanes"
+    ],
+    "actions": [
+      "Select a world object and adjust its material or seek its animation cue."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["assets", "viewport", "materials", "animation"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Select a world object and adjust its material or seek its animation cue."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

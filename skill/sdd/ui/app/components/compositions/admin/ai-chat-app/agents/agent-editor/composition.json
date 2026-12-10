@@ -1,0 +1,49 @@
+{
+  "id": "ai-chat-app/agents/agent-editor",
+  "area": "AI Chat App",
+  "purpose": "Agents",
+  "name": "Agent editor",
+  "bestFor": "Edit agent instructions, integrations and skills beside a test surface.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/detail-navigation",
+    "shared/composer",
+    "shared/message-thread",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu",
+    "shared/labelled-switch-field"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ai-chat-app/agents/agent-editor",
+  "contract": {
+    "regions": ["settings", "test", "output"],
+    "cards": [
+      "Section tabs for Instructions, Integrations, Skills",
+      "Prompt followed by model, context and submit controls",
+      "Chronological author, timestamp and message transcript"
+    ],
+    "fields": [
+      "Section tabs for Instructions, Integrations, Skills",
+      "Prompt followed by model, context and submit controls",
+      "Chronological author, timestamp and message transcript"
+    ],
+    "actions": [
+      "Edit an instruction and submit a test prompt with that context."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["settings", "test", "output"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Edit an instruction and submit a test prompt with that context."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "Credential summary",
+  "contains": "Environment, masked value, metadata and authorized controls",
+  "bestFor": "Presenting credential status in developer settings",
+  "id": "shared/credential-summary",
+  "entry": "index.tsx",
+  "placement": "Within the current environment’s credentials section.",
+  "areas": ["Developers"]
+}

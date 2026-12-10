@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/orders/order-detail-summary",
+  "entry": "index.tsx",
+  "placement": "First information card in the order detail.",
+  "areas": ["Ecommerce"],
+  "name": "Order detail summary",
+  "contains": "Order identifiers, dates, source, status, and settlement fields",
+  "bestFor": "Giving a sales or support operator the core order context"
+}

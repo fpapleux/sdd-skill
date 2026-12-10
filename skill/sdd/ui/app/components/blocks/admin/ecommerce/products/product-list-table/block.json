@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/products/product-list-table",
+  "name": "Product List Table",
+  "contains": "Collection tabs above a search and filter toolbar, sortable table, leading thumbnail-and-name cell, and trailing row actions",
+  "bestFor": "Browsing a catalog where visual recognition and comparison across rows both matter",
+  "placement": "Collection controls, toolbar, column management and table in that order.",
+  "areas": ["Ecommerce"],
+  "entry": "index.tsx"
+}

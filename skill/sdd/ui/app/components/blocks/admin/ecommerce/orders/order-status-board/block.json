@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/orders/order-status-board",
+  "entry": "index.tsx",
+  "placement": "Nested order cards under current fulfillment stage.",
+  "areas": ["Ecommerce"],
+  "name": "Order status board",
+  "contains": "Status columns, order cards, and column actions",
+  "bestFor": "Scanning order queues by stage"
+}

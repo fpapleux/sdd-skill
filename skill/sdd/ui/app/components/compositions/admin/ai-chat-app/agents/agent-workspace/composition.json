@@ -1,0 +1,43 @@
+{
+  "id": "ai-chat-app/agents/agent-workspace",
+  "area": "AI Chat App",
+  "purpose": "Agents",
+  "name": "Agent workspace",
+  "bestFor": "Review an agent’s availability, configuration and recent activity.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/detail-navigation",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu",
+    "shared/labelled-switch-field"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ai-chat-app/agents/agent-workspace",
+  "contract": {
+    "regions": ["identity", "settings", "activity"],
+    "cards": [
+      "Agent identity and availability control",
+      "Section tabs for Configuration, Skills",
+      "Recent execution timestamps and results"
+    ],
+    "fields": [
+      "Agent identity and availability control",
+      "Section tabs for Configuration, Skills",
+      "Recent execution timestamps and results"
+    ],
+    "actions": ["Update availability and switch configuration tabs."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["identity", "settings", "activity"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Update availability and switch configuration tabs."],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

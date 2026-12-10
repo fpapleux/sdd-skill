@@ -1,0 +1,51 @@
+{
+  "id": "payment-processor/invoices/form-and-preview",
+  "area": "Payment Processor",
+  "purpose": "Invoices",
+  "name": "Form and preview",
+  "bestFor": "Edit invoice fields alongside a live document preview.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/form-section-card",
+    "shared/results-table",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu",
+    "shared/repeating-field-group"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/payment-processor/invoices/form-and-preview",
+  "contract": {
+    "regions": ["parties", "items", "settlement", "preview"],
+    "fields": [
+      "Sender identity and billing recipient",
+      "Repeatable service lines with description, quantity and unit rate.",
+      "Due date and calculated USD balance",
+      "Live invoice document mirrors sender, client, due date, service and total"
+    ],
+    "cards": [
+      "Sender identity and billing recipient",
+      "Service description, quantity and unit rate",
+      "Due date and calculated USD balance",
+      "Live invoice document mirrors sender, client, due date, service and total"
+    ],
+    "actions": [
+      "Edit quantities and rate to recalculate the balance. Save the validated draft.",
+      "Add or remove invoice lines and recalculate the balance."
+    ],
+    "variants": [
+      "Bind project records and permitted actions to the parties, items, settlement, preview slots."
+    ],
+    "slots": ["form", "parties", "items", "settlement", "preview"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Edit quantities and rate to recalculate the balance. Save the validated draft."
+    ],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

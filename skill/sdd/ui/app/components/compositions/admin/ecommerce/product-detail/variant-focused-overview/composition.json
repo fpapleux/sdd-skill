@@ -1,0 +1,32 @@
+{
+  "id": "ecommerce/product-detail/variant-focused-overview",
+  "area": "Ecommerce",
+  "purpose": "Product detail",
+  "name": "Variant-focused overview",
+  "bestFor": "Reviewing and managing a product with several variants.",
+  "template": "DetailPage",
+  "blockIds": [
+    "ecommerce/products/product-detail-tabs",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ecommerce/product-detail/variant-focused-overview",
+  "contract": {
+    "regions": [
+      "Identity, status, and variant actions in the header, then tabs. Media sits beside stock metric cards and a lineup of variant cards. Selecting a variant updates the media focus and selected context."
+    ],
+    "cards": ["Variant controls alongside stock metrics"],
+    "fields": ["Variant labels, selected media and quantities"],
+    "actions": ["Product header and variant lineup"],
+    "variants": ["Variant-focused overview"],
+    "slots": ["media", "stockMetrics", "variantLineup", "activity"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Select a variant to change media and stock context"],
+    "keyboard": [
+      "Tab through controls in reading order; Enter or Space activates actions."
+    ],
+    "responsive": ["Grid regions stack in source order on narrow screens."]
+  }
+}

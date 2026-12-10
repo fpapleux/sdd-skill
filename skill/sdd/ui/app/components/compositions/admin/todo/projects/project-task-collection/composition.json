@@ -1,0 +1,46 @@
+{
+  "id": "todo/projects/project-task-collection",
+  "area": "Todo",
+  "purpose": "Projects",
+  "name": "Project task collection",
+  "bestFor": "Review the editorial project and complete its active tasks.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/list-toolbar",
+    "shared/stage-board",
+    "shared/calendar-or-timeline-workspace",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/todo/projects/project-task-collection",
+  "contract": {
+    "regions": ["project", "collection"],
+    "cards": [
+      "Project identity and live summary above its task controls",
+      "Task search, scope and view controls above list, board stages or calendar"
+    ],
+    "fields": [
+      "Project identity and live summary above its task controls",
+      "Task search, scope and view controls above list, board stages or calendar"
+    ],
+    "actions": [
+      "Change a task to update the project completion count and its board stage."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["project", "collection"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Change a task to update the project completion count and its board stage."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

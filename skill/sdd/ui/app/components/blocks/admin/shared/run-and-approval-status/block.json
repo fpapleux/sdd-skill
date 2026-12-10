@@ -1,0 +1,9 @@
+{
+  "name": "Run and approval status",
+  "contains": "Ordered steps, pending decision, activity state and result",
+  "bestFor": "Reviewing an automation, workflow, or agent run",
+  "id": "shared/run-and-approval-status",
+  "entry": "index.tsx",
+  "placement": "Place ordered stages before the selected stage context and permitted decision.",
+  "areas": ["Admin screens"]
+}

@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/dashboard/channel-performance",
+  "entry": "index.tsx",
+  "placement": "ranked sales channels",
+  "areas": ["Ecommerce"],
+  "name": "Channel performance",
+  "contains": "Card, channel legend, ranked rows, and counts or percentages",
+  "bestFor": "Comparing the contribution of sales or acquisition channels"
+}

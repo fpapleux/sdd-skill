@@ -1,0 +1,48 @@
+{
+  "id": "payment-processor/subscriptions/subscription-health",
+  "area": "Payment Processor",
+  "purpose": "Subscriptions",
+  "name": "Subscription health",
+  "bestFor": "Spot past-due subscriptions and inspect upcoming renewals.",
+  "template": "DashboardPage",
+  "blockIds": [
+    "shared/kpi-strip",
+    "shared/list-toolbar",
+    "shared/results-table",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu",
+    "shared/record-row-actions"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/payment-processor/subscriptions/subscription-health",
+  "contract": {
+    "regions": ["health", "subscriptions"],
+    "fields": [
+      "Metric cards for Active subscriptions, At-risk revenue, Next renewal",
+      "Subscriptions with Plan, Subscriber, Amount, Renews, status"
+    ],
+    "cards": [
+      "Metric cards for Active subscriptions, At-risk revenue, Next renewal",
+      "Subscriptions with Plan, Subscriber, Amount, Renews, status"
+    ],
+    "actions": [
+      "Filter plan rows to Past due and inspect the affected subscriber.",
+      "Open the row action menu and choose View subscription details."
+    ],
+    "variants": [
+      "Bind project records and permitted actions to the health, subscriptions slots."
+    ],
+    "slots": ["health", "subscriptions"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Filter plan rows to Past due and inspect the affected subscriber."
+    ],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

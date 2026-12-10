@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/dashboard/activity-feed",
+  "entry": "index.tsx",
+  "placement": "Activity region below operational summaries.",
+  "areas": ["Ecommerce"],
+  "name": "Activity feed",
+  "contains": "Card, list of timestamped events, and actor labels or avatars",
+  "bestFor": "Answering what changed recently and who acted"
+}

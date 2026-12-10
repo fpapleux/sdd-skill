@@ -1,0 +1,48 @@
+{
+  "id": "project-management/dashboard/delivery-overview",
+  "area": "Project Management",
+  "purpose": "Dashboard",
+  "name": "Delivery overview",
+  "bestFor": "Review sprint health, budget, milestones and current delivery work.",
+  "template": "DashboardPage",
+  "blockIds": [
+    "shared/activity-and-health-panel",
+    "shared/metric-card",
+    "shared/progress-milestones",
+    "shared/list-toolbar",
+    "shared/results-table",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/project-management/dashboard/delivery-overview",
+  "contract": {
+    "regions": ["sprint", "budget", "milestones", "currentWork"],
+    "fields": [
+      "Sprint health with On track status and expandable events",
+      "Budget available with value and trend over of $40,000 allocation",
+      "Ordered delivery milestones with current stage",
+      "Current work with Issue, Owner, Due, Priority, status"
+    ],
+    "cards": [
+      "Sprint health with On track status and expandable events",
+      "Budget available with value and trend over of $40,000 allocation",
+      "Ordered delivery milestones with current stage",
+      "Current work with Issue, Owner, Due, Priority, status"
+    ],
+    "actions": ["Expand a sprint event or open a current issue."],
+    "variants": [
+      "Bind project records and permitted actions to the sprint, budget, milestones, currentWork slots."
+    ],
+    "slots": ["sprint", "budget", "milestones", "currentWork"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Expand a sprint event or open a current issue."],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

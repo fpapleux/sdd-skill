@@ -1,0 +1,9 @@
+{
+  "id": "shared/stage-board",
+  "entry": "index.tsx",
+  "placement": "One column per stage, with stage controls before its record cards.",
+  "areas": ["Admin screens"],
+  "name": "Stage board",
+  "contains": "Stage heading and count, record cards, stage actions, and move controls",
+  "bestFor": "Handling orders, issues, tasks, or pipeline records by stage"
+}

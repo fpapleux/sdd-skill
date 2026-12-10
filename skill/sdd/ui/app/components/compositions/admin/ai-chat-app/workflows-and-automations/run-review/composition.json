@@ -1,0 +1,41 @@
+{
+  "id": "ai-chat-app/workflows-and-automations/run-review",
+  "area": "AI Chat App",
+  "purpose": "Workflows And Automations",
+  "name": "Run review",
+  "bestFor": "Review agent output and make the editorial decision for a run.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/artifact-pane",
+    "shared/run-and-approval-status",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ai-chat-app/workflows-and-automations/run-review",
+  "contract": {
+    "regions": ["results", "decision"],
+    "cards": [
+      "Agent results with Draft, Citations representations",
+      "Stage sequence with selected result and approval action"
+    ],
+    "fields": [
+      "Agent results with Draft, Citations representations",
+      "Stage sequence with selected result and approval action"
+    ],
+    "actions": ["Inspect the agent result and approve the pending draft."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["results", "decision"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Inspect the agent result and approve the pending draft."],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

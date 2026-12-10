@@ -1,0 +1,35 @@
+{
+  "id": "project-management/teams-and-members/member-cards",
+  "area": "Project Management",
+  "purpose": "Teams And Members",
+  "name": "Member cards",
+  "bestFor": "Browse individual members by team, role and availability.",
+  "template": "ListPage",
+  "blockIds": [
+    "shared/list-toolbar",
+    "shared/record-card",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/project-management/teams-and-members/member-cards",
+  "contract": {
+    "regions": ["directory"],
+    "fields": ["Team members with Member, Team, Role, Assigned, status"],
+    "cards": ["Team members with Member, Team, Role, Assigned, status"],
+    "actions": ["Search a member or team and filter by availability."],
+    "variants": [
+      "Bind project records and permitted actions to the directory slots."
+    ],
+    "slots": ["directory"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Search a member or team and filter by availability."],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

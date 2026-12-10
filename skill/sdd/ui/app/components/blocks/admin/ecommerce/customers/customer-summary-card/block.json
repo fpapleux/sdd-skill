@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/customers/customer-summary-card",
+  "entry": "index.tsx",
+  "placement": "Grid result immediately below customer search.",
+  "areas": ["Ecommerce"],
+  "name": "Customer summary card",
+  "contains": "Name, identity or contact summary, order count, average order, and latest order",
+  "bestFor": "Comparing customer accounts in a grid"
+}

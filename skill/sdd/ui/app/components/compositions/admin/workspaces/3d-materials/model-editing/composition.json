@@ -1,0 +1,48 @@
+{
+  "id": "workspaces/3d-materials/model-editing",
+  "area": "Workspaces",
+  "purpose": "3D Materials",
+  "name": "Model editing",
+  "bestFor": "Edit a model with object navigation, central viewport and transform inspector.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/page-layer-or-object-navigator",
+    "shared/canvas-viewport",
+    "shared/selection-inspector",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/workspaces/3d-materials/model-editing",
+  "contract": {
+    "regions": ["navigation", "viewport", "properties"],
+    "cards": [
+      "Collapsible Model objects tree with active item selection",
+      "Zoomable viewport with selectable objects",
+      "Selected identity and editable transform"
+    ],
+    "fields": [
+      "Collapsible Model objects tree with active item selection",
+      "Zoomable viewport with selectable objects",
+      "Selected identity and editable transform"
+    ],
+    "actions": [
+      "Select a model objects item and edit its transform in the inspector."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["navigation", "viewport", "properties"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Select a model objects item and edit its transform in the inspector."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

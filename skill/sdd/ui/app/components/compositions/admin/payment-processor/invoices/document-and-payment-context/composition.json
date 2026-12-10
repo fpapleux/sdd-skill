@@ -1,0 +1,41 @@
+{
+  "id": "payment-processor/invoices/document-and-payment-context",
+  "area": "Payment Processor",
+  "purpose": "Invoices",
+  "name": "Document and payment context",
+  "bestFor": "Read the issued invoice with its payment method and settlement history.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/results-table",
+    "shared/activity-and-health-panel",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/payment-processor/invoices/document-and-payment-context",
+  "contract": {
+    "regions": ["document", "payment"],
+    "fields": [
+      "Invoice document with line-item amount and total",
+      "Payment context with Paid status and expandable events"
+    ],
+    "cards": [
+      "Invoice document with line-item amount and total",
+      "Payment context with Paid status and expandable events"
+    ],
+    "actions": ["Inspect payment events and their processor context."],
+    "variants": [
+      "Bind project records and permitted actions to the document, payment slots."
+    ],
+    "slots": ["document", "payment"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Inspect payment events and their processor context."],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

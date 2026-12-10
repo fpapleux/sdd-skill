@@ -1,0 +1,39 @@
+{
+  "id": "payment-processor/invoices/split-preview",
+  "area": "Payment Processor",
+  "purpose": "Invoices",
+  "name": "Split preview",
+  "bestFor": "Select an invoice and read its document while keeping the register visible.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/selection-and-detail-panes",
+    "shared/results-table",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/payment-processor/invoices/split-preview",
+  "contract": {
+    "regions": ["invoices"],
+    "fields": ["Invoice selection beside complete invoice document"],
+    "cards": ["Invoice selection beside complete invoice document"],
+    "actions": [
+      "Select INV-2042 to update the client, line items and total in the document pane."
+    ],
+    "variants": [
+      "Bind project records and permitted actions to the invoices slots."
+    ],
+    "slots": ["invoices"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Select INV-2042 to update the client, line items and total in the document pane."
+    ],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

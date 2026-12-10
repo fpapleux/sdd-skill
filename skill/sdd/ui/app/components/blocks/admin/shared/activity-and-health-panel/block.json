@@ -1,0 +1,9 @@
+{
+  "name": "Activity and health panel",
+  "contains": "Status summary, recent events or exceptions, and detail action",
+  "bestFor": "Monitoring fulfillment, processor health, runs, or delivery",
+  "id": "shared/activity-and-health-panel",
+  "entry": "index.tsx",
+  "placement": "Keep high-level health, events and their details together.",
+  "areas": ["Admin screens"]
+}

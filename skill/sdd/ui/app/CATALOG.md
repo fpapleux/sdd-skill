@@ -166,3 +166,9 @@ Inside a `Form`, every control goes in a `FormField`.
   modals, toasts, tables, field layouts.
 - Changing a component, a template or the theme to make one page work:
   that is a design change (see `UI-RULES.md`).
+
+## Admin screens
+
+Choose a screen purpose in the [admin composition catalog](ADMIN-CATALOG.md).
+Each option has a preview in the [admin gallery](/gallery/admin), fixed regions,
+and named slots. Its [block index](ADMIN-BLOCKS.md) identifies reusable parts.

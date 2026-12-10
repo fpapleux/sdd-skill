@@ -1,0 +1,45 @@
+{
+  "id": "original/settings/settings-form",
+  "area": "Original",
+  "purpose": "Settings",
+  "name": "Settings form",
+  "bestFor": "Manage workspace identity and locale from a named settings section.",
+  "template": "DetailPage",
+  "blockIds": [
+    "settings/settings-navigation",
+    "shared/form-section-card",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/original/settings/settings-form",
+  "contract": {
+    "regions": ["navigation", "fields"],
+    "cards": [
+      "Links to general, billing, connected apps and notifications with current page identified",
+      "Workspace title and locale fields above section save action"
+    ],
+    "fields": [
+      "Links to general, billing, connected apps and notifications with current page identified",
+      "Workspace title and locale fields above section save action"
+    ],
+    "actions": [
+      "Navigate settings sections, edit workspace name and locale, and save."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["navigation", "fields"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Navigate settings sections, edit workspace name and locale, and save."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

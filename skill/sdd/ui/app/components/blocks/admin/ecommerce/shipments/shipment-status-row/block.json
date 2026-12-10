@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/shipments/shipment-status-row",
+  "entry": "index.tsx",
+  "placement": "Shipment queue result, latest update after its linked identity.",
+  "areas": ["Ecommerce"],
+  "name": "Shipment status row",
+  "contains": "Shipment identity, status, and latest delivery update",
+  "bestFor": "Scanning many shipments in a list"
+}

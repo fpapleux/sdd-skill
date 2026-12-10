@@ -17,6 +17,8 @@ export type Column<T> = {
   /** A unique key; also the row field shown when there is no `cell`. */
   key: string
   header: string
+  onSort?: () => void
+  sortDirection?: "ascending" | "descending" | "none"
   cell?: (row: T) => React.ReactNode
   align?: "start" | "end"
 }
@@ -85,8 +87,29 @@ export function DataTable<T>({
         <TableHeader>
           <TableRow>
             {columns.map((column) => (
-              <TableHead key={column.key} className={align(column)}>
-                {column.header}
+              <TableHead
+                key={column.key}
+                className={align(column)}
+                aria-sort={column.sortDirection}
+              >
+                {column.onSort ? (
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1 font-medium"
+                    onClick={column.onSort}
+                  >
+                    {column.header}
+                    <span aria-hidden="true">
+                      {column.sortDirection === "descending"
+                        ? "↓"
+                        : column.sortDirection === "ascending"
+                          ? "↑"
+                          : "↕"}
+                    </span>
+                  </button>
+                ) : (
+                  column.header
+                )}
               </TableHead>
             ))}
           </TableRow>

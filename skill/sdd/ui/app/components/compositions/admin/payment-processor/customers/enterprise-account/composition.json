@@ -1,0 +1,48 @@
+{
+  "id": "payment-processor/customers/enterprise-account",
+  "area": "Payment Processor",
+  "purpose": "Customers",
+  "name": "Enterprise account",
+  "bestFor": "Review organization-wide billing and related cost centers.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/kpi-strip",
+    "shared/list-toolbar",
+    "shared/results-table",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/payment-processor/customers/enterprise-account",
+  "contract": {
+    "regions": ["organization", "metrics", "units"],
+    "fields": [
+      "Cedar Assembly Group with Agreement, Contract owner, Renewal",
+      "Metric cards for Contract value, Cost centers, Seats",
+      "Cost centers with Unit, Billing owner, Seats, status"
+    ],
+    "cards": [
+      "Cedar Assembly Group with Agreement, Contract owner, Renewal",
+      "Metric cards for Contract value, Cost centers, Seats",
+      "Cost centers with Unit, Billing owner, Seats, status"
+    ],
+    "actions": [
+      "Search related cost centers and inspect a unit’s billing owner."
+    ],
+    "variants": [
+      "Bind project records and permitted actions to the organization, metrics, units slots."
+    ],
+    "slots": ["organization", "metrics", "units"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Search related cost centers and inspect a unit’s billing owner."
+    ],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

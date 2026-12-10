@@ -1,0 +1,35 @@
+{
+  "id": "todo/manage/trash",
+  "area": "Todo",
+  "purpose": "Manage",
+  "name": "trash",
+  "bestFor": "Restore locally deleted tasks before permanent removal.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/todo/manage/trash",
+  "contract": {
+    "regions": ["trash"],
+    "cards": ["Deleted record identity, time and restore control"],
+    "fields": ["Deleted record identity, time and restore control"],
+    "actions": ["Restore a task to remove it from the deleted collection."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["trash"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Restore a task to remove it from the deleted collection."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

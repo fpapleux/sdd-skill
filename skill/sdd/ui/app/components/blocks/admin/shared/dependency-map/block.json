@@ -1,0 +1,9 @@
+{
+  "name": "Dependency map",
+  "contains": "Nodes, connectors, selection and viewport controls",
+  "bestFor": "Showing relationships and critical paths in a graph",
+  "id": "shared/dependency-map",
+  "entry": "index.tsx",
+  "placement": "Graph controls precede the connected work items and their selected dependency detail.",
+  "areas": ["Admin screens"]
+}

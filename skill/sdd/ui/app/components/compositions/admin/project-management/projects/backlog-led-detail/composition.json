@@ -1,0 +1,48 @@
+{
+  "id": "project-management/projects/backlog-led-detail",
+  "area": "Project Management",
+  "purpose": "Projects",
+  "name": "Backlog-led detail",
+  "bestFor": "Review Field atlas backlog, contributor allocations and time.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/list-toolbar",
+    "shared/results-table",
+    "shared/metric-card",
+    "shared/notes-and-comments",
+    "shared/event-timeline",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/project-management/projects/backlog-led-detail",
+  "contract": {
+    "regions": ["backlog", "contributors", "time", "notes"],
+    "fields": [
+      "Field atlas backlog with Issue, Owner, Due, Priority, status",
+      "Contributors with Research lead, Producer",
+      "Tracked effort with value and trend over this sprint",
+      "Internal notes with entry below the event history"
+    ],
+    "cards": [
+      "Field atlas backlog with Issue, Owner, Due, Priority, status",
+      "Contributors with Research lead, Producer",
+      "Tracked effort with value and trend over this sprint",
+      "Internal notes with entry below the event history"
+    ],
+    "actions": ["Filter the backlog by priority or owner and add a note."],
+    "variants": [
+      "Bind project records and permitted actions to the backlog, contributors, time, notes slots."
+    ],
+    "slots": ["backlog", "contributors", "time", "notes"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Filter the backlog by priority or owner and add a note."],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

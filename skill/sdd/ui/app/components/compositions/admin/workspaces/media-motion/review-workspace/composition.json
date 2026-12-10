@@ -1,0 +1,46 @@
+{
+  "id": "workspaces/media-motion/review-workspace",
+  "area": "Workspaces",
+  "purpose": "Media Motion",
+  "name": "Review workspace",
+  "bestFor": "Review the active clip beside comments and approval with timeline context below.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/canvas-viewport",
+    "shared/document-review-panel",
+    "shared/track-timeline",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/workspaces/media-motion/review-workspace",
+  "contract": {
+    "regions": ["preview", "review", "timeline"],
+    "cards": [
+      "Zoomable review preview with selectable objects",
+      "Comments and approval for the selected content",
+      "Transport and time ruler over sequence and cue lanes"
+    ],
+    "fields": [
+      "Zoomable review preview with selectable objects",
+      "Comments and approval for the selected content",
+      "Transport and time ruler over sequence and cue lanes"
+    ],
+    "actions": ["Select a clip and record comments or approval for that clip."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["preview", "review", "timeline"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Select a clip and record comments or approval for that clip."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

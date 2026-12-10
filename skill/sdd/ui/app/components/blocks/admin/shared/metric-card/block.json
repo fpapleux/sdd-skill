@@ -1,0 +1,9 @@
+{
+  "id": "shared/metric-card",
+  "entry": "index.tsx",
+  "placement": "Compact trend slot beside other supporting metrics.",
+  "areas": ["Admin screens"],
+  "name": "Metric card",
+  "contains": "Headline value, supporting context and optional sparkline",
+  "bestFor": "Highlighting one metric or a compact trend"
+}

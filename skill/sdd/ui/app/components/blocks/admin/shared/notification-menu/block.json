@@ -1,0 +1,9 @@
+{
+  "id": "shared/notification-menu",
+  "entry": "index.tsx",
+  "placement": "Trailing header trigger with unread count.",
+  "areas": ["Admin screens"],
+  "name": "Notification menu",
+  "contains": "Unread count, grouped alert previews, open or dismiss actions",
+  "bestFor": "Checking new alerts in the shell"
+}

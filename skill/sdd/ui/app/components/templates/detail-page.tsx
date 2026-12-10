@@ -10,13 +10,17 @@ import { PageHeader, type Crumb } from "./page-header"
  */
 export function DetailPage({
   title,
+  header,
+  badge,
   description,
   breadcrumbs,
   actions,
   aside,
   children,
 }: {
+  header?: React.ReactNode
   title: string
+  badge?: React.ReactNode
   description?: string
   breadcrumbs?: Crumb[]
   actions?: React.ReactNode
@@ -25,12 +29,15 @@ export function DetailPage({
 }) {
   return (
     <Page width="default">
-      <PageHeader
-        title={title}
-        description={description}
-        breadcrumbs={breadcrumbs}
-        actions={actions}
-      />
+      {header ?? (
+        <PageHeader
+          title={title}
+          badge={badge}
+          description={description}
+          breadcrumbs={breadcrumbs}
+          actions={actions}
+        />
+      )}
       {aside ? (
         <Grid columns="main-aside" gap="lg">
           <Stack gap="lg">{children}</Stack>

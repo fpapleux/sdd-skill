@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/products/product-basics-form",
+  "name": "Product basics form",
+  "contains": "Titled identity card with project-supplied form fields. Name, SKU, barcode, category, and description are examples.",
+  "bestFor": "Creating or editing a catalog item's core information",
+  "placement": "First card in grouped editor or first wizard step.",
+  "areas": ["Ecommerce"],
+  "entry": "index.tsx"
+}

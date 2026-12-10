@@ -1,0 +1,45 @@
+{
+  "id": "payment-processor/transactions/transaction-list",
+  "area": "Payment Processor",
+  "purpose": "Transactions",
+  "name": "Transaction list",
+  "bestFor": "Find transactions by reference, status or processing date.",
+  "template": "ListPage",
+  "blockIds": [
+    "shared/list-toolbar",
+    "shared/results-table",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu",
+    "shared/record-row-actions"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/payment-processor/transactions/transaction-list",
+  "contract": {
+    "regions": ["transactions"],
+    "fields": [
+      "Transactions with Transaction, Amount, Reference, Method, Date, status"
+    ],
+    "cards": [
+      "Transactions with Transaction, Amount, Reference, Method, Date, status"
+    ],
+    "actions": [
+      "Search a reference, filter by date and status, or open a transaction summary.",
+      "Open the row action menu and choose View transaction details."
+    ],
+    "variants": [
+      "Bind project records and permitted actions to the transactions slots."
+    ],
+    "slots": ["transactions"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Search a reference, filter by date and status, or open a transaction summary."
+    ],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/dashboard/kpi-summary",
+  "entry": "index.tsx",
+  "placement": "headline measures",
+  "areas": ["Ecommerce"],
+  "name": "KPI summary",
+  "contains": "Card, metric labels and values, prior-period values, and trend indicators",
+  "bestFor": "Summarizing a handful of headline measures at the top of a dashboard"
+}

@@ -1,0 +1,53 @@
+{
+  "id": "ecommerce/customers/customer-editor",
+  "area": "Ecommerce",
+  "purpose": "Customers",
+  "name": "Customer editor",
+  "bestFor": "Edit identity, contact preferences, multiple addresses and masked payment methods.",
+  "template": "FormPage",
+  "blockIds": [
+    "ecommerce/customers/customer-account-and-contact-form",
+    "ecommerce/customers/customer-address-editor",
+    "ecommerce/customers/customer-saved-payment-methods",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu",
+    "shared/form-section-card",
+    "shared/labelled-switch-field",
+    "shared/repeating-field-group",
+    "shared/record-row-actions"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ecommerce/customers/customer-editor",
+  "contract": {
+    "regions": ["account", "addresses", "payment"],
+    "cards": [
+      "Separate identity, contacts, billing, repeated shipping and payment cards inside the form."
+    ],
+    "fields": [
+      "Switch before its preference label, repeatable labelled address inputs and masked card numbers."
+    ],
+    "actions": [
+      "Add and remove shipping addresses, change the default method and submit validated fields."
+    ],
+    "variants": ["Project-specific values and labels in the named regions."],
+    "slots": [
+      "account",
+      "addresses",
+      "payment",
+      "action",
+      "submitLabel",
+      "receipt"
+    ],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Add and remove shipping addresses, change the default method and submit validated fields."
+    ],
+    "keyboard": [
+      "Tab follows region order; buttons and menu items support keyboard activation."
+    ],
+    "responsive": [
+      "Side-by-side regions stack in reading order on narrow screens."
+    ]
+  }
+}

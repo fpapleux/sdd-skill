@@ -1,0 +1,34 @@
+{
+  "id": "todo/manage/activity-timeline",
+  "area": "Todo",
+  "purpose": "Manage",
+  "name": "activity timeline",
+  "bestFor": "Read task changes in chronological order.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/event-timeline",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/todo/manage/activity-timeline",
+  "contract": {
+    "regions": ["history"],
+    "cards": ["Time-ordered activity entries with actor and affected task"],
+    "fields": ["Time-ordered activity entries with actor and affected task"],
+    "actions": ["Inspect task change, actor and timestamp."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["history"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Inspect task change, actor and timestamp."],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

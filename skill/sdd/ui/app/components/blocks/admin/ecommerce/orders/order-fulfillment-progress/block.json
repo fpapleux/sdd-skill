@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/orders/order-fulfillment-progress",
+  "entry": "index.tsx",
+  "placement": "Stage progression in the tracking card region.",
+  "areas": ["Ecommerce"],
+  "name": "Order fulfillment progress",
+  "contains": "Stage labels, current state, and progress indicators",
+  "bestFor": "Showing how far an order has moved through fulfillment"
+}

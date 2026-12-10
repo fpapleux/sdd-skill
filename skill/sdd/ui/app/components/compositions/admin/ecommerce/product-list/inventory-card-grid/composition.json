@@ -1,0 +1,35 @@
+{
+  "id": "ecommerce/product-list/inventory-card-grid",
+  "area": "Ecommerce",
+  "purpose": "Product list",
+  "name": "Inventory card grid",
+  "bestFor": "Scanning inventory by product image and seeing stock and pricing together.",
+  "template": "ListPage",
+  "blockIds": [
+    "ecommerce/products/product-filter-panel",
+    "ecommerce/products/inventory-card",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ecommerce/product-list/inventory-card-grid",
+  "contract": {
+    "regions": [
+      "Header action and filter toolbar above a grid. Each card groups image and product identity, status and channel tags, then pricing, stock, variant count, and actions."
+    ],
+    "cards": ["One card per product"],
+    "fields": [
+      "Media, linked identity, channel/status, price, quantity, variants"
+    ],
+    "actions": ["Page header and card footer"],
+    "variants": ["Inventory card grid"],
+    "slots": ["filters", "cards"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Search or filter cards, open a record, manage inventory"],
+    "keyboard": [
+      "Tab through controls in reading order; Enter or Space activates actions."
+    ],
+    "responsive": ["Grid regions stack in source order on narrow screens."]
+  }
+}

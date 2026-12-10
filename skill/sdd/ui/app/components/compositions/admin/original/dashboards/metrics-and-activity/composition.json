@@ -1,0 +1,46 @@
+{
+  "id": "original/dashboards/metrics-and-activity",
+  "area": "Original",
+  "purpose": "Dashboards",
+  "name": "Metrics and activity",
+  "bestFor": "Track team volume and inspect recent work.",
+  "template": "DashboardPage",
+  "blockIds": [
+    "shared/kpi-strip",
+    "shared/comparison-chart-card",
+    "shared/list-toolbar",
+    "shared/results-table",
+    "shared/record-row-actions",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/original/dashboards/metrics-and-activity",
+  "contract": {
+    "regions": ["metrics", "trend", "recent"],
+    "cards": [
+      "Metric cards for Active members, Projects, Completed tasks",
+      "Completed work grouped by period with previous-period comparison",
+      "Activity table with Owner, Team and row actions"
+    ],
+    "fields": [
+      "Metric cards for Active members, Projects, Completed tasks",
+      "Completed work grouped by period with previous-period comparison",
+      "Activity table with Owner, Team and row actions"
+    ],
+    "actions": ["Change the chart period and filter activity by status."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["metrics", "trend", "recent"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Change the chart period and filter activity by status."],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

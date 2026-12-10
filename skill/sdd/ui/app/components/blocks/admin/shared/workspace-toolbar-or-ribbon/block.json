@@ -1,0 +1,9 @@
+{
+  "name": "Workspace toolbar or ribbon",
+  "contains": "Contextual tool groups, active tab, local actions",
+  "bestFor": "Editing documents, sheets, slides, or media",
+  "id": "shared/workspace-toolbar-or-ribbon",
+  "entry": "index.tsx",
+  "placement": "Keep the active tool group and its actions above or beside the working surface.",
+  "areas": ["Workspaces"]
+}

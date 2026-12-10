@@ -1,0 +1,45 @@
+{
+  "id": "project-management/issues/description-and-subtasks",
+  "area": "Project Management",
+  "purpose": "Issues",
+  "name": "Description and subtasks",
+  "bestFor": "Read the issue brief, complete subtasks and discuss the result.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/notes-and-comments",
+    "shared/event-timeline",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/project-management/issues/description-and-subtasks",
+  "contract": {
+    "regions": ["description", "subtasks", "comments", "summary"],
+    "fields": [
+      "Field notes brief with Goal, Acceptance",
+      "Research subtasks with independently selectable items",
+      "Internal notes with entry below the event history",
+      "PM-41 · Review field notes with Owner, Status, Priority, Due"
+    ],
+    "cards": [
+      "Field notes brief with Goal, Acceptance",
+      "Research subtasks with independently selectable items",
+      "Internal notes with entry below the event history",
+      "PM-41 · Review field notes with Owner, Status, Priority, Due"
+    ],
+    "actions": ["Toggle a subtask or add a new comment."],
+    "variants": [
+      "Bind project records and permitted actions to the description, subtasks, comments, summary slots."
+    ],
+    "slots": ["description", "subtasks", "comments", "summary"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Toggle a subtask or add a new comment."],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

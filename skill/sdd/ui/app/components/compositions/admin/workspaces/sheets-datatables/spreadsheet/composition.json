@@ -1,0 +1,45 @@
+{
+  "id": "workspaces/sheets-datatables/spreadsheet",
+  "area": "Workspaces",
+  "purpose": "Sheets Datatables",
+  "name": "Spreadsheet",
+  "bestFor": "Edit workbook data from the ribbon, cell bar and sheet tabs.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/workspace-toolbar-or-ribbon",
+    "shared/sheet-workspace",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/workspaces/sheets-datatables/spreadsheet",
+  "contract": {
+    "regions": ["ribbon", "sheet"],
+    "cards": [
+      "Ribbon groups: Home (Toggle bold), Insert (Add row, Add column)",
+      "Cell address and edit bar, grid, sheet tabs and zoom"
+    ],
+    "fields": [
+      "Ribbon groups: Home (Toggle bold), Insert (Add row, Add column)",
+      "Cell address and edit bar, grid, sheet tabs and zoom"
+    ],
+    "actions": [
+      "Switch ribbon groups, add a row, select a cell, edit its value or switch sheets."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["ribbon", "sheet"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Switch ribbon groups, add a row, select a cell, edit its value or switch sheets."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "id": "original/dashboards/executive-overview",
+  "area": "Original",
+  "purpose": "Dashboards",
+  "name": "Executive overview",
+  "bestFor": "Review organizational performance and trends across teams.",
+  "template": "DashboardPage",
+  "blockIds": [
+    "shared/kpi-strip",
+    "shared/comparison-chart-card",
+    "shared/breakdown-card",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/original/dashboards/executive-overview",
+  "contract": {
+    "regions": ["summary", "trend", "allocation"],
+    "cards": [
+      "Metric cards for Active members, Projects, Completed tasks",
+      "Delivery trend grouped by period with previous-period comparison",
+      "Separate team contribution card beside the trend"
+    ],
+    "fields": [
+      "Metric cards for Active members, Projects, Completed tasks",
+      "Delivery trend grouped by period with previous-period comparison",
+      "Separate team contribution card beside the trend"
+    ],
+    "actions": [
+      "Change the trend period to compare delivery against the prior period."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["summary", "trend", "allocation"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Change the trend period to compare delivery against the prior period."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

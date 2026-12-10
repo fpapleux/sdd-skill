@@ -1,0 +1,43 @@
+{
+  "id": "workspaces/sheets-datatables/data-workspace",
+  "area": "Workspaces",
+  "purpose": "Sheets Datatables",
+  "name": "Data workspace",
+  "bestFor": "Switch a record collection between table, board and roadmap views.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/workspaces/sheets-datatables/data-workspace",
+  "contract": {
+    "regions": ["controls", "records"],
+    "cards": [
+      "View, stage filter and visible fields",
+      "Filtered record grid, stage board or dated roadmap"
+    ],
+    "fields": [
+      "View, stage filter and visible fields",
+      "Filtered record grid, stage board or dated roadmap"
+    ],
+    "actions": [
+      "Filter records, toggle the owner field and switch collection views."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["controls", "records"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Filter records, toggle the owner field and switch collection views."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

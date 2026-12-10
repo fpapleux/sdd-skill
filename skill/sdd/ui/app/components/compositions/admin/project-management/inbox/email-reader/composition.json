@@ -1,0 +1,40 @@
+{
+  "id": "project-management/inbox/email-reader",
+  "area": "Project Management",
+  "purpose": "Inbox",
+  "name": "Email reader",
+  "bestFor": "Read the pilot review email and reply in its conversation thread.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/message-thread",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/project-management/inbox/email-reader",
+  "contract": {
+    "regions": ["header", "thread"],
+    "fields": [
+      "Pilot review with From, To, Subject",
+      "Email body, sender and timestamp followed by reply entry"
+    ],
+    "cards": [
+      "Pilot review with From, To, Subject",
+      "Email body, sender and timestamp followed by reply entry"
+    ],
+    "actions": ["Enter a reply and append it to the conversation."],
+    "variants": [
+      "Bind project records and permitted actions to the header, thread slots."
+    ],
+    "slots": ["header", "thread"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Enter a reply and append it to the conversation."],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

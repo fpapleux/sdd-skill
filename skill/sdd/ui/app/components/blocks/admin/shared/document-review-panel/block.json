@@ -1,0 +1,9 @@
+{
+  "name": "Document review panel",
+  "contains": "Comments, changes, approvals or signing context for the selected content",
+  "bestFor": "Editing or approving text, PDF, and agreements",
+  "id": "shared/document-review-panel",
+  "entry": "index.tsx",
+  "placement": "Group comments, comment entry and approval beside the selected content.",
+  "areas": ["Workspaces"]
+}

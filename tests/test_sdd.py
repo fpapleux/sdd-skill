@@ -7097,6 +7097,217 @@ class UiSetupTests(UiBase):
         self.assertTrue((real / "profile" / "theme.css").is_file())
 
 
+class AdminCatalogReleaseTests(unittest.TestCase):
+    """Use a disposable copy so the independently approved input survives mutations."""
+
+    def setUp(self):
+        repo = Path(__file__).resolve().parents[1]
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.ui = self.root / "skill/sdd/ui"
+        shutil.copytree(repo / "skill/sdd/ui", self.ui)
+        (self.root / "tools").mkdir()
+        for name in ("admin_catalog.py", "admin_catalog_baseline.json", "ui_release.py"):
+            shutil.copyfile(repo / "tools" / name, self.root / "tools" / name)
+        change = "0045-bundled-ui-blocks"
+        origin = next(path for part in ("changes", "archive") for path in
+                      [repo / "specs" / part / change] if path.is_dir())
+        shutil.copytree(origin, self.root / "specs/changes" / change)
+        self.app = self.ui / "app"
+        self.key = "ecommerce/product-list/thumbnail-table"
+        self.folder = self.app / "components/compositions/admin" / self.key
+
+    def cli(self, *args):
+        return subprocess.run([sys.executable, "tools/admin_catalog.py", *args],
+                              cwd=self.root, capture_output=True, text=True)
+
+    def rejected(self, message):
+        result = self.cli("--check", "--scope", "products")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(message, result.stderr)
+
+    def test_REQ_UIK_009_S1_release_detects_coordinated_option_omission(self):
+        shutil.rmtree(self.folder)
+        shutil.rmtree(self.app / "app/gallery/admin" / self.key)
+        regenerated = self.cli()
+        self.assertEqual(regenerated.returncode, 0, regenerated.stderr)
+        path = self.ui / "manifest.json"
+        manifest = json.loads(path.read_text())
+        manifest["files"] = {p.relative_to(self.app).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                             for p in self.app.rglob("*") if p.is_file()}
+        path.write_text(json.dumps(manifest))
+        self.rejected(self.key)
+
+    def test_REQ_UIK_009_S1_release_names_unknown_block_reference(self):
+        path = self.folder / "composition.json"
+        meta = json.loads(path.read_text())
+        meta["blockIds"].append("shared/missing-component")
+        path.write_text(json.dumps(meta))
+        self.rejected("unresolved blocks: ['shared/missing-component']")
+
+    def test_REQ_UIK_009_S1_release_names_duplicate_record(self):
+        shutil.copytree(self.folder, self.folder.with_name("zz-duplicate"))
+        self.rejected("duplicate compositions ID " + self.key)
+
+    def test_REQ_UIK_009_S1_release_names_missing_entry(self):
+        (self.folder / "index.tsx").unlink()
+        self.rejected("unresolved entry")
+
+    def test_REQ_UIK_009_S1_release_names_stale_index(self):
+        (self.app / "ADMIN-CATALOG.md").write_text("stale")
+        self.rejected("stale generated index: ADMIN-CATALOG.md")
+
+    def test_REQ_UIK_009_S1_release_names_manifest_drift(self):
+        path = self.app / "CATALOG.md"
+        path.write_text(path.read_text() + "\nextra\n")
+        self.rejected("hash differs: CATALOG.md")
+
+
+class AdminUiSetupDeliveryTests(Base):
+    """Exercise setup through the real installed standard and verify its recorded bytes."""
+
+    def assert_admin_setup(self):
+        self.repo.ok("ui", "setup", "web")
+        web = self.repo.root / "web"
+        bases = json.loads((self.repo.root / "specs/ui.json").read_text())["bases"]
+        manifest = json.loads((sdd.UI_DIR / "manifest.json").read_text())["files"]
+        for name in ("ADMIN-CATALOG.md", "ADMIN-BLOCKS.md", "app/gallery/admin/page.tsx"):
+            self.assertTrue((web / name).is_file(), f"setup omitted {name}")
+        self.assertEqual(bases, manifest)
+        for name, digest in manifest.items():
+            self.assertEqual(hashlib.sha256((web / name).read_bytes()).hexdigest(), digest, name)
+        expected = json.loads((Path(__file__).resolve().parents[1] /
+                               "tools/admin_catalog_baseline.json").read_text())
+        for kind, filename, group in (("blocks", "block.json", "blocks"),
+                                      ("compositions", "composition.json", "compositions")):
+            records = {record["id"]: (path, record) for path in
+                       (web / "components" / group / "admin").rglob(filename)
+                       for record in [json.loads(path.read_text())]}
+            for entry in expected[kind]:
+                self.assertTrue(entry in records, f"setup omitted {kind} entry {entry}")
+                path, record = records[entry]
+                self.assertIn((path.parent / record["entry"]).relative_to(web).as_posix(), bases)
+                if kind == "compositions":
+                    self.assertIn("app" + record["gallery"] + "/page.tsx", bases)
+
+    def test_REQ_UIK_009_S1_setup_installs_admin_catalog(self):
+        self.init()
+        self.assert_admin_setup()
+
+    def test_REQ_UIK_009_B1_setup_in_empty_web_installs_admin_catalog(self):
+        self.init()
+        (self.repo.root / "web").mkdir()
+        self.assert_admin_setup()
+
+
+class AdminUiLifecycleTests(Base):
+    """The candidate bundle goes through the normal setup and update entry points."""
+
+    product_block = "components/blocks/admin/ecommerce/products/product-list-table/index.tsx"
+
+    def setUp(self):
+        super().setUp()
+        self.init()
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.scratch = Path(tmp.name)
+        self.web = self.repo.root / "web"
+        self.record = self.repo.root / "specs/ui.json"
+        self.candidate = sdd.UI_DIR
+        self.manifest = json.loads((self.candidate / "manifest.json").read_text())
+
+    def missing_product_block(self):
+        broken = self.scratch / "incomplete"
+        shutil.copytree(self.candidate, broken)
+        self.assertIn(self.product_block, self.manifest["files"])
+        (broken / "app" / self.product_block).unlink()
+        return mock.patch.object(sdd, "UI_DIR", broken)
+
+    def test_REQ_UIK_009_N1_setup_refuses_missing_admin_block(self):
+        before = snapshot(self.repo.root)
+        with self.missing_product_block():
+            code, out = self.repo.run("ui", "setup", "web")
+        self.assertEqual(code, 1, out)
+        self.assertIn("missing " + self.product_block, out)
+        self.assertFalse(self.web.exists())
+        self.assertFalse(self.record.exists())
+        self.assertEqual(snapshot(self.repo.root), before)
+
+
+    def approve_fixture(self):
+        self.repo.ok("approve", "design", "--evidence", "scenario fixture: design accepted")
+
+    def pre_catalog_app(self, project_file=None):
+        earlier = fake_standard(self.scratch / "earlier", files={
+            **FAKE_APP, "CATALOG.md": "# Pre-catalog standard", "app/gallery/page.tsx": "// Earlier gallery",
+        })
+        with mock.patch.object(sdd, "UI_DIR", earlier):
+            self.repo.ok("ui", "setup", "web")
+            self.assertFalse((self.web / "ADMIN-CATALOG.md").exists())
+            if project_file is not None:
+                path = self.web / self.product_block
+                path.parent.mkdir(parents=True)
+                path.write_bytes(project_file)
+            self.approve_fixture()
+
+    def assert_updated_bundle(self, preserved=None):
+        record = json.loads(self.record.read_text())
+        self.assertEqual(record["version"], self.manifest["version"])
+        self.assertEqual(record["bases"], self.manifest["files"])
+        for rel, expected in self.manifest["files"].items():
+            content = (self.web / rel).read_bytes()
+            if preserved is not None and rel == self.product_block:
+                self.assertEqual(content, preserved)
+            else:
+                self.assertEqual(hashlib.sha256(content).hexdigest(), expected, rel)
+        return record
+
+    def test_REQ_UIK_010_S1_update_adds_admin_catalog(self):
+        self.pre_catalog_app()
+        out = self.repo.ok("ui", "update")
+        for rel in ["ADMIN-CATALOG.md", "ADMIN-BLOCKS.md", self.product_block,
+                    "components/compositions/admin/todo/tasks/task-editor/index.tsx",
+                    "app/gallery/admin/todo/tasks/task-editor/page.tsx"]:
+            self.assertIn("added web/" + rel, out)
+        self.assertIn("replaced web/app/gallery/page.tsx", out)
+        self.assert_updated_bundle()
+        self.assertIs(json.loads(self.repo.ok("status", "--json"))["design_drift"], True)
+
+
+    def test_REQ_UIK_010_S2_update_preserves_admin_block_clash(self):
+        project_file = b"// Project-owned product table\n"
+        self.pre_catalog_app(project_file)
+        out = self.repo.ok("ui", "update")
+        self.assertIn("kept web/" + self.product_block + " (clash: review it)", out)
+        record = self.assert_updated_bundle(preserved=project_file)
+        self.assertEqual(record["review"][self.product_block], "clash")
+        self.assertEqual(record["kept"][self.product_block], "clash")
+
+
+    def test_REQ_UIK_010_N1_update_refuses_missing_admin_block(self):
+        self.pre_catalog_app()
+        before = snapshot(self.repo.root)
+        with self.missing_product_block():
+            code, out = self.repo.run("ui", "update")
+        self.assertEqual(code, 1, out)
+        self.assertIn("missing " + self.product_block, out)
+        self.assertEqual(snapshot(self.repo.root), before)
+
+
+    def test_REQ_UIK_010_B1_update_current_admin_catalog_is_noop(self):
+        self.repo.ok("ui", "setup", "web")
+        self.approve_fixture()
+        self.assert_updated_bundle()
+        paths = [self.record, *(p for p in self.web.rglob("*") if p.is_file())]
+        stamps = {p: (p.stat().st_ino, p.stat().st_mtime_ns) for p in paths}
+        before = snapshot(self.repo.root)
+        out = self.repo.ok("ui", "update")
+        self.assertIn("already up to date (standard " + self.manifest["version"] + ")", out)
+        self.assertEqual(snapshot(self.repo.root), before)
+        self.assertEqual(stamps, {p: (p.stat().st_ino, p.stat().st_mtime_ns) for p in paths})
+
+
 class UiSetupRefusalTests(UiBase):
     """REQ-UIK-001: ui setup refuses, writing nothing, in the contract's order."""
 

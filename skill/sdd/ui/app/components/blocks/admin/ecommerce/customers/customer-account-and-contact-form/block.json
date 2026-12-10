@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/customers/customer-account-and-contact-form",
+  "entry": "index.tsx",
+  "placement": "Identity and contacts lead the editor.",
+  "areas": ["Ecommerce"],
+  "name": "Customer account and contact form",
+  "contains": "Account fields, contact methods, and communication preferences",
+  "bestFor": "Editing account identity and ways to contact a customer"
+}

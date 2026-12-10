@@ -1,0 +1,44 @@
+{
+  "id": "ai-chat-app/api-platform/catalog-and-documentation",
+  "area": "AI Chat App",
+  "purpose": "Api Platform",
+  "name": "Catalog and documentation",
+  "bestFor": "Compare model capabilities and inspect the selected model reference.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/detail-navigation",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ai-chat-app/api-platform/catalog-and-documentation",
+  "contract": {
+    "regions": ["models", "documentation"],
+    "cards": [
+      "Search above model, context window and intended use columns",
+      "Section tabs for Quick start, Reference"
+    ],
+    "fields": [
+      "Search above model, context window and intended use columns",
+      "Section tabs for Quick start, Reference"
+    ],
+    "actions": [
+      "Search the comparison table, choose a model, and open its reference."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["models", "documentation"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Search the comparison table, choose a model, and open its reference."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

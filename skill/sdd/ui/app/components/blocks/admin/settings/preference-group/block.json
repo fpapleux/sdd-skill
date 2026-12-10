@@ -1,0 +1,9 @@
+{
+  "name": "Preference group",
+  "contains": "Section heading, related switch fields, help and save action",
+  "bestFor": "Managing notification or account preferences",
+  "id": "settings/preference-group",
+  "entry": "index.tsx",
+  "placement": "Group related switches above the section save action.",
+  "areas": ["Todo", "Original"]
+}

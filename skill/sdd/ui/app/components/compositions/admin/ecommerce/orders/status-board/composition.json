@@ -1,0 +1,43 @@
+{
+  "id": "ecommerce/orders/status-board",
+  "area": "Ecommerce",
+  "purpose": "Orders",
+  "name": "Status board",
+  "bestFor": "Move orders between fulfillment queues while comparing totals within each stage.",
+  "template": "ListPage",
+  "blockIds": [
+    "ecommerce/orders/order-status-board",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu",
+    "shared/record-row-actions",
+    "shared/record-card",
+    "shared/stage-board"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ecommerce/orders/status-board",
+  "contract": {
+    "regions": ["board"],
+    "cards": [
+      "Order cards nest in counted stage panels, each with a header menu."
+    ],
+    "fields": [
+      "Linked order ID above customer and total; menu in card header."
+    ],
+    "actions": [
+      "Move an order using its own menu or sort a single stage by total."
+    ],
+    "variants": ["Project-specific values and labels in the named regions."],
+    "slots": ["board"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Move an order using its own menu or sort a single stage by total."
+    ],
+    "keyboard": [
+      "Tab follows region order; buttons and menu items support keyboard activation."
+    ],
+    "responsive": [
+      "Records wrap in their containing region; tables scroll horizontally."
+    ]
+  }
+}

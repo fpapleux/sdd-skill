@@ -1,0 +1,44 @@
+{
+  "id": "ecommerce/customers/customer-list",
+  "area": "Ecommerce",
+  "purpose": "Customers",
+  "name": "Customer list",
+  "bestFor": "Compare customer segments, lifetime value and recent purchases.",
+  "template": "ListPage",
+  "blockIds": [
+    "shared/kpi-strip",
+    "ecommerce/customers/customer-filter-controls",
+    "ecommerce/customers/customer-summary-card",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu",
+    "shared/list-toolbar",
+    "shared/record-card"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ecommerce/customers/customer-list",
+  "contract": {
+    "regions": ["metrics", "controls", "cards"],
+    "cards": [
+      "Metric strip above collection controls and account cards with identity first."
+    ],
+    "fields": [
+      "Linked customer identity above contact, count, average and latest order."
+    ],
+    "actions": [
+      "Combine segment, date and spend filters, then open a customer."
+    ],
+    "variants": ["Project-specific values and labels in the named regions."],
+    "slots": ["metrics", "controls", "cards"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Combine segment, date and spend filters, then open a customer."
+    ],
+    "keyboard": [
+      "Tab follows region order; buttons and menu items support keyboard activation."
+    ],
+    "responsive": [
+      "Side-by-side regions stack in reading order on narrow screens."
+    ]
+  }
+}

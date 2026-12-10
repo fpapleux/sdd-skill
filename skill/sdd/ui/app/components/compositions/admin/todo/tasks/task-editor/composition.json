@@ -1,0 +1,41 @@
+{
+  "id": "todo/tasks/task-editor",
+  "area": "Todo",
+  "purpose": "Tasks",
+  "name": "Task editor",
+  "bestFor": "Create a task with a due date and repeatable subtasks.",
+  "template": "FormPage",
+  "blockIds": [
+    "shared/form-section-card",
+    "shared/repeating-field-group",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/todo/tasks/task-editor",
+  "contract": {
+    "regions": ["editor", "feedback"],
+    "cards": [
+      "Required title and date above repeatable subtasks and form submit",
+      "Task save confirmation"
+    ],
+    "fields": [
+      "Required title and date above repeatable subtasks and form submit",
+      "Task save confirmation"
+    ],
+    "actions": ["Add or remove subtasks and save the validated task."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["editor", "feedback"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Add or remove subtasks and save the validated task."],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

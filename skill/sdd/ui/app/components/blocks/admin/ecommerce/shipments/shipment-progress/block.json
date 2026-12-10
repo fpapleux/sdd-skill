@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/shipments/shipment-progress",
+  "entry": "index.tsx",
+  "placement": "Stage progression in the tracking card region.",
+  "areas": ["Ecommerce"],
+  "name": "Shipment progress",
+  "contains": "Created, confirmed, in-transit, and delivered milestones with current stage",
+  "bestFor": "Showing the shipment's progress at a glance"
+}

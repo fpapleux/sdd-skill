@@ -1,0 +1,49 @@
+/* Hide the live contents while retaining the composition's actual grid sizes. */
+.unavailable {
+  visibility: hidden;
+}
+
+/* A transitioning button otherwise remains painted briefly after its data expires. */
+.unavailable * {
+  transition: none !important;
+  animation: none !important;
+}
+
+.unavailable [data-slot="card"] {
+  visibility: visible;
+  background: var(--card);
+  color: transparent;
+}
+
+.unavailable :not([data-slot="card"]) {
+  visibility: hidden;
+}
+
+/* Blocks without a Card can still define a panel, e.g. a two-pane workspace. */
+.unavailable :is([data-block], [data-slot="card"]) {
+  position: relative;
+}
+
+.unavailable [data-block]:not([data-slot="card"])::after {
+  content: "";
+  visibility: visible;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* Paint a neutral placeholder inside each leaf frame. */
+.unavailable
+  :is([data-slot="card"], [data-block]):not(
+    :has([data-slot="card"], [data-block])
+  )::after {
+  content: "";
+  visibility: visible;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(var(--muted), var(--muted)) no-repeat 1rem 1rem /
+    min(45%, 12rem) 0.6rem;
+}

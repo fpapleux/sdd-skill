@@ -1,0 +1,9 @@
+{
+  "id": "shared/notes-and-comments",
+  "entry": "index.tsx",
+  "placement": "Dedicated card beside the relevant record details.",
+  "areas": ["Admin screens"],
+  "name": "Notes and comments",
+  "contains": "Entry area, posted items, actor and time",
+  "bestFor": "Adding durable context to a record"
+}

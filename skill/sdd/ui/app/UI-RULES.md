@@ -75,3 +75,12 @@ the project's own components in `design/` make up the approved design.
 - The project's own components and variants go in `design/components/`;
   they are part of the design and are approved with it. Add each one to the
   gallery.
+
+## Admin compositions
+
+Present the catalogued options for the screen purpose. Record the operator's
+choice, fields, actions and state bindings in the page specification. The page
+owns one template and fills it with the selected composition. Use its named
+regions and verify their order and interactions against its gallery preview.
+If none fits, report the gap and propose a design change. Admin blocks may
+style their internals using semantic tokens under the same rules as patterns.

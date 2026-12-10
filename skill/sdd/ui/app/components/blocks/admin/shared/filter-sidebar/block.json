@@ -1,0 +1,9 @@
+{
+  "id": "shared/filter-sidebar",
+  "entry": "index.tsx",
+  "placement": "Persistent secondary column before results.",
+  "areas": ["Admin screens"],
+  "name": "Filter sidebar",
+  "contains": "Titled filter groups, counts, sort, and reset",
+  "bestFor": "Managing several simultaneous filters while keeping results in view"
+}

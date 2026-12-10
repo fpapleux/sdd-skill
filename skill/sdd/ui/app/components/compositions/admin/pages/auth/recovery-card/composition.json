@@ -1,0 +1,42 @@
+{
+  "id": "pages/auth/recovery-card",
+  "area": "Pages",
+  "purpose": "Auth",
+  "name": "Recovery card",
+  "bestFor": "Enter the email address associated with your account to request recovery.",
+  "template": "AuthPage",
+  "blockIds": [
+    "shared/account-access-card",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/pages/auth/recovery-card",
+  "contract": {
+    "regions": ["access"],
+    "cards": [
+      "Labelled email fields, primary submit, validation and related navigation"
+    ],
+    "fields": [
+      "Labelled email fields, primary submit, validation and related navigation"
+    ],
+    "actions": [
+      "Submit the labelled account fields or follow the related account link."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["access"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Submit the labelled account fields or follow the related account link."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

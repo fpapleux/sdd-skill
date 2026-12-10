@@ -207,6 +207,7 @@ def main():
     problems = check_manifest(UI)
     if problems:
         fail("; ".join(problems))
+    run([sys.executable, "tools/admin_catalog.py", "--check"], ROOT)
     check_scratch(args.scratch.resolve())
     check_clone()
 

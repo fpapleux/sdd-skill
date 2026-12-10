@@ -1,0 +1,45 @@
+{
+  "id": "workspaces/design-illustration/canvas-or-whiteboard",
+  "area": "Workspaces",
+  "purpose": "Design Illustration",
+  "name": "Canvas or whiteboard",
+  "bestFor": "Place and name notes on an open board with drawing and zoom controls.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/workspace-toolbar-or-ribbon",
+    "shared/canvas-viewport",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/workspaces/design-illustration/canvas-or-whiteboard",
+  "contract": {
+    "regions": ["toolbar", "canvas"],
+    "cards": [
+      "Ribbon groups: Create (Add note, Add text)",
+      "Open stage with independently selectable notes and zoom"
+    ],
+    "fields": [
+      "Ribbon groups: Create (Add note, Add text)",
+      "Open stage with independently selectable notes and zoom"
+    ],
+    "actions": [
+      "Add a sticky note or text label, then select and zoom the board."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["toolbar", "canvas"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Add a sticky note or text label, then select and zoom the board."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

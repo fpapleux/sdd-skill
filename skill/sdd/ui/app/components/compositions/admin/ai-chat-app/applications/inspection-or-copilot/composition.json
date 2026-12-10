@@ -1,0 +1,39 @@
+{
+  "id": "ai-chat-app/applications/inspection-or-copilot",
+  "area": "AI Chat App",
+  "purpose": "Applications",
+  "name": "Inspection or copilot",
+  "bestFor": "Inspect a customer record beside contextual observations.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ai-chat-app/applications/inspection-or-copilot",
+  "contract": {
+    "regions": ["record", "observation"],
+    "cards": [
+      "Customer identity and renewal context",
+      "Observation and acknowledgement beside the record"
+    ],
+    "fields": [
+      "Customer identity and renewal context",
+      "Observation and acknowledgement beside the record"
+    ],
+    "actions": ["Review the record and acknowledge its observation."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["record", "observation"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Review the record and acknowledge its observation."],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

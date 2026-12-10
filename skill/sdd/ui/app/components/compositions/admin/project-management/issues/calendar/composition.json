@@ -1,0 +1,42 @@
+{
+  "id": "project-management/issues/calendar",
+  "area": "Project Management",
+  "purpose": "Issues",
+  "name": "Calendar",
+  "bestFor": "Find scheduled issues by date across a working week.",
+  "template": "ListPage",
+  "blockIds": [
+    "shared/calendar-or-timeline-workspace",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/project-management/issues/calendar",
+  "contract": {
+    "regions": ["calendar"],
+    "fields": [
+      "Issue calendar with week navigation, issue labels and scheduled dates"
+    ],
+    "cards": [
+      "Issue calendar with week navigation, issue labels and scheduled dates"
+    ],
+    "actions": [
+      "Select a dated issue to reveal its owner and scheduled interval."
+    ],
+    "variants": [
+      "Bind project records and permitted actions to the calendar slots."
+    ],
+    "slots": ["calendar"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Select a dated issue to reveal its owner and scheduled interval."
+    ],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

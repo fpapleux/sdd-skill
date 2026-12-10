@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/orders/order-list-controls",
+  "entry": "index.tsx",
+  "placement": "Collection choices above the queue toolbar.",
+  "areas": ["Ecommerce"],
+  "name": "Order list controls",
+  "contains": "Status tabs, search, date and source filters, and an order count",
+  "bestFor": "Finding orders by their operational status or origin"
+}

@@ -1,0 +1,51 @@
+{
+  "id": "workspaces/design-illustration/layered-image-or-illustration-editor",
+  "area": "Workspaces",
+  "purpose": "Design Illustration",
+  "name": "Layered image or illustration editor",
+  "bestFor": "Edit a layered illustration with tools beside the canvas and appearance inspector.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/workspace-toolbar-or-ribbon",
+    "shared/page-layer-or-object-navigator",
+    "shared/canvas-viewport",
+    "shared/selection-inspector",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/workspaces/design-illustration/layered-image-or-illustration-editor",
+  "contract": {
+    "regions": ["tools", "navigation", "viewport", "properties"],
+    "cards": [
+      "Ribbon groups: Layers (Solid, Outline, Soft edge)",
+      "Collapsible Layers tree with active item selection",
+      "Zoomable viewport with selectable objects",
+      "Selected identity and editable appearance"
+    ],
+    "fields": [
+      "Ribbon groups: Layers (Solid, Outline, Soft edge)",
+      "Collapsible Layers tree with active item selection",
+      "Zoomable viewport with selectable objects",
+      "Selected identity and editable appearance"
+    ],
+    "actions": [
+      "Select a layers item and edit its appearance in the inspector."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["tools", "navigation", "viewport", "properties"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Select a layers item and edit its appearance in the inspector."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

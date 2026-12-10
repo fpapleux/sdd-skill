@@ -1,0 +1,9 @@
+{
+  "name": "Calendar or timeline workspace",
+  "contains": "Date navigation, lane or record labels, scheduled items",
+  "bestFor": "Planning by date with a calendar or a Gantt layout",
+  "id": "shared/calendar-or-timeline-workspace",
+  "entry": "index.tsx",
+  "placement": "Place period controls above the calendar grid or aligned issue lanes.",
+  "areas": ["Admin screens"]
+}

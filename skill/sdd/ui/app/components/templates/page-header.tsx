@@ -16,12 +16,14 @@ export type Crumb = { title: string; href?: string }
 /** The header every template starts with: trail, title, description, actions. */
 export function PageHeader({
   title,
+  badge,
   description,
   breadcrumbs,
   actions,
   level = "title",
 }: {
   title: string
+  badge?: React.ReactNode
   description?: string
   breadcrumbs?: Crumb[]
   actions?: React.ReactNode
@@ -51,7 +53,14 @@ export function PageHeader({
       ) : null}
       <Stack direction="row" gap="md" align="end" justify="between">
         <Stack gap="sm">
-          <Heading level={level}>{title}</Heading>
+          {badge ? (
+            <Stack direction="row" gap="sm" align="center">
+              <Heading level={level}>{title}</Heading>
+              {badge}
+            </Stack>
+          ) : (
+            <Heading level={level}>{title}</Heading>
+          )}
           {description ? (
             <Text tone="muted" size="lg">
               {description}

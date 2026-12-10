@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/dashboard/comparison-chart",
+  "entry": "index.tsx",
+  "placement": "period comparison",
+  "areas": ["Ecommerce"],
+  "name": "Comparison chart",
+  "contains": "Card, chart, period legend, and current total",
+  "bestFor": "Comparing the same metric across periods"
+}

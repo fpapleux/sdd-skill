@@ -1,0 +1,39 @@
+{
+  "id": "payment-processor/developers/webhook-setup",
+  "area": "Payment Processor",
+  "purpose": "Developers",
+  "name": "Webhook setup",
+  "bestFor": "Inspect test endpoints and choose their subscribed payment events.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/selection-and-detail-panes",
+    "shared/labelled-switch-field",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/payment-processor/developers/webhook-setup",
+  "contract": {
+    "regions": ["endpoints"],
+    "fields": ["Endpoint URL beside subscribed event switches"],
+    "cards": ["Endpoint URL beside subscribed event switches"],
+    "actions": [
+      "Select the endpoint and toggle an event subscription in its detail pane."
+    ],
+    "variants": [
+      "Bind project records and permitted actions to the endpoints slots."
+    ],
+    "slots": ["endpoints"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Select the endpoint and toggle an event subscription in its detail pane."
+    ],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

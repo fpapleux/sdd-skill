@@ -1,0 +1,47 @@
+{
+  "id": "workspaces/media-motion/audio-studio",
+  "area": "Workspaces",
+  "purpose": "Media Motion",
+  "name": "Audio studio",
+  "bestFor": "Mix source levels and inspect track timing with playback controls.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/page-layer-or-object-navigator",
+    "shared/track-timeline",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/workspaces/media-motion/audio-studio",
+  "contract": {
+    "regions": ["sources", "mixer", "timeline"],
+    "cards": [
+      "Collapsible Audio channels tree with active item selection",
+      "Channel levels, preview meters and mute switches",
+      "Transport and time ruler over sequence and cue lanes"
+    ],
+    "fields": [
+      "Collapsible Audio channels tree with active item selection",
+      "Channel levels, preview meters and mute switches",
+      "Transport and time ruler over sequence and cue lanes"
+    ],
+    "actions": [
+      "Choose a source, adjust its gain or mute it, then use the transport."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["sources", "mixer", "timeline"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Choose a source, adjust its gain or mute it, then use the transport."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

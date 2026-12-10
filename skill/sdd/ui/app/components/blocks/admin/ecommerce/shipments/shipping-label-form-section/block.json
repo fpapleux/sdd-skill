@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/shipments/shipping-label-form-section",
+  "entry": "index.tsx",
+  "placement": "One form card each for routing, package fields and notes.",
+  "areas": ["Ecommerce"],
+  "name": "Shipping label form section",
+  "contains": "Package details, shipping form fields, and notes",
+  "bestFor": "Creating or editing a shipping label"
+}

@@ -1,0 +1,41 @@
+{
+  "id": "payment-processor/customers/billing-customer-list",
+  "area": "Payment Processor",
+  "purpose": "Customers",
+  "name": "Billing customer list",
+  "bestFor": "Compare billing customers by open balance, contact and plan.",
+  "template": "ListPage",
+  "blockIds": [
+    "shared/list-toolbar",
+    "shared/results-table",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/payment-processor/customers/billing-customer-list",
+  "contract": {
+    "regions": ["customers"],
+    "fields": [
+      "Billing customers with Account, Contact, Balance, Plan, status"
+    ],
+    "cards": ["Billing customers with Account, Contact, Balance, Plan, status"],
+    "actions": [
+      "Filter billing accounts by status or search the contact name."
+    ],
+    "variants": [
+      "Bind project records and permitted actions to the customers slots."
+    ],
+    "slots": ["customers"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Filter billing accounts by status or search the contact name."
+    ],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

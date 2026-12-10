@@ -1,0 +1,43 @@
+{
+  "id": "ai-chat-app/api-platform/usage-and-billing",
+  "area": "AI Chat App",
+  "purpose": "Api Platform",
+  "name": "Usage and billing",
+  "bestFor": "Compare usage periods and inspect request activity and credits.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/kpi-strip",
+    "shared/breakdown-card",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ai-chat-app/api-platform/usage-and-billing",
+  "contract": {
+    "regions": ["period", "metrics", "activity"],
+    "cards": [
+      "Period selection above the active content",
+      "Period request count and credit spend",
+      "Request activity by purpose"
+    ],
+    "fields": [
+      "Period selection above the active content",
+      "Period request count and credit spend",
+      "Request activity by purpose"
+    ],
+    "actions": ["Change the period to refresh totals and activity."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["period", "metrics", "activity"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Change the period to refresh totals and activity."],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

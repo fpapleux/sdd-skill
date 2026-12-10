@@ -1,0 +1,9 @@
+{
+  "name": "Slide navigator and stage",
+  "contains": "Thumbnail sequence, selected slide, main stage and notes",
+  "bestFor": "Creating or reviewing presentations",
+  "id": "shared/slide-navigator-and-stage",
+  "entry": "index.tsx",
+  "placement": "Keep slide thumbnails beside the stage with notes beneath the current slide.",
+  "areas": ["Workspaces"]
+}

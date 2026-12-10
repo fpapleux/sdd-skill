@@ -10,6 +10,7 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -22,6 +23,7 @@ import {
 export type NavItem = {
   title: string
   href: string
+  group?: string
   icon?: React.ReactNode
 }
 
@@ -32,12 +34,16 @@ export type NavItem = {
  */
 export function AppShell({
   brand,
+  brandHref = "/",
   nav,
   footer,
+  utilities,
   children,
 }: {
+  brandHref?: string
   brand: string
   nav: NavItem[]
+  utilities?: React.ReactNode
   footer?: React.ReactNode
   children: React.ReactNode
 }) {
@@ -48,7 +54,10 @@ export function AppShell({
         <SidebarHeader>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton size="lg" render={<NextLink href="/" />}>
+              <SidebarMenuButton
+                size="lg"
+                render={<NextLink href={brandHref} />}
+              >
                 <span className="truncate font-heading font-semibold">
                   {brand}
                 </span>
@@ -57,24 +66,36 @@ export function AppShell({
           </SidebarMenu>
         </SidebarHeader>
         <SidebarContent>
-          <SidebarGroup>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {nav.map((item) => (
-                  <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton
-                      isActive={pathname === item.href}
-                      tooltip={item.title}
-                      render={<NextLink href={item.href} />}
-                    >
-                      {item.icon}
-                      <span>{item.title}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
+          {[...new Set(nav.map((item) => item.group))].map((group) => (
+            <SidebarGroup key={group ?? "navigation"}>
+              {group && <SidebarGroupLabel>{group}</SidebarGroupLabel>}
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {nav
+                    .filter((item) => item.group === group)
+                    .map((item) => (
+                      <SidebarMenuItem key={item.href}>
+                        <SidebarMenuButton
+                          isActive={pathname === item.href}
+                          tooltip={item.title}
+                          render={
+                            <NextLink
+                              href={item.href}
+                              aria-current={
+                                pathname === item.href ? "page" : undefined
+                              }
+                            />
+                          }
+                        >
+                          {item.icon}
+                          <span>{item.title}</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          ))}
         </SidebarContent>
         {footer ? <SidebarFooter>{footer}</SidebarFooter> : null}
         <SidebarRail />
@@ -85,6 +106,9 @@ export function AppShell({
       >
         <header className="flex h-12 shrink-0 items-center gap-(--gap-sm) border-b px-(--page-gutter)">
           <SidebarTrigger />
+          {utilities && (
+            <div className="ml-auto flex items-center gap-2">{utilities}</div>
+          )}
         </header>
         {children}
       </div>

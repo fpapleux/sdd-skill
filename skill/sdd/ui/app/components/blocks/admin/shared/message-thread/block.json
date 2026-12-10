@@ -1,0 +1,9 @@
+{
+  "name": "Message thread",
+  "contains": "Ordered messages, attachments, source links, message actions and follow-up entry",
+  "bestFor": "Conversational work and inline responses",
+  "id": "shared/message-thread",
+  "entry": "index.tsx",
+  "placement": "Order messages by time and place follow-up entry below the thread.",
+  "areas": ["Admin screens"]
+}

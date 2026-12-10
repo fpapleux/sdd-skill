@@ -1,0 +1,847 @@
+{
+  "sources": {
+    "admin-screen-catalog.md": "66c475c93415d10678d61c683b5498bcdb42ceec50150588c65a1758ea9a84b7",
+    "admin-block-index.md": "2b7c6a28f4068d5f08ea74f1bb13ed4fc25010621ac97412958e8da797eefd61",
+    "ecommerce-block-inventory.md": "269d76c859dfa6ecad10ceeca2f38a0eff7e30e9e8974136afec62e9d829584a"
+  },
+  "compositions": {
+    "ecommerce/dashboard/revenue-analysis": "Revenue analysis",
+    "ecommerce/dashboard/operational-overview": "Operational overview",
+    "ecommerce/dashboard/performance-and-activity": "Performance and activity",
+    "ecommerce/orders/orders-table": "Orders table",
+    "ecommerce/orders/status-board": "Status board",
+    "ecommerce/orders/sales-pipeline-list": "Sales pipeline list",
+    "ecommerce/orders/fulfillment-tracking": "fulfillment tracking",
+    "ecommerce/orders/sales-order-detail": "sales order detail",
+    "ecommerce/orders/order-editor": "order editor",
+    "ecommerce/customers/customer-list": "Customer list",
+    "ecommerce/customers/customer-record": "Customer record",
+    "ecommerce/customers/customer-editor": "Customer editor",
+    "ecommerce/shipments/shipment-queue": "Shipment queue",
+    "ecommerce/shipments/shipment-tracking-detail": "Shipment tracking detail",
+    "ecommerce/shipments/shipping-label-editor": "Shipping label editor",
+    "project-management/dashboard/personal-workload": "Personal workload",
+    "project-management/dashboard/program-overview": "Program overview",
+    "project-management/dashboard/delivery-overview": "Delivery overview",
+    "project-management/dashboard/dependency-overview": "Dependency overview",
+    "project-management/projects/portfolio-list": "Portfolio list",
+    "project-management/projects/portfolio-comparison": "Portfolio comparison",
+    "project-management/projects/schedule-led-detail": "schedule-led detail",
+    "project-management/projects/backlog-led-detail": "backlog-led detail",
+    "project-management/teams-and-members/team-directory": "Team directory",
+    "project-management/teams-and-members/workload-view": "Workload view",
+    "project-management/teams-and-members/member-cards": "member cards",
+    "project-management/teams-and-members/member-table": "member table",
+    "project-management/issues/issue-list-or-spreadsheet": "Issue list or spreadsheet",
+    "project-management/issues/kanban": "Kanban",
+    "project-management/issues/calendar": "Calendar",
+    "project-management/issues/gantt": "Gantt",
+    "project-management/issues/activity-led": "activity-led",
+    "project-management/issues/description-and-subtasks": "description and subtasks",
+    "project-management/inbox/queue": "Queue",
+    "project-management/inbox/split-reader": "Split reader",
+    "project-management/inbox/email-reader": "Email reader",
+    "payment-processor/dashboard/account-overview": "Account overview",
+    "payment-processor/dashboard/performance-analytics": "Performance analytics",
+    "payment-processor/dashboard/live-operations": "Live operations",
+    "payment-processor/transactions/transaction-list": "Transaction list",
+    "payment-processor/transactions/processor-investigation": "processor investigation",
+    "payment-processor/transactions/transfer-trace": "transfer trace",
+    "payment-processor/customers/billing-customer-list": "Billing customer list",
+    "payment-processor/customers/account-billing": "account billing",
+    "payment-processor/customers/client-portfolio": "client portfolio",
+    "payment-processor/customers/enterprise-account": "enterprise account",
+    "payment-processor/subscriptions/catalog-and-subscriber-table": "Catalog and subscriber table",
+    "payment-processor/subscriptions/subscription-health": "Subscription health",
+    "payment-processor/subscriptions/plan-detail": "Plan detail",
+    "payment-processor/subscriptions/plan-editor": "Plan editor",
+    "payment-processor/invoices/invoice-overview": "invoice overview",
+    "payment-processor/invoices/invoice-table": "invoice table",
+    "payment-processor/invoices/split-preview": "split preview",
+    "payment-processor/invoices/form-and-preview": "form and preview",
+    "payment-processor/invoices/sectioned-draft": "sectioned draft",
+    "payment-processor/invoices/document-and-payment-context": "document and payment context",
+    "payment-processor/invoices/collections-workspace": "collections workspace",
+    "payment-processor/developers/webhook-setup": "Webhook setup",
+    "payment-processor/developers/payment-workflow": "Payment workflow",
+    "payment-processor/developers/delivery-simulation": "Delivery simulation",
+    "ai-chat-app/composers/general-composer": "General composer",
+    "ai-chat-app/composers/reference-led-composer": "Reference-led composer",
+    "ai-chat-app/composers/task-or-workflow-entry": "Task or workflow entry",
+    "ai-chat-app/conversations/conversation": "Conversation",
+    "ai-chat-app/conversations/execution-conversation": "Execution conversation",
+    "ai-chat-app/conversations/artifact-workspace": "Artifact workspace",
+    "ai-chat-app/conversations/review-and-continuation": "Review and continuation",
+    "ai-chat-app/api-platform/catalog-and-documentation": "Catalog and documentation",
+    "ai-chat-app/api-platform/usage-and-billing": "Usage and billing",
+    "ai-chat-app/api-platform/operations-and-review": "Operations and review",
+    "ai-chat-app/api-platform/playground": "Playground",
+    "ai-chat-app/api-platform/platform-settings": "Platform settings",
+    "ai-chat-app/workflows-and-automations/workflow-builder": "Workflow builder",
+    "ai-chat-app/workflows-and-automations/run-monitor": "Run monitor",
+    "ai-chat-app/workflows-and-automations/run-review": "Run review",
+    "ai-chat-app/workflows-and-automations/configuration-form": "configuration form",
+    "ai-chat-app/workflows-and-automations/run-history": "run history",
+    "ai-chat-app/documents-and-research/evidence-reader": "Evidence reader",
+    "ai-chat-app/documents-and-research/authoring-workspace": "Authoring workspace",
+    "ai-chat-app/documents-and-research/library": "Library",
+    "ai-chat-app/documents-and-research/research-brief": "Research brief",
+    "ai-chat-app/documents-and-research/evidence-matrix": "Evidence matrix",
+    "ai-chat-app/applications/inspection-or-copilot": "Inspection or copilot",
+    "ai-chat-app/applications/preview-workspace": "Preview workspace",
+    "ai-chat-app/applications/generation-pipeline": "Generation pipeline",
+    "ai-chat-app/skills/skill-library": "Skill library",
+    "ai-chat-app/skills/skills-manager": "Skills manager",
+    "ai-chat-app/agents/agent-editor": "Agent editor",
+    "ai-chat-app/agents/agent-operations": "Agent operations",
+    "ai-chat-app/agents/agent-workspace": "Agent workspace",
+    "ai-chat-app/agents/agent-canvas": "Agent canvas",
+    "workspaces/documents-notes/document-editor": "Document editor",
+    "workspaces/documents-notes/notebook-and-knowledge-workspace": "Notebook and knowledge workspace",
+    "workspaces/documents-notes/document-review": "Document review",
+    "workspaces/documents-notes/presentation-studio": "Presentation studio",
+    "workspaces/documents-notes/knowledge-home-or-plan": "Knowledge home or plan",
+    "workspaces/sheets-datatables/spreadsheet": "Spreadsheet",
+    "workspaces/sheets-datatables/data-workspace": "Data workspace",
+    "workspaces/sheets-datatables/sheet-canvas": "Sheet canvas",
+    "workspaces/design-illustration/layered-image-or-illustration-editor": "Layered image or illustration editor",
+    "workspaces/design-illustration/interface-or-layout-editor": "Interface or layout editor",
+    "workspaces/design-illustration/canvas-or-whiteboard": "Canvas or whiteboard",
+    "workspaces/design-illustration/photo-or-design-inspector": "Photo or design inspector",
+    "workspaces/media-motion/timeline-editor": "Timeline editor",
+    "workspaces/media-motion/transcript-led-editor": "Transcript-led editor",
+    "workspaces/media-motion/review-workspace": "Review workspace",
+    "workspaces/media-motion/audio-studio": "Audio studio",
+    "workspaces/3d-materials/model-editing": "Model editing",
+    "workspaces/3d-materials/scene-assembly": "Scene assembly",
+    "workspaces/3d-materials/terrain-editing": "Terrain editing",
+    "todo/tasks/task-collection": "Task collection",
+    "todo/tasks/task-editor": "Task editor",
+    "todo/projects/project-task-collection": "Project task collection",
+    "todo/manage/activity-timeline": "activity timeline",
+    "todo/manage/settings": "settings",
+    "todo/manage/trash": "trash",
+    "todo/manage/notification-center": "notification center",
+    "original/dashboards/metrics-and-activity": "Metrics and activity",
+    "original/dashboards/executive-overview": "Executive overview",
+    "original/users-and-tasks/user-directory-table": "User directory table",
+    "original/users-and-tasks/task-table": "Task table",
+    "original/settings/settings-form": "Settings form",
+    "original/settings/billing-and-plan-management": "Billing and plan management",
+    "original/settings/connected-apps": "Connected apps",
+    "original/settings/notification-preferences": "Notification preferences",
+    "developers/dev-tools/usage-overview": "Usage overview",
+    "developers/dev-tools/credential-management": "Credential management",
+    "developers/dev-tools/webhook-management": "Webhook management",
+    "developers/dev-tools/event-and-log-explorer": "Event and log explorer",
+    "pages/auth/sign-in-card": "Sign-in card",
+    "pages/auth/registration-card": "Registration card",
+    "pages/auth/recovery-card": "Recovery card",
+    "pages/errors/access-or-missing-page": "Access or missing page",
+    "pages/errors/service-failure-or-maintenance": "Service failure or maintenance",
+    "ecommerce/product-list/thumbnail-table": "Thumbnail table",
+    "ecommerce/product-list/inventory-card-grid": "Inventory card grid",
+    "ecommerce/product-list/catalog-performance-grid": "Catalog performance grid",
+    "ecommerce/product-list/filter-sidebar-with-compact-rows": "Filter sidebar with compact rows",
+    "ecommerce/product-detail/product-information-and-stock": "Product information and stock",
+    "ecommerce/product-detail/variant-focused-overview": "Variant-focused overview",
+    "ecommerce/product-edit/grouped-product-editor": "Grouped product editor",
+    "ecommerce/product-edit/product-setup-wizard": "Product setup wizard"
+  },
+  "blocks": {
+    "shared/admin-shell": {
+      "name": "Admin shell",
+      "contains": "Sidebar groups, current navigation state, breadcrumb region, page header",
+      "bestFor": "App-wide orientation and predictable page structure",
+      "sources": [
+        "admin-block-index.md#Admin shell"
+      ]
+    },
+    "shared/command-palette": {
+      "name": "Command palette",
+      "contains": "Keyboard shortcut, search, grouped destinations and commands",
+      "bestFor": "Finding a page or action across an admin app",
+      "sources": [
+        "admin-block-index.md#Command palette",
+        "ecommerce-block-inventory.md#Command palette"
+      ]
+    },
+    "shared/notification-menu": {
+      "name": "Notification menu",
+      "contains": "Unread count, grouped alert previews, open or dismiss actions",
+      "bestFor": "Checking new alerts in the shell",
+      "sources": [
+        "admin-block-index.md#Notification menu",
+        "ecommerce-block-inventory.md#Notification menu"
+      ]
+    },
+    "shared/list-toolbar": {
+      "name": "List toolbar",
+      "contains": "Search, collection or status controls, filters, and list actions",
+      "bestFor": "Refining results above a list or table",
+      "sources": [
+        "admin-block-index.md#List toolbar",
+        "ecommerce-block-inventory.md#List toolbar"
+      ]
+    },
+    "shared/filter-sidebar": {
+      "name": "Filter sidebar",
+      "contains": "Titled filter groups, counts, sort, and reset",
+      "bestFor": "Managing several simultaneous filters while keeping results in view",
+      "sources": [
+        "admin-block-index.md#Filter sidebar"
+      ]
+    },
+    "shared/record-identity-cell": {
+      "name": "Record identity cell",
+      "contains": "Thumbnail or avatar, linked name, and optional supporting text",
+      "bestFor": "Leading a table row with a recognizable record",
+      "sources": [
+        "admin-block-index.md#Record identity cell"
+      ]
+    },
+    "shared/record-row-actions": {
+      "name": "Record row actions",
+      "contains": "Named menu trigger and actions for that row",
+      "bestFor": "Exposing local commands at the trailing edge of a record",
+      "sources": [
+        "admin-block-index.md#Record row actions"
+      ]
+    },
+    "shared/results-table": {
+      "name": "Results table",
+      "contains": "Sortable headers, comparison rows, selection, and pagination when configured",
+      "bestFor": "Comparing products, customers, orders, transactions, and logs",
+      "sources": [
+        "admin-block-index.md#Results table"
+      ]
+    },
+    "shared/record-card": {
+      "name": "Record card",
+      "contains": "Media or identity group, status, key facts, and scoped actions",
+      "bestFor": "Browsing products, teams, customers, or integrations visually",
+      "sources": [
+        "admin-block-index.md#Record card"
+      ]
+    },
+    "shared/record-detail-header": {
+      "name": "Record detail header",
+      "contains": "Breadcrumb or back control, title, status, metadata, primary and secondary actions",
+      "bestFor": "Orienting the operator before a record's detail regions",
+      "sources": [
+        "admin-block-index.md#Record detail header",
+        "ecommerce-block-inventory.md#Record detail header"
+      ]
+    },
+    "shared/detail-navigation": {
+      "name": "Detail navigation",
+      "contains": "Tabs with selected state and labelled panel connection",
+      "bestFor": "Switching among overview, activity, inventory, and related views",
+      "sources": [
+        "admin-block-index.md#Detail navigation"
+      ]
+    },
+    "shared/selection-and-detail-panes": {
+      "name": "Selection and detail panes",
+      "contains": "Selectable collection, persistent selection, preview or detail region",
+      "bestFor": "Reading inbox items, invoices, logs, documents, and traces",
+      "sources": [
+        "admin-block-index.md#Selection and detail panes"
+      ]
+    },
+    "shared/stage-board": {
+      "name": "Stage board",
+      "contains": "Stage heading and count, record cards, stage actions, and move controls",
+      "bestFor": "Handling orders, issues, tasks, or pipeline records by stage",
+      "sources": [
+        "admin-block-index.md#Stage board"
+      ]
+    },
+    "shared/event-timeline": {
+      "name": "Event timeline",
+      "contains": "Event title, timestamp, description, and optional actor or location",
+      "bestFor": "Reviewing shipment history, execution, or record activity",
+      "sources": [
+        "admin-block-index.md#Event timeline"
+      ]
+    },
+    "shared/notes-and-comments": {
+      "name": "Notes and comments",
+      "contains": "Entry area, posted items, actor and time",
+      "bestFor": "Adding durable context to a record",
+      "sources": [
+        "admin-block-index.md#Notes and comments",
+        "ecommerce-block-inventory.md#Record notes panel"
+      ]
+    },
+    "shared/kpi-strip": {
+      "name": "KPI strip",
+      "contains": "Metric labels and values, comparison period and delta",
+      "bestFor": "Showing headline measures before charts or a list",
+      "sources": [
+        "admin-block-index.md#KPI strip"
+      ]
+    },
+    "shared/metric-card": {
+      "name": "Metric card",
+      "contains": "Headline value, supporting context and optional sparkline",
+      "bestFor": "Highlighting one metric or a compact trend",
+      "sources": [
+        "admin-block-index.md#Metric card"
+      ]
+    },
+    "shared/comparison-chart-card": {
+      "name": "Comparison chart card",
+      "contains": "Chart, unit, period or series controls, legend, and summary",
+      "bestFor": "Comparing periods, channels, regions, or performance categories",
+      "sources": [
+        "admin-block-index.md#Comparison chart card"
+      ]
+    },
+    "shared/breakdown-card": {
+      "name": "Breakdown card",
+      "contains": "Labelled categories, counts or shares, legend or proportional bar",
+      "bestFor": "Explaining how a total splits by channel, status, or category",
+      "sources": [
+        "admin-block-index.md#Breakdown card"
+      ]
+    },
+    "shared/progress-milestones": {
+      "name": "Progress milestones",
+      "contains": "Ordered stages, current stage, completed and remaining states",
+      "bestFor": "Showing shipment, order, wizard, or execution progress",
+      "sources": [
+        "admin-block-index.md#Progress milestones"
+      ]
+    },
+    "shared/activity-and-health-panel": {
+      "name": "Activity and health panel",
+      "contains": "Status summary, recent events or exceptions, and detail action",
+      "bestFor": "Monitoring fulfillment, processor health, runs, or delivery",
+      "sources": [
+        "admin-block-index.md#Activity and health panel"
+      ]
+    },
+    "shared/calendar-or-timeline-workspace": {
+      "name": "Calendar or timeline workspace",
+      "contains": "Date navigation, lane or record labels, scheduled items",
+      "bestFor": "Planning by date with a calendar or a Gantt layout",
+      "sources": [
+        "admin-block-index.md#Calendar or timeline workspace"
+      ]
+    },
+    "shared/dependency-map": {
+      "name": "Dependency map",
+      "contains": "Nodes, connectors, selection and viewport controls",
+      "bestFor": "Showing relationships and critical paths in a graph",
+      "sources": [
+        "admin-block-index.md#Dependency map"
+      ]
+    },
+    "shared/ranked-comparison": {
+      "name": "Ranked comparison",
+      "contains": "Ranked rows, metric values and supporting labels",
+      "bestFor": "Comparing regions, channels, models, or sources",
+      "sources": [
+        "admin-block-index.md#Ranked comparison"
+      ]
+    },
+    "shared/form-section-card": {
+      "name": "Form section card",
+      "contains": "Title, help, project-supplied fields, field errors and related actions",
+      "bestFor": "Grouping identity, pricing, contact, shipping, or preference inputs",
+      "sources": [
+        "admin-block-index.md#Form section card"
+      ]
+    },
+    "shared/labelled-switch-field": {
+      "name": "Labelled switch field",
+      "contains": "Switch followed by its associated label and optional help",
+      "bestFor": "Editing an on/off setting consistently",
+      "sources": [
+        "admin-block-index.md#Labelled switch field"
+      ]
+    },
+    "shared/amount-field": {
+      "name": "Amount field",
+      "contains": "Label, currency indicator, input, and optional help",
+      "bestFor": "Pricing, billing, and other currency entry",
+      "sources": [
+        "admin-block-index.md#Amount field"
+      ]
+    },
+    "shared/repeating-field-group": {
+      "name": "Repeating field group",
+      "contains": "Repeated labelled inputs, add/remove actions, and local errors",
+      "bestFor": "Variants, addresses, recipients, line items, or subtasks",
+      "sources": [
+        "admin-block-index.md#Repeating field group"
+      ]
+    },
+    "shared/step-navigation": {
+      "name": "Step navigation",
+      "contains": "Current step, progress, back and next, final action",
+      "bestFor": "Multi-step forms, setup, and onboarding",
+      "sources": [
+        "admin-block-index.md#Step navigation",
+        "ecommerce-block-inventory.md#Step progress and navigation"
+      ]
+    },
+    "settings/settings-navigation": {
+      "name": "Settings navigation",
+      "contains": "Section navigation, selected region, page title",
+      "bestFor": "Keeping settings pages consistent across product areas",
+      "sources": [
+        "admin-block-index.md#Settings navigation"
+      ]
+    },
+    "settings/integration-card": {
+      "name": "Integration card",
+      "contains": "Integration name and identity, connection status, details and connect/manage actions",
+      "bestFor": "Reviewing available or connected applications",
+      "sources": [
+        "admin-block-index.md#Integration card"
+      ]
+    },
+    "shared/credential-summary": {
+      "name": "Credential summary",
+      "contains": "Environment, masked value, metadata and authorized controls",
+      "bestFor": "Presenting credential status in developer settings",
+      "sources": [
+        "admin-block-index.md#Credential summary"
+      ]
+    },
+    "settings/preference-group": {
+      "name": "Preference group",
+      "contains": "Section heading, related switch fields, help and save action",
+      "bestFor": "Managing notification or account preferences",
+      "sources": [
+        "admin-block-index.md#Preference group"
+      ]
+    },
+    "shared/account-access-card": {
+      "name": "Account access card",
+      "contains": "Heading, credential or identity fields, primary action, and navigation to related access screens",
+      "bestFor": "Sign-in, registration, and recovery",
+      "sources": [
+        "admin-block-index.md#Account access card"
+      ]
+    },
+    "shared/status-and-recovery-card": {
+      "name": "Status and recovery card",
+      "contains": "State, message and appropriate recovery action",
+      "bestFor": "Missing pages, access errors, and service interruptions",
+      "sources": [
+        "admin-block-index.md#Status and recovery card"
+      ]
+    },
+    "shared/composer": {
+      "name": "Composer",
+      "contains": "Prompt input, context attachments, model or mode controls, submission",
+      "bestFor": "Starting tasks or continuing a conversation",
+      "sources": [
+        "admin-block-index.md#Composer"
+      ]
+    },
+    "shared/message-thread": {
+      "name": "Message thread",
+      "contains": "Ordered messages, attachments, source links, message actions and follow-up entry",
+      "bestFor": "Conversational work and inline responses",
+      "sources": [
+        "admin-block-index.md#Message thread"
+      ]
+    },
+    "shared/run-and-approval-status": {
+      "name": "Run and approval status",
+      "contains": "Ordered steps, pending decision, activity state and result",
+      "bestFor": "Reviewing an automation, workflow, or agent run",
+      "sources": [
+        "admin-block-index.md#Run and approval status"
+      ]
+    },
+    "shared/tool-result-or-trace-panel": {
+      "name": "Tool result or trace panel",
+      "contains": "Step identity, input/result summary, timing, expandable detail",
+      "bestFor": "Inspecting execution and troubleshooting",
+      "sources": [
+        "admin-block-index.md#Tool result or trace panel"
+      ]
+    },
+    "shared/artifact-pane": {
+      "name": "Artifact pane",
+      "contains": "Document, preview, code or terminal, with tabs, copy or expand controls",
+      "bestFor": "Working with artifacts alongside a conversation",
+      "sources": [
+        "admin-block-index.md#Artifact pane"
+      ]
+    },
+    "shared/evidence-comparison": {
+      "name": "Evidence comparison",
+      "contains": "Claims or questions, labelled source columns, reference affordances",
+      "bestFor": "Reviewing differences between sources",
+      "sources": [
+        "admin-block-index.md#Evidence comparison"
+      ]
+    },
+    "shared/version-and-change-review": {
+      "name": "Version and change review",
+      "contains": "Version selection, preview or diff, review actions",
+      "bestFor": "Reviewing revisions or handing off changes",
+      "sources": [
+        "admin-block-index.md#Version and change review"
+      ]
+    },
+    "shared/workspace-toolbar-or-ribbon": {
+      "name": "Workspace toolbar or ribbon",
+      "contains": "Contextual tool groups, active tab, local actions",
+      "bestFor": "Editing documents, sheets, slides, or media",
+      "sources": [
+        "admin-block-index.md#Workspace toolbar or ribbon"
+      ]
+    },
+    "shared/page-layer-or-object-navigator": {
+      "name": "Page, layer, or object navigator",
+      "contains": "Hierarchical items, visible selection, relevant item controls",
+      "bestFor": "Choosing a document page, layer, object or scene asset",
+      "sources": [
+        "admin-block-index.md#Page, layer, or object navigator"
+      ]
+    },
+    "shared/canvas-viewport": {
+      "name": "Canvas viewport",
+      "contains": "Primary working surface, selection and navigation affordances, zoom",
+      "bestFor": "Editing visual, media, and 3D work",
+      "sources": [
+        "admin-block-index.md#Canvas viewport"
+      ]
+    },
+    "shared/selection-inspector": {
+      "name": "Selection inspector",
+      "contains": "Titled property groups and fields for the current selection",
+      "bestFor": "Editing properties beside the selected item",
+      "sources": [
+        "admin-block-index.md#Selection inspector"
+      ]
+    },
+    "shared/sheet-workspace": {
+      "name": "Sheet workspace",
+      "contains": "Grid, formula bar, sheet tabs, selection and zoom",
+      "bestFor": "Spreadsheet and tabular analysis work",
+      "sources": [
+        "admin-block-index.md#Sheet workspace"
+      ]
+    },
+    "shared/track-timeline": {
+      "name": "Track timeline",
+      "contains": "Time ruler, playhead, lanes, clips and transport",
+      "bestFor": "Audio, video, motion, and animation",
+      "sources": [
+        "admin-block-index.md#Track timeline"
+      ]
+    },
+    "shared/document-review-panel": {
+      "name": "Document review panel",
+      "contains": "Comments, changes, approvals or signing context for the selected content",
+      "bestFor": "Editing or approving text, PDF, and agreements",
+      "sources": [
+        "admin-block-index.md#Document review panel"
+      ]
+    },
+    "shared/slide-navigator-and-stage": {
+      "name": "Slide navigator and stage",
+      "contains": "Thumbnail sequence, selected slide, main stage and notes",
+      "bestFor": "Creating or reviewing presentations",
+      "sources": [
+        "admin-block-index.md#Slide navigator and stage"
+      ]
+    },
+    "shared/asset-library-and-preview": {
+      "name": "Asset library and preview",
+      "contains": "Search or grouped assets, selected item, preview or insertion action",
+      "bestFor": "Reusing media, files, tools, or skills in a workspace",
+      "sources": [
+        "admin-block-index.md#Asset library and preview"
+      ]
+    },
+    "ecommerce/dashboard/kpi-summary": {
+      "name": "KPI summary",
+      "contains": "Card, metric labels and values, prior-period values, and trend indicators",
+      "bestFor": "Summarizing a handful of headline measures at the top of a dashboard",
+      "sources": [
+        "ecommerce-block-inventory.md#KPI summary"
+      ]
+    },
+    "ecommerce/dashboard/comparison-chart": {
+      "name": "Comparison chart",
+      "contains": "Card, chart, period legend, and current total",
+      "bestFor": "Comparing the same metric across periods",
+      "sources": [
+        "ecommerce-block-inventory.md#Comparison chart"
+      ]
+    },
+    "ecommerce/dashboard/metric-sparkline-card": {
+      "name": "Metric sparkline card",
+      "contains": "Card, one value, a trend indicator, and a compact chart",
+      "bestFor": "Showing a single metric and its recent movement in a small slot",
+      "sources": [
+        "ecommerce-block-inventory.md#Metric sparkline card"
+      ]
+    },
+    "ecommerce/dashboard/category-breakdown": {
+      "name": "Category breakdown",
+      "contains": "Card, proportional chart, legend, and category shares",
+      "bestFor": "Showing how revenue, products, or orders split across categories",
+      "sources": [
+        "ecommerce-block-inventory.md#Category breakdown"
+      ]
+    },
+    "ecommerce/dashboard/channel-performance": {
+      "name": "Channel performance",
+      "contains": "Card, channel legend, ranked rows, and counts or percentages",
+      "bestFor": "Comparing the contribution of sales or acquisition channels",
+      "sources": [
+        "ecommerce-block-inventory.md#Channel performance"
+      ]
+    },
+    "ecommerce/dashboard/fulfillment-breakdown": {
+      "name": "Fulfillment breakdown",
+      "contains": "Card, status badges, stage counts, and proportional progress",
+      "bestFor": "Showing how orders are distributed across fulfillment stages",
+      "sources": [
+        "ecommerce-block-inventory.md#Fulfillment breakdown"
+      ]
+    },
+    "ecommerce/dashboard/recent-orders": {
+      "name": "Recent orders",
+      "contains": "Card, list toolbar, DataTable, status badges, and pagination",
+      "bestFor": "Bringing a compact view of recent orders into an overview",
+      "sources": [
+        "ecommerce-block-inventory.md#Recent orders"
+      ]
+    },
+    "ecommerce/dashboard/activity-feed": {
+      "name": "Activity feed",
+      "contains": "Card, list of timestamped events, and actor labels or avatars",
+      "bestFor": "Answering what changed recently and who acted",
+      "sources": [
+        "ecommerce-block-inventory.md#Activity feed"
+      ]
+    },
+    "ecommerce/products/product-list-table": {
+      "name": "Product List Table",
+      "contains": "Collection tabs above a search and filter toolbar, sortable table, leading thumbnail-and-name cell, and trailing row actions",
+      "bestFor": "Browsing a catalog where visual recognition and comparison across rows both matter",
+      "sources": [
+        "ecommerce-block-inventory.md#Product List Table"
+      ]
+    },
+    "ecommerce/products/product-filter-panel": {
+      "name": "Product filter panel",
+      "contains": "Search, product status and type choices, stock, category, price, and sort controls",
+      "bestFor": "Narrowing a catalog by inventory and merchandising attributes",
+      "sources": [
+        "ecommerce-block-inventory.md#Product filter panel"
+      ]
+    },
+    "ecommerce/products/inventory-card": {
+      "name": "Inventory card",
+      "contains": "Product image, SKU, status and channel badges, prices, stock, and actions",
+      "bestFor": "Comparing inventory at a glance in a grid",
+      "sources": [
+        "ecommerce-block-inventory.md#Inventory card"
+      ]
+    },
+    "ecommerce/products/product-detail-tabs": {
+      "name": "Product detail tabs",
+      "contains": "Tabs and product information sections for identity, measurements, purchasing, and sales",
+      "bestFor": "Organizing a product detail page with several kinds of information",
+      "sources": [
+        "ecommerce-block-inventory.md#Product detail tabs"
+      ]
+    },
+    "ecommerce/products/product-basics-form": {
+      "name": "Product basics form",
+      "contains": "Titled identity card with project-supplied form fields. Name, SKU, barcode, category, and description are examples.",
+      "bestFor": "Creating or editing a catalog item's core information",
+      "sources": [
+        "ecommerce-block-inventory.md#Product basics form"
+      ]
+    },
+    "ecommerce/products/product-variant-editor": {
+      "name": "Product variant editor",
+      "contains": "Repeating option and value controls, price and quantity fields, and row actions",
+      "bestFor": "Managing SKU variants with different attributes, prices, or quantities",
+      "sources": [
+        "ecommerce-block-inventory.md#Product variant editor"
+      ]
+    },
+    "ecommerce/products/product-pricing-form": {
+      "name": "Product pricing form",
+      "contains": "Base price, discounted price, and currency fields",
+      "bestFor": "Keeping core pricing inputs together in an edit screen",
+      "sources": [
+        "ecommerce-block-inventory.md#Product pricing form"
+      ]
+    },
+    "ecommerce/products/product-wizard-step": {
+      "name": "Product wizard step",
+      "contains": "Shared step progress and navigation around a product form section",
+      "bestFor": "Splitting a long product form into focused steps",
+      "sources": [
+        "ecommerce-block-inventory.md#Product wizard step"
+      ]
+    },
+    "ecommerce/orders/order-list-controls": {
+      "name": "Order list controls",
+      "contains": "Status tabs, search, date and source filters, and an order count",
+      "bestFor": "Finding orders by their operational status or origin",
+      "sources": [
+        "ecommerce-block-inventory.md#Order list controls"
+      ]
+    },
+    "ecommerce/orders/order-status-board": {
+      "name": "Order status board",
+      "contains": "Status columns, order cards, and column actions",
+      "bestFor": "Scanning order queues by stage",
+      "sources": [
+        "ecommerce-block-inventory.md#Order status board"
+      ]
+    },
+    "ecommerce/orders/order-product-picker": {
+      "name": "Order product picker",
+      "contains": "Search by product or SKU, stock and price rows, and add actions",
+      "bestFor": "Selecting products while creating or editing an order",
+      "sources": [
+        "ecommerce-block-inventory.md#Order product picker"
+      ]
+    },
+    "ecommerce/orders/order-line-summary": {
+      "name": "Order line summary",
+      "contains": "Line-item rows, quantities, prices, and a totals section",
+      "bestFor": "Reviewing a draft order or explaining a finalized total",
+      "sources": [
+        "ecommerce-block-inventory.md#Order line summary"
+      ]
+    },
+    "ecommerce/orders/order-detail-summary": {
+      "name": "Order detail summary",
+      "contains": "Order identifiers, dates, source, status, and settlement fields",
+      "bestFor": "Giving a sales or support operator the core order context",
+      "sources": [
+        "ecommerce-block-inventory.md#Order detail summary"
+      ]
+    },
+    "ecommerce/orders/order-fulfillment-progress": {
+      "name": "Order fulfillment progress",
+      "contains": "Stage labels, current state, and progress indicators",
+      "bestFor": "Showing how far an order has moved through fulfillment",
+      "sources": [
+        "ecommerce-block-inventory.md#Order fulfillment progress"
+      ]
+    },
+    "ecommerce/orders/order-context-panel": {
+      "name": "Order context panel",
+      "contains": "Customer and shipment summaries with links to related records",
+      "bestFor": "Keeping related records close to the order detail",
+      "sources": [
+        "ecommerce-block-inventory.md#Order context panel"
+      ]
+    },
+    "ecommerce/customers/customer-filter-controls": {
+      "name": "Customer filter controls",
+      "contains": "Search, segment tabs, date filter, and value-band filter",
+      "bestFor": "Finding customers by segment or purchase activity",
+      "sources": [
+        "ecommerce-block-inventory.md#Customer filter controls"
+      ]
+    },
+    "ecommerce/customers/customer-summary-card": {
+      "name": "Customer summary card",
+      "contains": "Name, identity or contact summary, order count, average order, and latest order",
+      "bestFor": "Comparing customer accounts in a grid",
+      "sources": [
+        "ecommerce-block-inventory.md#Customer summary card"
+      ]
+    },
+    "ecommerce/customers/customer-details-panel": {
+      "name": "Customer details panel",
+      "contains": "Labeled account and contact details, shipping summary, and segment badges",
+      "bestFor": "Showing the record an operator needs for support or account review",
+      "sources": [
+        "ecommerce-block-inventory.md#Customer details panel"
+      ]
+    },
+    "ecommerce/customers/customer-account-and-contact-form": {
+      "name": "Customer account and contact form",
+      "contains": "Account fields, contact methods, and communication preferences",
+      "bestFor": "Editing account identity and ways to contact a customer",
+      "sources": [
+        "ecommerce-block-inventory.md#Customer account and contact form"
+      ]
+    },
+    "ecommerce/customers/customer-address-editor": {
+      "name": "Customer address editor",
+      "contains": "Billing fields and repeatable labeled shipping address sections",
+      "bestFor": "Managing several delivery destinations on one account",
+      "sources": [
+        "ecommerce-block-inventory.md#Customer address editor"
+      ]
+    },
+    "ecommerce/customers/customer-saved-payment-methods": {
+      "name": "Customer saved payment methods",
+      "contains": "Masked card summaries and method actions",
+      "bestFor": "Reviewing payment methods associated with an account",
+      "sources": [
+        "ecommerce-block-inventory.md#Customer saved payment methods"
+      ]
+    },
+    "ecommerce/shipments/shipment-filter-controls": {
+      "name": "Shipment filter controls",
+      "contains": "Status tabs, search, date and service filters, and advanced filter controls",
+      "bestFor": "Narrowing a shipment queue by service or delivery state",
+      "sources": [
+        "ecommerce-block-inventory.md#Shipment filter controls"
+      ]
+    },
+    "ecommerce/shipments/shipment-status-row": {
+      "name": "Shipment status row",
+      "contains": "Shipment identity, status, and latest delivery update",
+      "bestFor": "Scanning many shipments in a list",
+      "sources": [
+        "ecommerce-block-inventory.md#Shipment status row"
+      ]
+    },
+    "ecommerce/shipments/shipment-tracking-summary": {
+      "name": "Shipment tracking summary",
+      "contains": "Carrier, service, estimated delivery, route, and current hub",
+      "bestFor": "Answering where a shipment is and when it is expected",
+      "sources": [
+        "ecommerce-block-inventory.md#Shipment tracking summary"
+      ]
+    },
+    "ecommerce/shipments/shipment-progress": {
+      "name": "Shipment progress",
+      "contains": "Created, confirmed, in-transit, and delivered milestones with current stage",
+      "bestFor": "Showing the shipment's progress at a glance",
+      "sources": [
+        "ecommerce-block-inventory.md#Shipment progress"
+      ]
+    },
+    "ecommerce/shipments/shipment-activity-timeline": {
+      "name": "Shipment activity timeline",
+      "contains": "Timestamped updates, location labels, and event descriptions",
+      "bestFor": "Reviewing handoffs, scans, and delivery exceptions",
+      "sources": [
+        "ecommerce-block-inventory.md#Shipment activity timeline"
+      ]
+    },
+    "ecommerce/shipments/shipping-label-form-section": {
+      "name": "Shipping label form section",
+      "contains": "Package details, shipping form fields, and notes",
+      "bestFor": "Creating or editing a shipping label",
+      "sources": [
+        "ecommerce-block-inventory.md#Shipping label form section"
+      ]
+    }
+  }
+}

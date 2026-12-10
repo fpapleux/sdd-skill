@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/products/product-detail-tabs",
+  "name": "Product detail tabs",
+  "contains": "Tabs and product information sections for identity, measurements, purchasing, and sales",
+  "bestFor": "Organizing a product detail page with several kinds of information",
+  "placement": "Below product identity and header actions.",
+  "areas": ["Ecommerce"],
+  "entry": "index.tsx"
+}

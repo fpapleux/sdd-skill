@@ -1,0 +1,50 @@
+{
+  "id": "ecommerce/product-list/thumbnail-table",
+  "area": "Ecommerce",
+  "purpose": "Product list",
+  "name": "Thumbnail table",
+  "bestFor": "Comparing products across several attributes.",
+  "template": "ListPage",
+  "blockIds": [
+    "ecommerce/products/product-list-table",
+    "ecommerce/products/product-filter-panel",
+    "shared/record-identity-cell",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ecommerce/product-list/thumbnail-table",
+  "contract": {
+    "regions": [
+      "Header action, collection tabs, search and filter toolbar, then a sortable table. The first cell groups the thumbnail and linked product name. Attribute columns follow, with row actions at the end."
+    ],
+    "cards": ["No card around collection navigation"],
+    "fields": [
+      "Linked thumbnail before name, configurable middle columns, actions last"
+    ],
+    "actions": ["Page header and row end"],
+    "variants": ["Catalog or warehouse attribute columns"],
+    "slots": [
+      "rows",
+      "attributes",
+      "actions",
+      "collections",
+      "collection",
+      "onCollection",
+      "toolbar",
+      "sort",
+      "onSort"
+    ],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Collection controls, search, filters, attribute sorting, column visibility, record links and row actions"
+    ],
+    "keyboard": [
+      "Tab through controls in reading order; Enter or Space activates actions."
+    ],
+    "responsive": [
+      "Table scrolls horizontally while preserving identity and action columns."
+    ]
+  }
+}

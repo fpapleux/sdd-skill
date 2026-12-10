@@ -1,0 +1,47 @@
+{
+  "id": "developers/dev-tools/usage-overview",
+  "area": "Developers",
+  "purpose": "Dev Tools",
+  "name": "Usage overview",
+  "bestFor": "Review API traffic and endpoint usage for a selected period.",
+  "template": "DashboardPage",
+  "blockIds": [
+    "shared/kpi-strip",
+    "shared/breakdown-card",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/developers/dev-tools/usage-overview",
+  "contract": {
+    "regions": ["period", "metrics", "breakdown"],
+    "cards": [
+      "Date window control above usage metrics",
+      "Traffic, success and latency KPI cards",
+      "Endpoint traffic shares for the active period"
+    ],
+    "fields": [
+      "Date window control above usage metrics",
+      "Traffic, success and latency KPI cards",
+      "Endpoint traffic shares for the active period"
+    ],
+    "actions": [
+      "Select a period to update totals and the endpoint breakdown together."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["period", "metrics", "breakdown"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Select a period to update totals and the endpoint breakdown together."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

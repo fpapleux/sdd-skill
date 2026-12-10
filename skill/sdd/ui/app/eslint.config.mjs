@@ -10,6 +10,8 @@ const STYLED = [
   ...UPSTREAM,
   "components/layout/**",
   "components/patterns/**",
+  "components/blocks/admin/**",
+  "components/compositions/admin/**",
   "design/**",
 ]
 
@@ -159,7 +161,13 @@ export default defineConfig([
     rules: { "react-hooks/set-state-in-effect": "off" },
   },
   {
-    files: ["components/layout/**", "components/patterns/**", "design/**"],
+    files: [
+      "components/layout/**",
+      "components/patterns/**",
+      "components/blocks/admin/**",
+      "components/compositions/admin/**",
+      "design/**",
+    ],
     rules: { "no-restricted-syntax": ["error", ...classHygiene] },
   },
 ])

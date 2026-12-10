@@ -1,0 +1,44 @@
+{
+  "id": "payment-processor/subscriptions/plan-editor",
+  "area": "Payment Processor",
+  "purpose": "Subscriptions",
+  "name": "Plan editor",
+  "bestFor": "Edit plan identity, artwork, recurring price and billing interval.",
+  "template": "FormPage",
+  "blockIds": [
+    "shared/form-section-card",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/payment-processor/subscriptions/plan-editor",
+  "contract": {
+    "regions": ["details", "media", "price", "billing"],
+    "fields": [
+      "Required plan name",
+      "Selectable cover artwork with preview",
+      "Recurring amount in USD",
+      "Monthly or annual collection interval"
+    ],
+    "cards": [
+      "Required plan name",
+      "Selectable cover artwork with preview",
+      "Recurring amount in USD",
+      "Monthly or annual collection interval"
+    ],
+    "actions": ["Edit plan fields and save a validated preview plan."],
+    "variants": [
+      "Bind project records and permitted actions to the details, media, price, billing slots."
+    ],
+    "slots": ["form", "details", "media", "price", "billing"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Edit plan fields and save a validated preview plan."],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

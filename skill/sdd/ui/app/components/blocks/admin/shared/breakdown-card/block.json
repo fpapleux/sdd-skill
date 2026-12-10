@@ -1,0 +1,9 @@
+{
+  "id": "shared/breakdown-card",
+  "entry": "index.tsx",
+  "placement": "Distribution below the main metric or alongside its comparison.",
+  "areas": ["Admin screens"],
+  "name": "Breakdown card",
+  "contains": "Labelled categories, counts or shares, legend or proportional bar",
+  "bestFor": "Explaining how a total splits by channel, status, or category"
+}

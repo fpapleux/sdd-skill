@@ -1,0 +1,9 @@
+{
+  "id": "shared/labelled-switch-field",
+  "name": "Labelled switch field",
+  "contains": "Switch followed by its associated label and optional help",
+  "bestFor": "Editing an on/off setting consistently",
+  "placement": "Switch precedes its associated label and help.",
+  "areas": ["Admin"],
+  "entry": "index.tsx"
+}

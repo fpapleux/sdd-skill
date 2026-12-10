@@ -1,0 +1,996 @@
+[
+  {
+    "area": "AI Chat App",
+    "purpose": "Agents",
+    "name": "Agent canvas",
+    "bestFor": "Explore the agent relationship graph and edit its selected node.",
+    "gallery": "/gallery/admin/ai-chat-app/agents/agent-canvas"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Agents",
+    "name": "Agent editor",
+    "bestFor": "Edit agent instructions, integrations and skills beside a test surface.",
+    "gallery": "/gallery/admin/ai-chat-app/agents/agent-editor"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Agents",
+    "name": "Agent operations",
+    "bestFor": "Inspect execution activity, its selected trace and event timeline.",
+    "gallery": "/gallery/admin/ai-chat-app/agents/agent-operations"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Agents",
+    "name": "Agent workspace",
+    "bestFor": "Review an agent’s availability, configuration and recent activity.",
+    "gallery": "/gallery/admin/ai-chat-app/agents/agent-workspace"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Api Platform",
+    "name": "Catalog and documentation",
+    "bestFor": "Compare model capabilities and inspect the selected model reference.",
+    "gallery": "/gallery/admin/ai-chat-app/api-platform/catalog-and-documentation"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Api Platform",
+    "name": "Operations and review",
+    "bestFor": "Inspect a filtered request list and review its selected payload.",
+    "gallery": "/gallery/admin/ai-chat-app/api-platform/operations-and-review"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Api Platform",
+    "name": "Platform settings",
+    "bestFor": "Manage platform configuration by section.",
+    "gallery": "/gallery/admin/ai-chat-app/api-platform/platform-settings"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Api Platform",
+    "name": "Playground",
+    "bestFor": "Try a configured input beside the local output preview.",
+    "gallery": "/gallery/admin/ai-chat-app/api-platform/playground"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Api Platform",
+    "name": "Usage and billing",
+    "bestFor": "Compare usage periods and inspect request activity and credits.",
+    "gallery": "/gallery/admin/ai-chat-app/api-platform/usage-and-billing"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Applications",
+    "name": "Generation pipeline",
+    "bestFor": "Review generation input, execution stages and selectable output drafts.",
+    "gallery": "/gallery/admin/ai-chat-app/applications/generation-pipeline"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Applications",
+    "name": "Inspection or copilot",
+    "bestFor": "Inspect a customer record beside contextual observations.",
+    "gallery": "/gallery/admin/ai-chat-app/applications/inspection-or-copilot"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Applications",
+    "name": "Preview workspace",
+    "bestFor": "Preview mobile content beside its copy controls.",
+    "gallery": "/gallery/admin/ai-chat-app/applications/preview-workspace"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Composers",
+    "name": "General composer",
+    "bestFor": "Start a conversation with a model and optional context.",
+    "gallery": "/gallery/admin/ai-chat-app/composers/general-composer"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Composers",
+    "name": "Reference-led composer",
+    "bestFor": "Draft a prompt alongside selected research material.",
+    "gallery": "/gallery/admin/ai-chat-app/composers/reference-led-composer"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Composers",
+    "name": "Task or workflow entry",
+    "bestFor": "Start from a task mode and editable starter prompt.",
+    "gallery": "/gallery/admin/ai-chat-app/composers/task-or-workflow-entry"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Conversations",
+    "name": "Artifact workspace",
+    "bestFor": "Work on a document alongside the conversation.",
+    "gallery": "/gallery/admin/ai-chat-app/conversations/artifact-workspace"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Conversations",
+    "name": "Conversation",
+    "bestFor": "Continue a transcript with a follow-up prompt.",
+    "gallery": "/gallery/admin/ai-chat-app/conversations/conversation"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Conversations",
+    "name": "Execution conversation",
+    "bestFor": "Review tool results and approvals inline before queuing a follow-up.",
+    "gallery": "/gallery/admin/ai-chat-app/conversations/execution-conversation"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Conversations",
+    "name": "Review and continuation",
+    "bestFor": "Review versions at the affected draft and continue from the selected text.",
+    "gallery": "/gallery/admin/ai-chat-app/conversations/review-and-continuation"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Documents And Research",
+    "name": "Authoring workspace",
+    "bestFor": "Write with conversation context and review draft versions.",
+    "gallery": "/gallery/admin/ai-chat-app/documents-and-research/authoring-workspace"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Documents And Research",
+    "name": "Evidence matrix",
+    "bestFor": "Compare claims against multiple sources and open a citation.",
+    "gallery": "/gallery/admin/ai-chat-app/documents-and-research/evidence-matrix"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Documents And Research",
+    "name": "Evidence reader",
+    "bestFor": "Read source evidence alongside its conversation.",
+    "gallery": "/gallery/admin/ai-chat-app/documents-and-research/evidence-reader"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Documents And Research",
+    "name": "Library",
+    "bestFor": "Search the document library and read the selected item.",
+    "gallery": "/gallery/admin/ai-chat-app/documents-and-research/library"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Documents And Research",
+    "name": "Research brief",
+    "bestFor": "Write a research brief beside its ordered plan.",
+    "gallery": "/gallery/admin/ai-chat-app/documents-and-research/research-brief"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Skills",
+    "name": "Skill library",
+    "bestFor": "Find a skill and read its metadata and instructions.",
+    "gallery": "/gallery/admin/ai-chat-app/skills/skill-library"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Skills",
+    "name": "Skills manager",
+    "bestFor": "Manage installed skills and recent additions.",
+    "gallery": "/gallery/admin/ai-chat-app/skills/skills-manager"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Workflows And Automations",
+    "name": "configuration form",
+    "bestFor": "Set the trigger and action for an automation.",
+    "gallery": "/gallery/admin/ai-chat-app/workflows-and-automations/configuration-form"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Workflows And Automations",
+    "name": "run history",
+    "bestFor": "Review automation runs by status and read their event trails.",
+    "gallery": "/gallery/admin/ai-chat-app/workflows-and-automations/run-history"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Workflows And Automations",
+    "name": "Run monitor",
+    "bestFor": "Monitor execution stages alongside the selected trace.",
+    "gallery": "/gallery/admin/ai-chat-app/workflows-and-automations/run-monitor"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Workflows And Automations",
+    "name": "Run review",
+    "bestFor": "Review agent output and make the editorial decision for a run.",
+    "gallery": "/gallery/admin/ai-chat-app/workflows-and-automations/run-review"
+  },
+  {
+    "area": "AI Chat App",
+    "purpose": "Workflows And Automations",
+    "name": "Workflow builder",
+    "bestFor": "Configure a workflow step while its ordered workspace stays visible.",
+    "gallery": "/gallery/admin/ai-chat-app/workflows-and-automations/workflow-builder"
+  },
+  {
+    "area": "Developers",
+    "purpose": "Dev Tools",
+    "name": "Credential management",
+    "bestFor": "Manage API versions and masked keys for an environment.",
+    "gallery": "/gallery/admin/developers/dev-tools/credential-management"
+  },
+  {
+    "area": "Developers",
+    "purpose": "Dev Tools",
+    "name": "Event and log explorer",
+    "bestFor": "Filter developer events and inspect selected event details.",
+    "gallery": "/gallery/admin/developers/dev-tools/event-and-log-explorer"
+  },
+  {
+    "area": "Developers",
+    "purpose": "Dev Tools",
+    "name": "Usage overview",
+    "bestFor": "Review API traffic and endpoint usage for a selected period.",
+    "gallery": "/gallery/admin/developers/dev-tools/usage-overview"
+  },
+  {
+    "area": "Developers",
+    "purpose": "Dev Tools",
+    "name": "Webhook management",
+    "bestFor": "Inspect webhook endpoints, event subscriptions and delivery state.",
+    "gallery": "/gallery/admin/developers/dev-tools/webhook-management"
+  },
+  {
+    "area": "Ecommerce",
+    "purpose": "Customers",
+    "name": "Customer editor",
+    "bestFor": "Edit identity, contact preferences, multiple addresses and masked payment methods.",
+    "gallery": "/gallery/admin/ecommerce/customers/customer-editor"
+  },
+  {
+    "area": "Ecommerce",
+    "purpose": "Customers",
+    "name": "Customer list",
+    "bestFor": "Compare customer segments, lifetime value and recent purchases.",
+    "gallery": "/gallery/admin/ecommerce/customers/customer-list"
+  },
+  {
+    "area": "Ecommerce",
+    "purpose": "Customers",
+    "name": "Customer record",
+    "bestFor": "Review purchase history, feedback and activity beside account and shipping details.",
+    "gallery": "/gallery/admin/ecommerce/customers/customer-record"
+  },
+  {
+    "area": "Ecommerce",
+    "purpose": "Dashboard",
+    "name": "Operational overview",
+    "bestFor": "Review period performance, fulfillment queues and the latest orders.",
+    "gallery": "/gallery/admin/ecommerce/dashboard/operational-overview"
+  },
+  {
+    "area": "Ecommerce",
+    "purpose": "Dashboard",
+    "name": "Performance and activity",
+    "bestFor": "Monitor changes in order flow alongside transactions and store events.",
+    "gallery": "/gallery/admin/ecommerce/dashboard/performance-and-activity"
+  },
+  {
+    "area": "Ecommerce",
+    "purpose": "Dashboard",
+    "name": "Revenue analysis",
+    "bestFor": "Compare sales across periods, channels and categories.",
+    "gallery": "/gallery/admin/ecommerce/dashboard/revenue-analysis"
+  },
+  {
+    "area": "Ecommerce",
+    "purpose": "Orders",
+    "name": "Fulfillment tracking",
+    "bestFor": "Review the current order stage before following its shipment.",
+    "gallery": "/gallery/admin/ecommerce/orders/fulfillment-tracking"
+  },
+  {
+    "area": "Ecommerce",
+    "purpose": "Orders",
+    "name": "Order editor",
+    "bestFor": "Choose products with a persistent line summary, then enter delivery details.",
+    "gallery": "/gallery/admin/ecommerce/orders/order-editor"
+  },
+  {
+    "area": "Ecommerce",
+    "purpose": "Orders",
+    "name": "Orders table",
+    "bestFor": "Compare order totals and filter the queue by status, date and source.",
+    "gallery": "/gallery/admin/ecommerce/orders/orders-table"
+  },
+  {
+    "area": "Ecommerce",
+    "purpose": "Orders",
+    "name": "Sales order detail",
+    "bestFor": "Review the order lines, payment terms and support notes in context.",
+    "gallery": "/gallery/admin/ecommerce/orders/sales-order-detail"
+  },
+  {
+    "area": "Ecommerce",
+    "purpose": "Orders",
+    "name": "Sales pipeline list",
+    "bestFor": "Work through dense order rows with the filter panel kept in view.",
+    "gallery": "/gallery/admin/ecommerce/orders/sales-pipeline-list"
+  },
+  {
+    "area": "Ecommerce",
+    "purpose": "Orders",
+    "name": "Status board",
+    "bestFor": "Move orders between fulfillment queues while comparing totals within each stage.",
+    "gallery": "/gallery/admin/ecommerce/orders/status-board"
+  },
+  {
+    "area": "Ecommerce",
+    "purpose": "Product detail",
+    "name": "Product information and stock",
+    "bestFor": "Reviewing one product's attributes and current stock by location.",
+    "gallery": "/gallery/admin/ecommerce/product-detail/product-information-and-stock"
+  },
+  {
+    "area": "Ecommerce",
+    "purpose": "Product detail",
+    "name": "Variant-focused overview",
+    "bestFor": "Reviewing and managing a product with several variants.",
+    "gallery": "/gallery/admin/ecommerce/product-detail/variant-focused-overview"
+  },
+  {
+    "area": "Ecommerce",
+    "purpose": "Product edit",
+    "name": "Grouped product editor",
+    "bestFor": "Editing multiple areas of a product in one view.",
+    "gallery": "/gallery/admin/ecommerce/product-edit/grouped-product-editor"
+  },
+  {
+    "area": "Ecommerce",
+    "purpose": "Product edit",
+    "name": "Product setup wizard",
+    "bestFor": "Guiding the operator through a longer product setup or edit.",
+    "gallery": "/gallery/admin/ecommerce/product-edit/product-setup-wizard"
+  },
+  {
+    "area": "Ecommerce",
+    "purpose": "Product list",
+    "name": "Catalog performance grid",
+    "bestFor": "Reviewing catalog performance while browsing products.",
+    "gallery": "/gallery/admin/ecommerce/product-list/catalog-performance-grid"
+  },
+  {
+    "area": "Ecommerce",
+    "purpose": "Product list",
+    "name": "Filter sidebar with compact rows",
+    "bestFor": "Merchandising tasks that depend on several filters at once.",
+    "gallery": "/gallery/admin/ecommerce/product-list/filter-sidebar-with-compact-rows"
+  },
+  {
+    "area": "Ecommerce",
+    "purpose": "Product list",
+    "name": "Inventory card grid",
+    "bestFor": "Scanning inventory by product image and seeing stock and pricing together.",
+    "gallery": "/gallery/admin/ecommerce/product-list/inventory-card-grid"
+  },
+  {
+    "area": "Ecommerce",
+    "purpose": "Product list",
+    "name": "Thumbnail table",
+    "bestFor": "Comparing products across several attributes.",
+    "gallery": "/gallery/admin/ecommerce/product-list/thumbnail-table"
+  },
+  {
+    "area": "Ecommerce",
+    "purpose": "Shipments",
+    "name": "Shipment queue",
+    "bestFor": "Find a shipment by delivery state, date, service and carrier.",
+    "gallery": "/gallery/admin/ecommerce/shipments/shipment-queue"
+  },
+  {
+    "area": "Ecommerce",
+    "purpose": "Shipments",
+    "name": "Shipment tracking detail",
+    "bestFor": "Check carrier, ETA, route and current stage before reading the scan history.",
+    "gallery": "/gallery/admin/ecommerce/shipments/shipment-tracking-detail"
+  },
+  {
+    "area": "Ecommerce",
+    "purpose": "Shipments",
+    "name": "Shipping label editor",
+    "bestFor": "Prepare a shipping label with route, package measurements and handling notes.",
+    "gallery": "/gallery/admin/ecommerce/shipments/shipping-label-editor"
+  },
+  {
+    "area": "Original",
+    "purpose": "Dashboards",
+    "name": "Executive overview",
+    "bestFor": "Review organizational performance and trends across teams.",
+    "gallery": "/gallery/admin/original/dashboards/executive-overview"
+  },
+  {
+    "area": "Original",
+    "purpose": "Dashboards",
+    "name": "Metrics and activity",
+    "bestFor": "Track team volume and inspect recent work.",
+    "gallery": "/gallery/admin/original/dashboards/metrics-and-activity"
+  },
+  {
+    "area": "Original",
+    "purpose": "Settings",
+    "name": "Billing and plan management",
+    "bestFor": "Review billing details, change plans and inspect included features.",
+    "gallery": "/gallery/admin/original/settings/billing-and-plan-management"
+  },
+  {
+    "area": "Original",
+    "purpose": "Settings",
+    "name": "Connected apps",
+    "bestFor": "Review linked applications and change their connections.",
+    "gallery": "/gallery/admin/original/settings/connected-apps"
+  },
+  {
+    "area": "Original",
+    "purpose": "Settings",
+    "name": "Notification preferences",
+    "bestFor": "Manage workspace notification channels.",
+    "gallery": "/gallery/admin/original/settings/notification-preferences"
+  },
+  {
+    "area": "Original",
+    "purpose": "Settings",
+    "name": "Settings form",
+    "bestFor": "Manage workspace identity and locale from a named settings section.",
+    "gallery": "/gallery/admin/original/settings/settings-form"
+  },
+  {
+    "area": "Original",
+    "purpose": "Users And Tasks",
+    "name": "Task table",
+    "bestFor": "Compare assignments by status, priority and owner.",
+    "gallery": "/gallery/admin/original/users-and-tasks/task-table"
+  },
+  {
+    "area": "Original",
+    "purpose": "Users And Tasks",
+    "name": "User directory table",
+    "bestFor": "Find members by identity, role and membership status.",
+    "gallery": "/gallery/admin/original/users-and-tasks/user-directory-table"
+  },
+  {
+    "area": "Pages",
+    "purpose": "Auth",
+    "name": "Recovery card",
+    "bestFor": "Enter the email address associated with your account to request recovery.",
+    "gallery": "/gallery/admin/pages/auth/recovery-card"
+  },
+  {
+    "area": "Pages",
+    "purpose": "Auth",
+    "name": "Registration card",
+    "bestFor": "Create a workspace account with a display name, email and password.",
+    "gallery": "/gallery/admin/pages/auth/registration-card"
+  },
+  {
+    "area": "Pages",
+    "purpose": "Auth",
+    "name": "Sign-in card",
+    "bestFor": "Enter your email and password to access the workspace.",
+    "gallery": "/gallery/admin/pages/auth/sign-in-card"
+  },
+  {
+    "area": "Pages",
+    "purpose": "Errors",
+    "name": "Access or missing page",
+    "bestFor": "Explain an access restriction or missing page and provide a route back.",
+    "gallery": "/gallery/admin/pages/errors/access-or-missing-page"
+  },
+  {
+    "area": "Pages",
+    "purpose": "Errors",
+    "name": "Service failure or maintenance",
+    "bestFor": "Review service interruptions and run the appropriate recovery action.",
+    "gallery": "/gallery/admin/pages/errors/service-failure-or-maintenance"
+  },
+  {
+    "area": "Payment Processor",
+    "purpose": "Customers",
+    "name": "Account billing",
+    "bestFor": "Review a customer’s payment method alongside invoices and account balance.",
+    "gallery": "/gallery/admin/payment-processor/customers/account-billing"
+  },
+  {
+    "area": "Payment Processor",
+    "purpose": "Customers",
+    "name": "Billing customer list",
+    "bestFor": "Compare billing customers by open balance, contact and plan.",
+    "gallery": "/gallery/admin/payment-processor/customers/billing-customer-list"
+  },
+  {
+    "area": "Payment Processor",
+    "purpose": "Customers",
+    "name": "Client portfolio",
+    "bestFor": "Review client engagements with their billing terms and project payments.",
+    "gallery": "/gallery/admin/payment-processor/customers/client-portfolio"
+  },
+  {
+    "area": "Payment Processor",
+    "purpose": "Customers",
+    "name": "Enterprise account",
+    "bestFor": "Review organization-wide billing and related cost centers.",
+    "gallery": "/gallery/admin/payment-processor/customers/enterprise-account"
+  },
+  {
+    "area": "Payment Processor",
+    "purpose": "Dashboard",
+    "name": "Account overview",
+    "bestFor": "Monitor available funds, processing volume and payment-method mix.",
+    "gallery": "/gallery/admin/payment-processor/dashboard/account-overview"
+  },
+  {
+    "area": "Payment Processor",
+    "purpose": "Dashboard",
+    "name": "Live operations",
+    "bestFor": "Follow payment events beside processor health, risk exceptions and routing.",
+    "gallery": "/gallery/admin/payment-processor/dashboard/live-operations"
+  },
+  {
+    "area": "Payment Processor",
+    "purpose": "Dashboard",
+    "name": "Performance analytics",
+    "bestFor": "Compare conversion and payment volume across reporting periods and markets.",
+    "gallery": "/gallery/admin/payment-processor/dashboard/performance-analytics"
+  },
+  {
+    "area": "Payment Processor",
+    "purpose": "Developers",
+    "name": "Delivery simulation",
+    "bestFor": "Configure a simulated webhook delivery and inspect the resulting attempts.",
+    "gallery": "/gallery/admin/payment-processor/developers/delivery-simulation"
+  },
+  {
+    "area": "Payment Processor",
+    "purpose": "Developers",
+    "name": "Payment workflow",
+    "bestFor": "Inspect a test payment as it passes through authorization and settlement.",
+    "gallery": "/gallery/admin/payment-processor/developers/payment-workflow"
+  },
+  {
+    "area": "Payment Processor",
+    "purpose": "Developers",
+    "name": "Webhook setup",
+    "bestFor": "Inspect test endpoints and choose their subscribed payment events.",
+    "gallery": "/gallery/admin/payment-processor/developers/webhook-setup"
+  },
+  {
+    "area": "Payment Processor",
+    "purpose": "Invoices",
+    "name": "Collections workspace",
+    "bestFor": "Review an overdue invoice, apply a local adjustment and follow collection activity.",
+    "gallery": "/gallery/admin/payment-processor/invoices/collections-workspace"
+  },
+  {
+    "area": "Payment Processor",
+    "purpose": "Invoices",
+    "name": "Document and payment context",
+    "bestFor": "Read the issued invoice with its payment method and settlement history.",
+    "gallery": "/gallery/admin/payment-processor/invoices/document-and-payment-context"
+  },
+  {
+    "area": "Payment Processor",
+    "purpose": "Invoices",
+    "name": "Form and preview",
+    "bestFor": "Edit invoice fields alongside a live document preview.",
+    "gallery": "/gallery/admin/payment-processor/invoices/form-and-preview"
+  },
+  {
+    "area": "Payment Processor",
+    "purpose": "Invoices",
+    "name": "Invoice overview",
+    "bestFor": "Review receivables and overdue exposure above the invoice register.",
+    "gallery": "/gallery/admin/payment-processor/invoices/invoice-overview"
+  },
+  {
+    "area": "Payment Processor",
+    "purpose": "Invoices",
+    "name": "Invoice table",
+    "bestFor": "Scan invoice numbers, customer balances, due dates and payment status.",
+    "gallery": "/gallery/admin/payment-processor/invoices/invoice-table"
+  },
+  {
+    "area": "Payment Processor",
+    "purpose": "Invoices",
+    "name": "Sectioned draft",
+    "bestFor": "Prepare the invoice in sender, client, line-item and settlement sections.",
+    "gallery": "/gallery/admin/payment-processor/invoices/sectioned-draft"
+  },
+  {
+    "area": "Payment Processor",
+    "purpose": "Invoices",
+    "name": "Split preview",
+    "bestFor": "Select an invoice and read its document while keeping the register visible.",
+    "gallery": "/gallery/admin/payment-processor/invoices/split-preview"
+  },
+  {
+    "area": "Payment Processor",
+    "purpose": "Subscriptions",
+    "name": "Catalog and subscriber table",
+    "bestFor": "Compare subscription plan, subscriber, recurring amount and next renewal.",
+    "gallery": "/gallery/admin/payment-processor/subscriptions/catalog-and-subscriber-table"
+  },
+  {
+    "area": "Payment Processor",
+    "purpose": "Subscriptions",
+    "name": "Plan detail",
+    "bestFor": "Review Studio monthly subscribers, transactions, discounts and activity.",
+    "gallery": "/gallery/admin/payment-processor/subscriptions/plan-detail"
+  },
+  {
+    "area": "Payment Processor",
+    "purpose": "Subscriptions",
+    "name": "Plan editor",
+    "bestFor": "Edit plan identity, artwork, recurring price and billing interval.",
+    "gallery": "/gallery/admin/payment-processor/subscriptions/plan-editor"
+  },
+  {
+    "area": "Payment Processor",
+    "purpose": "Subscriptions",
+    "name": "Subscription health",
+    "bestFor": "Spot past-due subscriptions and inspect upcoming renewals.",
+    "gallery": "/gallery/admin/payment-processor/subscriptions/subscription-health"
+  },
+  {
+    "area": "Payment Processor",
+    "purpose": "Transactions",
+    "name": "Processor investigation",
+    "bestFor": "Investigate a captured charge using processor context, risk evidence and notes.",
+    "gallery": "/gallery/admin/payment-processor/transactions/processor-investigation"
+  },
+  {
+    "area": "Payment Processor",
+    "purpose": "Transactions",
+    "name": "Transaction list",
+    "bestFor": "Find transactions by reference, status or processing date.",
+    "gallery": "/gallery/admin/payment-processor/transactions/transaction-list"
+  },
+  {
+    "area": "Payment Processor",
+    "purpose": "Transactions",
+    "name": "Transfer trace",
+    "bestFor": "Trace a bank transfer between accounts and inspect payload checks.",
+    "gallery": "/gallery/admin/payment-processor/transactions/transfer-trace"
+  },
+  {
+    "area": "Project Management",
+    "purpose": "Dashboard",
+    "name": "Delivery overview",
+    "bestFor": "Review sprint health, budget, milestones and current delivery work.",
+    "gallery": "/gallery/admin/project-management/dashboard/delivery-overview"
+  },
+  {
+    "area": "Project Management",
+    "purpose": "Dashboard",
+    "name": "Dependency overview",
+    "bestFor": "Trace the critical path and inspect work that needs attention.",
+    "gallery": "/gallery/admin/project-management/dashboard/dependency-overview"
+  },
+  {
+    "area": "Project Management",
+    "purpose": "Dashboard",
+    "name": "Personal workload",
+    "bestFor": "Review assigned issues and track time against your current work.",
+    "gallery": "/gallery/admin/project-management/dashboard/personal-workload"
+  },
+  {
+    "area": "Project Management",
+    "purpose": "Dashboard",
+    "name": "Program overview",
+    "bestFor": "See how dated work aligns with the current project milestone.",
+    "gallery": "/gallery/admin/project-management/dashboard/program-overview"
+  },
+  {
+    "area": "Project Management",
+    "purpose": "Inbox",
+    "name": "Email reader",
+    "bestFor": "Read the pilot review email and reply in its conversation thread.",
+    "gallery": "/gallery/admin/project-management/inbox/email-reader"
+  },
+  {
+    "area": "Project Management",
+    "purpose": "Inbox",
+    "name": "Queue",
+    "bestFor": "Triage incoming project notifications by sender and unread state.",
+    "gallery": "/gallery/admin/project-management/inbox/queue"
+  },
+  {
+    "area": "Project Management",
+    "purpose": "Inbox",
+    "name": "Split reader",
+    "bestFor": "Read and triage messages while keeping the inbox visible.",
+    "gallery": "/gallery/admin/project-management/inbox/split-reader"
+  },
+  {
+    "area": "Project Management",
+    "purpose": "Issues",
+    "name": "Activity-led",
+    "bestFor": "Follow changes to PM-41 in time order and add investigation notes.",
+    "gallery": "/gallery/admin/project-management/issues/activity-led"
+  },
+  {
+    "area": "Project Management",
+    "purpose": "Issues",
+    "name": "Calendar",
+    "bestFor": "Find scheduled issues by date across a working week.",
+    "gallery": "/gallery/admin/project-management/issues/calendar"
+  },
+  {
+    "area": "Project Management",
+    "purpose": "Issues",
+    "name": "Description and subtasks",
+    "bestFor": "Read the issue brief, complete subtasks and discuss the result.",
+    "gallery": "/gallery/admin/project-management/issues/description-and-subtasks"
+  },
+  {
+    "area": "Project Management",
+    "purpose": "Issues",
+    "name": "Gantt",
+    "bestFor": "Compare issue schedules and inspect their dependencies.",
+    "gallery": "/gallery/admin/project-management/issues/gantt"
+  },
+  {
+    "area": "Project Management",
+    "purpose": "Issues",
+    "name": "Issue list or spreadsheet",
+    "bestFor": "Scan issue fields, sort by due date and inspect ownership.",
+    "gallery": "/gallery/admin/project-management/issues/issue-list-or-spreadsheet"
+  },
+  {
+    "area": "Project Management",
+    "purpose": "Issues",
+    "name": "Kanban",
+    "bestFor": "Move issues through delivery stages and monitor board health.",
+    "gallery": "/gallery/admin/project-management/issues/kanban"
+  },
+  {
+    "area": "Project Management",
+    "purpose": "Projects",
+    "name": "Backlog-led detail",
+    "bestFor": "Review Field atlas backlog, contributor allocations and time.",
+    "gallery": "/gallery/admin/project-management/projects/backlog-led-detail"
+  },
+  {
+    "area": "Project Management",
+    "purpose": "Projects",
+    "name": "Portfolio comparison",
+    "bestFor": "Compare project delivery across compact rows.",
+    "gallery": "/gallery/admin/project-management/projects/portfolio-comparison"
+  },
+  {
+    "area": "Project Management",
+    "purpose": "Projects",
+    "name": "Portfolio list",
+    "bestFor": "Browse project ownership, target dates and delivery progress.",
+    "gallery": "/gallery/admin/project-management/projects/portfolio-list"
+  },
+  {
+    "area": "Project Management",
+    "purpose": "Projects",
+    "name": "Schedule-led detail",
+    "bestFor": "Plan the Field atlas schedule alongside status, contributors and notes.",
+    "gallery": "/gallery/admin/project-management/projects/schedule-led-detail"
+  },
+  {
+    "area": "Project Management",
+    "purpose": "Teams And Members",
+    "name": "Member cards",
+    "bestFor": "Browse individual members by team, role and availability.",
+    "gallery": "/gallery/admin/project-management/teams-and-members/member-cards"
+  },
+  {
+    "area": "Project Management",
+    "purpose": "Teams And Members",
+    "name": "Member table",
+    "bestFor": "Filter and compare member assignments in a compact directory.",
+    "gallery": "/gallery/admin/project-management/teams-and-members/member-table"
+  },
+  {
+    "area": "Project Management",
+    "purpose": "Teams And Members",
+    "name": "Team directory",
+    "bestFor": "Select a team to read its roster and each member’s assignment.",
+    "gallery": "/gallery/admin/project-management/teams-and-members/team-directory"
+  },
+  {
+    "area": "Project Management",
+    "purpose": "Teams And Members",
+    "name": "Workload view",
+    "bestFor": "Compare team capacity with assigned tasks for each member.",
+    "gallery": "/gallery/admin/project-management/teams-and-members/workload-view"
+  },
+  {
+    "area": "Todo",
+    "purpose": "Manage",
+    "name": "activity timeline",
+    "bestFor": "Read task changes in chronological order.",
+    "gallery": "/gallery/admin/todo/manage/activity-timeline"
+  },
+  {
+    "area": "Todo",
+    "purpose": "Manage",
+    "name": "notification center",
+    "bestFor": "Filter task notifications and clear unread messages.",
+    "gallery": "/gallery/admin/todo/manage/notification-center"
+  },
+  {
+    "area": "Todo",
+    "purpose": "Manage",
+    "name": "settings",
+    "bestFor": "Choose reminder and task display preferences.",
+    "gallery": "/gallery/admin/todo/manage/settings"
+  },
+  {
+    "area": "Todo",
+    "purpose": "Manage",
+    "name": "trash",
+    "bestFor": "Restore locally deleted tasks before permanent removal.",
+    "gallery": "/gallery/admin/todo/manage/trash"
+  },
+  {
+    "area": "Todo",
+    "purpose": "Projects",
+    "name": "Project task collection",
+    "bestFor": "Review the editorial project and complete its active tasks.",
+    "gallery": "/gallery/admin/todo/projects/project-task-collection"
+  },
+  {
+    "area": "Todo",
+    "purpose": "Tasks",
+    "name": "Task collection",
+    "bestFor": "Organize personal tasks by due date, importance and completion.",
+    "gallery": "/gallery/admin/todo/tasks/task-collection"
+  },
+  {
+    "area": "Todo",
+    "purpose": "Tasks",
+    "name": "Task editor",
+    "bestFor": "Create a task with a due date and repeatable subtasks.",
+    "gallery": "/gallery/admin/todo/tasks/task-editor"
+  },
+  {
+    "area": "Workspaces",
+    "purpose": "3D Materials",
+    "name": "Model editing",
+    "bestFor": "Edit a model with object navigation, central viewport and transform inspector.",
+    "gallery": "/gallery/admin/workspaces/3d-materials/model-editing"
+  },
+  {
+    "area": "Workspaces",
+    "purpose": "3D Materials",
+    "name": "Scene assembly",
+    "bestFor": "Arrange world assets around the viewport with material settings and an animation timeline.",
+    "gallery": "/gallery/admin/workspaces/3d-materials/scene-assembly"
+  },
+  {
+    "area": "Workspaces",
+    "purpose": "3D Materials",
+    "name": "Terrain editing",
+    "bestFor": "Choose a terrain layer and apply terrain tools beside the viewport.",
+    "gallery": "/gallery/admin/workspaces/3d-materials/terrain-editing"
+  },
+  {
+    "area": "Workspaces",
+    "purpose": "Design Illustration",
+    "name": "Canvas or whiteboard",
+    "bestFor": "Place and name notes on an open board with drawing and zoom controls.",
+    "gallery": "/gallery/admin/workspaces/design-illustration/canvas-or-whiteboard"
+  },
+  {
+    "area": "Workspaces",
+    "purpose": "Design Illustration",
+    "name": "Interface or layout editor",
+    "bestFor": "Select an artboard element and edit its layout properties beside the stage.",
+    "gallery": "/gallery/admin/workspaces/design-illustration/interface-or-layout-editor"
+  },
+  {
+    "area": "Workspaces",
+    "purpose": "Design Illustration",
+    "name": "Layered image or illustration editor",
+    "bestFor": "Edit a layered illustration with tools beside the canvas and appearance inspector.",
+    "gallery": "/gallery/admin/workspaces/design-illustration/layered-image-or-illustration-editor"
+  },
+  {
+    "area": "Workspaces",
+    "purpose": "Design Illustration",
+    "name": "Photo or design inspector",
+    "bestFor": "Apply tonal presets and exposure adjustments beside the visible preview.",
+    "gallery": "/gallery/admin/workspaces/design-illustration/photo-or-design-inspector"
+  },
+  {
+    "area": "Workspaces",
+    "purpose": "Documents Notes",
+    "name": "Document editor",
+    "bestFor": "Write a document with its editing ribbon and section outline.",
+    "gallery": "/gallery/admin/workspaces/documents-notes/document-editor"
+  },
+  {
+    "area": "Workspaces",
+    "purpose": "Documents Notes",
+    "name": "Document review",
+    "bestFor": "Review a document passage and record a decision beside it.",
+    "gallery": "/gallery/admin/workspaces/documents-notes/document-review"
+  },
+  {
+    "area": "Workspaces",
+    "purpose": "Documents Notes",
+    "name": "Knowledge home or plan",
+    "bestFor": "Open recent knowledge plans and track their milestones.",
+    "gallery": "/gallery/admin/workspaces/documents-notes/knowledge-home-or-plan"
+  },
+  {
+    "area": "Workspaces",
+    "purpose": "Documents Notes",
+    "name": "Notebook and knowledge workspace",
+    "bestFor": "Navigate a notebook beside its writing surface and linked pages.",
+    "gallery": "/gallery/admin/workspaces/documents-notes/notebook-and-knowledge-workspace"
+  },
+  {
+    "area": "Workspaces",
+    "purpose": "Documents Notes",
+    "name": "Presentation studio",
+    "bestFor": "Format slides above thumbnails, stage and editable speaker notes.",
+    "gallery": "/gallery/admin/workspaces/documents-notes/presentation-studio"
+  },
+  {
+    "area": "Workspaces",
+    "purpose": "Media Motion",
+    "name": "Audio studio",
+    "bestFor": "Mix source levels and inspect track timing with playback controls.",
+    "gallery": "/gallery/admin/workspaces/media-motion/audio-studio"
+  },
+  {
+    "area": "Workspaces",
+    "purpose": "Media Motion",
+    "name": "Review workspace",
+    "bestFor": "Review the active clip beside comments and approval with timeline context below.",
+    "gallery": "/gallery/admin/workspaces/media-motion/review-workspace"
+  },
+  {
+    "area": "Workspaces",
+    "purpose": "Media Motion",
+    "name": "Timeline editor",
+    "bestFor": "Edit media selections above the timeline with nearby clip properties.",
+    "gallery": "/gallery/admin/workspaces/media-motion/timeline-editor"
+  },
+  {
+    "area": "Workspaces",
+    "purpose": "Media Motion",
+    "name": "Transcript-led editor",
+    "bestFor": "Edit spoken passages alongside playback and their timed cues.",
+    "gallery": "/gallery/admin/workspaces/media-motion/transcript-led-editor"
+  },
+  {
+    "area": "Workspaces",
+    "purpose": "Sheets Datatables",
+    "name": "Data workspace",
+    "bestFor": "Switch a record collection between table, board and roadmap views.",
+    "gallery": "/gallery/admin/workspaces/sheets-datatables/data-workspace"
+  },
+  {
+    "area": "Workspaces",
+    "purpose": "Sheets Datatables",
+    "name": "Sheet canvas",
+    "bestFor": "Explore workbook values alongside a linked chart and formatting tools.",
+    "gallery": "/gallery/admin/workspaces/sheets-datatables/sheet-canvas"
+  },
+  {
+    "area": "Workspaces",
+    "purpose": "Sheets Datatables",
+    "name": "Spreadsheet",
+    "bestFor": "Edit workbook data from the ribbon, cell bar and sheet tabs.",
+    "gallery": "/gallery/admin/workspaces/sheets-datatables/spreadsheet"
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "name": "Track timeline",
+  "contains": "Time ruler, playhead, lanes, clips and transport",
+  "bestFor": "Audio, video, motion, and animation",
+  "id": "shared/track-timeline",
+  "entry": "index.tsx",
+  "placement": "Place transport and the time ruler directly above selectable clips in labelled lanes.",
+  "areas": ["Workspaces"]
+}

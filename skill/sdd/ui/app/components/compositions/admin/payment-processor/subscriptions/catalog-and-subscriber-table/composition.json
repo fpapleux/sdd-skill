@@ -1,0 +1,41 @@
+{
+  "id": "payment-processor/subscriptions/catalog-and-subscriber-table",
+  "area": "Payment Processor",
+  "purpose": "Subscriptions",
+  "name": "Catalog and subscriber table",
+  "bestFor": "Compare subscription plan, subscriber, recurring amount and next renewal.",
+  "template": "ListPage",
+  "blockIds": [
+    "shared/list-toolbar",
+    "shared/results-table",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu",
+    "shared/record-row-actions"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/payment-processor/subscriptions/catalog-and-subscriber-table",
+  "contract": {
+    "regions": ["subscriptions"],
+    "fields": ["Subscriptions with Plan, Subscriber, Amount, Renews, status"],
+    "cards": ["Subscriptions with Plan, Subscriber, Amount, Renews, status"],
+    "actions": [
+      "Search by subscriber, sort the renewal column or inspect plan terms.",
+      "Open the row action menu and choose View subscription details."
+    ],
+    "variants": [
+      "Bind project records and permitted actions to the subscriptions slots."
+    ],
+    "slots": ["subscriptions"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Search by subscriber, sort the renewal column or inspect plan terms."
+    ],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}
