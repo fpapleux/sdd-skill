@@ -36,7 +36,7 @@ export function DependencyMap({
           {zoom === 1 ? "Zoom in" : "Reset zoom"}
         </Button>
       </div>
-      <div className="overflow-x-auto rounded-md border bg-muted/30">
+      <div className="overflow-x-auto rounded-md border-(length:--border-width) bg-muted/(--opacity-30)">
         <div
           className="relative h-40"
           style={{ width: Math.max(300, visible.length * 165) * zoom }}
@@ -61,7 +61,7 @@ export function DependencyMap({
                     x2={b.x}
                     y2={b.y}
                     stroke="var(--primary)"
-                    strokeWidth="2"
+                    strokeWidth="var(--chart-line-width)"
                   />
                 )
               })

@@ -33,7 +33,7 @@ export function VisitsChart() {
           dataKey="visits"
           type="natural"
           fill="var(--color-visits)"
-          fillOpacity={0.3}
+          fillOpacity="var(--opacity-30)"
           stroke="var(--color-visits)"
         />
       </AreaChart>

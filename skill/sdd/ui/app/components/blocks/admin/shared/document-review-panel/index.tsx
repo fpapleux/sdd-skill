@@ -27,7 +27,7 @@ export function DocumentReview({
       description={subject}
     >
       {comments.map((c, i) => (
-        <p key={i} className="rounded border p-2 text-sm">
+        <p key={i} className="rounded border-(length:--border-width) p-2 text-sm">
           {c}
         </p>
       ))}

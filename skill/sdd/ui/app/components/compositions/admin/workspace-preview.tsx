@@ -78,7 +78,7 @@ export function StudioStage({
         : normal
   const threeD = ["model", "scene", "terrain"].includes(kind)
   return (
-    <div className="relative mx-auto aspect-[4/3] w-full max-w-xl overflow-hidden rounded-md border bg-background">
+    <div className="relative mx-auto aspect-[4/3] w-full max-w-xl overflow-hidden rounded-md border-(length:--border-width) bg-background">
       <svg
         viewBox="0 0 300 225"
         aria-hidden="true"
@@ -122,13 +122,13 @@ export function StudioStage({
         )}
         {threeD &&
           Array.from({ length: 8 }, (_, i) => (
-            <g key={i} stroke="var(--border)" strokeWidth="1">
+            <g key={i} stroke="var(--border)" strokeWidth="var(--border-width)">
               <path d={"M" + (i * 75 - 170) + " 225 L150 82"} />
               <path d={"M0 " + (150 + i * i * 2) + " H300"} />
             </g>
           ))}
         {kind === "model" && (
-          <g stroke="var(--foreground)" strokeWidth="1.5">
+          <g stroke="var(--foreground)" strokeWidth="var(--drawing-outline-width)">
             <path
               transform={transform("Cap")}
               d="m105 104 48-25 46 25-48 24z"
@@ -209,7 +209,7 @@ export function StudioStage({
               }
               d="M146 78h90m-90 14h72m-72 14h84m-84 14h50"
               stroke="var(--muted-foreground)"
-              strokeWidth="5"
+              strokeWidth="var(--drawing-heavy-width)"
             />
           </>
         )}
@@ -226,7 +226,7 @@ export function StudioStage({
         <button
           key={o.name}
           type="button"
-          className="absolute max-w-[43%] -translate-x-1/2 -translate-y-1/2 truncate rounded border bg-background/90 px-2 py-1 text-[.8em] aria-pressed:border-primary aria-pressed:ring-2 aria-pressed:ring-ring"
+          className="absolute max-w-[43%] -translate-x-1/2 -translate-y-1/2 truncate rounded border-(length:--border-width) bg-background/(--opacity-90) px-2 py-1 text-(length:--size-relative-small) aria-pressed:border-primary aria-pressed:ring-(length:--ring-width-strong) aria-pressed:ring-ring"
           style={{
             left: (i % 3 === 0 ? 23 : i % 3 === 1 ? 52 : 78) + "%",
             top: (i % 2 === 0 ? 69 : 33) + "%",
@@ -397,7 +397,7 @@ export function DataView({
       ) : view === "Board" ? (
         <div className="grid gap-2 sm:grid-cols-2">
           {["Draft", "Review"].map((s) => (
-            <section className="rounded border p-3" key={s}>
+            <section className="rounded border-(length:--border-width) p-3" key={s}>
               <h3>{s}</h3>
               {records
                 .filter((r) => r.stage === s)
@@ -411,7 +411,7 @@ export function DataView({
           ))}
         </div>
       ) : (
-        <ol className="grid gap-2 border-l pl-3">
+        <ol className="grid gap-2 border-l-(length:--border-width) pl-3">
           {records.map((r) => (
             <li key={r.name}>
               {r.due} · {row(r.name)}

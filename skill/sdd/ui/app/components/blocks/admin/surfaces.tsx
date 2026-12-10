@@ -50,7 +50,7 @@ export function Choice({
       {label}
       <select
         aria-label={label}
-        className="h-8 rounded-md border bg-background px-2 text-sm text-foreground"
+        className="h-8 rounded-md border-(length:--border-width) bg-background px-2 text-sm text-foreground"
         value={value}
         onChange={(e) => onChange(e.target.value)}
       >
@@ -67,7 +67,7 @@ export function Facts({ items }: { items: [string, ReactNode][] }) {
       {items.map(([label, value]) => (
         <div
           key={label}
-          className="flex flex-wrap justify-between gap-2 border-b pb-2 text-sm"
+          className="flex flex-wrap justify-between gap-2 border-b-(length:--border-width) pb-2 text-sm"
         >
           <dt className="text-muted-foreground">{label}</dt>
           <dd className="font-medium">{value}</dd>

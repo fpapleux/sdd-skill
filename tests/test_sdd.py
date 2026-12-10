@@ -1,7 +1,9 @@
 """Tests for skill/sdd/scripts/sdd.py (stdlib only: python3 -m unittest)."""
 
+import concurrent.futures
 import contextlib
 import hashlib
+import http.client
 import importlib.util
 import io
 import json
@@ -9,9 +11,13 @@ import os
 import re
 import shlex
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
+import threading
+import textwrap
+import time
 import types
 import unittest
 from pathlib import Path
@@ -19,6 +25,7 @@ from unittest import mock
 
 sys.dont_write_bytecode = True  # keep skill/ free of __pycache__
 SCRIPT = Path(__file__).resolve().parents[1] / "skill" / "sdd" / "scripts" / "sdd.py"
+sys.path.insert(0, str(SCRIPT.parent))
 _spec = importlib.util.spec_from_file_location("sdd", SCRIPT)
 sdd = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(sdd)
@@ -7024,6 +7031,1458 @@ def fake_standard(folder, version="1.2.0", files=None, theme=FAKE_THEME):
                 "files": {rel: hashlib.sha256(c.encode()).hexdigest() for rel, c in files.items()}}
     (folder / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
     return folder
+
+
+THEME_PROFILE = SCRIPT.parents[1] / "ui" / "profile" / "theme.css"
+THEME_EDITOR_FIXTURE = "design/theme-editor.html"
+THEME_EDITOR_SAMPLE = "<!doctype html><title>Theme delivery fixture</title>\n"
+
+
+class ThemeFoundationTests(Base):
+    """Use a separate theme-aware standard with a manifest-tracked delivery fixture."""
+
+    def standard(self, *, candidate=True, files=None):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        theme = THEME_PROFILE.read_text() if candidate else FAKE_THEME
+        default_files = dict(FAKE_APP, **{THEME_EDITOR_FIXTURE: THEME_EDITOR_SAMPLE}) if candidate else FAKE_APP
+        return fake_standard(Path(tmp.name), "1.8.2" if candidate else "1.8.1",
+                             default_files if files is None else files, theme)
+
+    @property
+    def web(self):
+        return self.repo.root / "web"
+
+    @property
+    def active_theme(self):
+        return self.web / "design/theme.css"
+
+    @property
+    def ui_record(self):
+        return self.repo.root / "specs/ui.json"
+
+    @property
+    def approvals(self):
+        return self.repo.root / "specs/design-approvals.md"
+
+    def run_with(self, standard, *args):
+        with mock.patch.object(sdd, "UI_DIR", standard):
+            return self.repo.run(*args)
+
+    def test_REQ_UIK_011_S1_REQ_UIK_011_B1_setup_installs_single_typed_profile(self):
+        starter = THEME_PROFILE.read_bytes()
+        for existing in (False, True):
+            with self.subTest(existing=existing):
+                self.repo = Repo()
+                self.addCleanup(self.repo.close)
+                self.init()
+                if existing:
+                    self.web.mkdir()
+                standard = self.standard()
+                for failing in ("theme", "record"):
+                    atomic, write_bytes = sdd.write_atomic, Path.write_bytes
+                    def fail_profile(path, data):
+                        if failing == "theme" and path.name == "theme.css":
+                            raise PermissionError("test write refusal")
+                        return write_bytes(path, data)
+                    def fail_record(path, data):
+                        if failing == "record" and path == self.ui_record:
+                            raise PermissionError("test record commit refusal")
+                        return atomic(path, data)
+                    before = snapshot(self.repo.root)
+                    with mock.patch.object(Path, "write_bytes", fail_profile), \
+                            mock.patch.object(sdd, "write_atomic", fail_record):
+                        code, out = self.run_with(standard, "ui", "setup", "web")
+                    self.assertEqual(code, 1, out)
+                    self.assertIn("theme.css" if failing == "theme" else "ui.json", out)
+                    self.assertEqual(snapshot(self.repo.root), before)
+                    self.assertEqual(self.web.exists(), existing)
+                    self.assertFalse(sdd.ui_staging(sdd.Project(self.repo.root)).exists())
+                code, out = self.run_with(standard, "ui", "setup", "web")
+                self.assertEqual(code, 0, out)
+                self.assertEqual(self.active_theme.read_bytes(), starter)
+                editor = self.web / THEME_EDITOR_FIXTURE
+                self.assertEqual(editor.read_text(), THEME_EDITOR_SAMPLE)
+                bases = json.loads(self.ui_record.read_text())["bases"]
+                self.assertEqual(bases[THEME_EDITOR_FIXTURE], hashlib.sha256(editor.read_bytes()).hexdigest())
+                self.assertNotIn("design/theme.css", bases)
+                for key in ("--primary", "--font-sans", "--heading-weight", "--body-alignment",
+                            "--space-unit", "--border-width", "--shadow-sm", "--action-background",
+                            "--action-hover-background", "--action-focus-ring", "--action-disabled-opacity"):
+                    self.assertRegex(starter.decode(), rf"@sdd-type {key} ")
+                invalid = self.standard()
+                profile = invalid / "profile/theme.css"
+                profile.write_text(re.sub(r"--primary:[^;]+;", "--primary: broken;", profile.read_text(), count=1))
+                self.repo = Repo()
+                self.addCleanup(self.repo.close)
+                self.init()
+                code, out = self.run_with(invalid, "ui", "setup", "web")
+                self.assertEqual(code, 1, out)
+                self.assertIn("--primary", out)
+                self.assertFalse(self.web.exists())
+                self.assertFalse(self.ui_record.exists())
+
+    def test_REQ_UIK_011_N1_setup_preflights_missing_or_unreadable_profile(self):
+        for unreadable in (False, True):
+            with self.subTest(unreadable=unreadable):
+                self.repo = Repo()
+                self.addCleanup(self.repo.close)
+                self.init()
+                self.web.mkdir()
+                candidate = self.standard()
+                starter = candidate / "profile/theme.css"
+                if not unreadable:
+                    starter.unlink()
+                before = snapshot(self.repo.root)
+                read_bytes = Path.read_bytes
+                def read(path):
+                    if unreadable and path == starter:
+                        raise PermissionError("test read refusal")
+                    return read_bytes(path)
+                with mock.patch.object(Path, "read_bytes", read), mock.patch.object(sdd, "copy_file") as copy:
+                    code, out = self.run_with(candidate, "ui", "setup", "web")
+                    self.assertEqual(code, 1, out)
+                    self.assertIn("profile/theme.css", out)
+                    copy.assert_not_called()
+                self.assertEqual(snapshot(self.repo.root), before)
+                self.assertEqual(list(self.web.iterdir()), [])
+                self.assertFalse(self.ui_record.exists())
+                self.assertFalse((self.repo.root / "specs/.sdd/ui-staging").exists())
+
+    def legacy(self, light="#FF6600", dark="#A3E635", *, changes=None, overrides=False):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+        self.init()
+        old = self.standard(candidate=False)
+        code, out = self.run_with(old, "ui", "setup", "web")
+        self.assertEqual(code, 0, out)
+        legacy = (
+            "/* approved local values */\n"
+            ":root {\n"
+            f"  --primary: {light};\n"
+            '  --font-sans: Georgia, serif;\n'
+            "  --font-heading: var(--font-sans);\n"
+            "}\n"
+            f".dark {{ --primary: {dark}; }}\n"
+            "@theme { --shadow-sm: 0 2px 6px rgb(0 0 0 / 40%);"
+            " --shadow-glow: 0 0 3px #fff, inset 0 1px 5px red; }\n"
+        )
+        self.active_theme.write_text(legacy if changes is None else changes(legacy))
+        with (self.web / "app/layout.tsx").open("w") as f:
+            f.write("/* approved font provider */\nimport { Roboto } from 'next/font/google'\n")
+        if overrides:
+            (self.web / "components/ui/button.tsx").write_text('const button = "bg-[#0066FF] hover:bg-[#0066FF]"\n')
+            block = self.web / "design/components/product.tsx"
+            block.parent.mkdir()
+            block.write_text('export const Product = <button style={{ backgroundColor: "#0066FF" }} />\n')
+        self.repo.ok("approve", "design", "--evidence", "disposable historical fixture design reviewed")
+        return old
+
+    def test_REQ_UIK_012_S1_REQ_UIK_012_S2_migrate_only_missing_scoped_values(self):
+        for light, dark in (("#FF6600", "#A3E635"), ("oklch(0.65 0.18 45)", "rgb(163 230 53 / 90%)")):
+            with self.subTest(light=light, dark=dark):
+                self.legacy(light, dark)
+                candidate = self.standard()
+                original = snapshot(self.repo.root)
+                calls = []
+                real_replace = os.replace
+                def fail_record(src, dest):
+                    if Path(dest) == self.ui_record:
+                        calls.append(self.active_theme.read_text())
+                        raise PermissionError("test record commit failure")
+                    real_replace(src, dest)
+                with mock.patch.object(sdd.os, "replace", fail_record):
+                    code, out = self.run_with(candidate, "ui", "update")
+                self.assertEqual(code, 1, out)
+                self.assertIn("specs/ui.json", out)
+                self.assertTrue(calls and "--action-hover-background:" in calls[0], calls)
+                self.assertEqual(snapshot(self.repo.root), original)
+                self.assertFalse((self.repo.root / "specs/.sdd/ui-staging").exists())
+                def fail_theme(src, dest):
+                    if Path(dest) == self.active_theme and Path(src).parent.parent.name == "new":
+                        raise PermissionError("test theme swap failure")
+                    real_replace(src, dest)
+                with mock.patch.object(sdd.os, "replace", fail_theme):
+                    code, out = self.run_with(candidate, "ui", "update")
+                self.assertEqual(code, 1, out)
+                self.assertIn("web/design/theme.css", out)
+                self.assertEqual(snapshot(self.repo.root), original)
+                code, out = self.run_with(candidate, "ui", "update")
+                self.assertEqual(code, 0, out)
+                self.assertEqual((self.web / THEME_EDITOR_FIXTURE).read_text(), THEME_EDITOR_SAMPLE)
+                actual = self.active_theme.read_text()
+                for preserved in ("/* approved local values */", f"--primary: {light};", f"--primary: {dark};",
+                                  "--font-sans: Georgia, serif;", "--font-heading: var(--font-sans);",
+                                  "--shadow-sm: 0 2px 6px rgb(0 0 0 / 40%);",
+                                  "--shadow-glow: 0 0 3px #fff, inset 0 1px 5px red;"):
+                    self.assertIn(preserved, actual)
+                self.assertIn("@sdd-type --shadow-glow shadow", actual)
+                self.assertIn("--action-hover-background:", actual)
+                defaults = sdd.ui_theme.starter(THEME_PROFILE.read_text())
+                migrated = sdd.ui_theme.read(actual, defaults)
+                for is_dark, primary in ((False, light), (True, dark)):
+                    resolved, _ = sdd.ui_theme.resolve_values(migrated.effective(is_dark), migrated.types, "test")
+                    self.assertEqual(resolved["--action-background"], primary)
+                    self.assertIn(primary, resolved["--action-hover-background"])
+                self.assertEqual(snapshot(self.repo.root)["web/app/layout.tsx"], original["web/app/layout.tsx"])
+                self.assertEqual(self.approvals.read_bytes(), original["specs/design-approvals.md"])
+                self.assertIn("the theme (web/design/theme.css) changed", self.repo.ok("status"))
+                self.assertNotIn("design/theme.css", json.loads(self.ui_record.read_text())["bases"])
+
+        # A writer in another process waits while update holds its approved snapshot lock.
+        self.legacy()
+        candidate = self.standard()
+        process_code = (
+            "import sys; from pathlib import Path; "
+            "sys.path.insert(0, str(Path(sys.argv[1]).parent)); "
+            "import sdd; sdd.UI_DIR = Path(sys.argv[3]); "
+            "print('entering', flush=True); sys.stdin.readline(); "
+            "sys.exit(sdd.main(['--root', sys.argv[2], 'ui', 'update']))"
+        )
+        self.assertTrue(hasattr(sdd, "ui_write_lock"), "update has no shared theme write lock")
+        with subprocess.Popen([sys.executable, "-c", process_code, str(SCRIPT), str(self.repo.root), str(candidate)],
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as process:
+            try:
+                # Take the lock before allowing the second process to start the update.
+                # It first imports the CLI and reports that it is at its entry point.
+                with sdd.ui_write_lock(sdd.Project(self.repo.root)):
+                    self.assertEqual(process.stdout.readline().strip(), "entering")
+                    process.stdin.write("\n")
+                    process.stdin.flush()
+                    with self.assertRaises(subprocess.TimeoutExpired):
+                        process.wait(timeout=0.15)
+                    self.active_theme.write_text(self.active_theme.read_text().replace("#FF6600", "#0066FF"))
+                stdout, stderr = process.communicate(timeout=5)
+            finally:
+                if process.poll() is None:
+                    process.terminate()
+                    process.communicate(timeout=5)
+        out = stdout + stderr
+        self.assertEqual(process.returncode, 1, out)
+        self.assertIn("ui update refuses", out)
+        self.assertIn("the theme (web/design/theme.css) changed", out)
+        self.assert_same_manifest_rollback()
+
+    def test_REQ_UIK_012_S3_keep_approved_stock_and_block_overrides(self):
+        self.legacy(overrides=True)
+        candidate = self.standard()
+        for rel in ("components/ui/button.tsx", "design/components/product.tsx"):
+            self.assertIn("#0066FF", (self.web / rel).read_text())
+        before = snapshot(self.repo.root)
+        code, out = self.run_with(candidate, "ui", "update")
+        self.assertEqual(code, 0, out)
+        self.assertIn("kept web/components/ui/button.tsx (changed: review it)", out)
+        for rel in ("web/components/ui/button.tsx", "web/design/components/product.tsx", "specs/design-approvals.md"):
+            self.assertEqual(snapshot(self.repo.root)[rel], before[rel], rel)
+        self.assertIn("the theme (web/design/theme.css) changed", self.repo.ok("status"))
+        # Lint runs in the installed app at the blocking checkpoint. Verify this same
+        # policy is shipped to the upgrade, along with preserving the approved sources.
+        app = SCRIPT.parents[1] / "ui/app"
+        self.assertIn("theme-values", (app / "eslint.config.mjs").read_text())
+        self.assertTrue((app / "lint/theme-css.mjs").is_file())
+        self.repo.ok("approve", "design", "--evidence", "disposable fixture explicit review")
+        self.assertIn("approved", self.repo.ok("status"))
+
+    def test_REQ_UIK_012_N1_unreadable_theme_refuses_before_mutation(self):
+        self.legacy()
+        candidate = self.standard()
+        old = snapshot(self.repo.root)
+        real_read = Path.read_bytes
+        def fail_theme_read(path):
+            if path == self.active_theme:
+                raise PermissionError("injected theme read refusal")
+            return real_read(path)
+        with mock.patch.object(Path, "read_bytes", fail_theme_read):
+            try:
+                code, out = self.run_with(candidate, "ui", "update")
+            except OSError as exc:
+                self.fail(f"UI update did not report a CLI error: {exc}")
+        self.assertEqual(code, 1, out)
+        self.assertIn("web/design/theme.css", out)
+        self.assertIn("injected theme read refusal", out)
+        self.assertNotIn("Traceback", out)
+        self.assertEqual(snapshot(self.repo.root), old)
+
+    def test_REQ_UIK_012_N2_incompatible_theme_refuses_before_mutation(self):
+        cases = {
+            "import": ('@import "theme.css";\n', "@import"),
+            "escaped import": (r'@\69mport "theme.css";' + "\n", "@import"),
+            "unknown block": (":hover { --radius: 2rem; }\n", ":hover"),
+            "resource": (":root { --font-heading: url(example); }\n", "resource URL"),
+            "escaped resource": (r":root { --font-heading: u\72l(example); }" + "\n", "resource URL"),
+            "duplicate light": (":root { --primary: #123; }\n", "--primary"),
+            "duplicate dark": (".dark { --primary: #123; }\n", "--primary"),
+            "duplicate shared": ("@theme { --shadow-sm: none; }\n", "--shadow-sm"),
+            "color": ("#FG6600", "--primary"),
+            "color channels": ("rgb(red green blue)", "--primary"),
+            "length": (":root { --radius: red; }\n", "--radius"),
+            "shadow": ("@theme { --shadow-md: 2px; }\n", "--shadow-md"),
+            "alignment": (":root { --body-alignment: 2px; }\n", "--body-alignment"),
+            "number": (":root { --heading-weight: Georgia; }\n", "--heading-weight"),
+            "retype": ("/* @sdd-type --primary length */\n", "cannot change bundled type"),
+            "missing light ref": ("#var", "--missing"),
+            "missing dark ref": (".dark { --primary-foreground: var(--missing); }\n", "--missing"),
+            "missing shared ref": ("@theme { --shadow-lg: var(--missing); }\n", "--missing"),
+            "cycle": (":root { --ring: var(--accent); --accent: var(--ring); }\n", "cycle"),
+            "dark cycle": (".dark { --ring: var(--accent); --accent: var(--ring); }\n", "cycle"),
+            "shared cycle": ("@theme { --shadow-lg: var(--shadow-md); --shadow-md: var(--shadow-lg); }\n", "cycle"),
+        }
+        def modify(old, text):
+            if text == "#var":
+                return old.replace("#FF6600", "var(--missing)")
+            if text in ("#FG6600", "rgb(red green blue)"):
+                return old.replace("#FF6600", text)
+            if "font-heading" in text:
+                old = old.replace("  --font-heading: var(--font-sans);\n", "")
+            return text + old
+        for label, (bad, named) in cases.items():
+            with self.subTest(label=label):
+                self.legacy(changes=lambda old: modify(old, bad))
+                candidate = self.standard()
+                old = snapshot(self.repo.root)
+                code, out = self.run_with(candidate, "ui", "update")
+                self.assertEqual(code, 1, out)
+                self.assertIn("web/design/theme.css", out)
+                self.assertIn(named, out)
+                self.assertEqual(snapshot(self.repo.root), old)
+
+    def test_REQ_UIK_012_B1_complete_same_manifest_is_exact_noop(self):
+        self.init()
+        candidate = self.standard()
+        code, out = self.run_with(candidate, "ui", "setup", "web")
+        self.assertEqual(code, 0, out)
+        self.active_theme.write_bytes(b"/* local formatting */\r\n" + self.active_theme.read_bytes())
+        self.repo.ok("approve", "design", "--evidence", "disposable complete fixture reviewed")
+        before = snapshot(self.repo.root)
+        with mock.patch.object(sdd, "apply_update", side_effect=AssertionError("no update should be staged")):
+            code, out = self.run_with(candidate, "ui", "update")
+        self.assertEqual(code, 0, out)
+        self.assertIn("already up to date", out)
+        self.assertEqual(snapshot(self.repo.root), before)
+
+
+    def assert_same_manifest_rollback(self):
+        # The unchanged record bytes alone do not prove the migration committed.
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+        self.init()
+        candidate = self.standard()
+        code, out = self.run_with(candidate, "ui", "setup", "web")
+        self.assertEqual(code, 0, out)
+        self.active_theme.write_text(self.active_theme.read_text().replace("  --body-alignment: start;\n", ""))
+        self.repo.ok("approve", "design", "--evidence", "disposable fixture with a deleted theme declaration")
+        before = snapshot(self.repo.root)
+        with mock.patch.object(sdd, "write_ui_record", side_effect=PermissionError("record write refused")):
+            code, out = self.run_with(candidate, "ui", "update")
+        self.assertEqual(code, 1, out)
+        self.assertIn("specs/ui.json", out)
+        self.assertEqual(snapshot(self.repo.root), before)
+        code, out = self.run_with(candidate, "ui", "update")
+        self.assertEqual(code, 0, out)
+        self.assertIn("--body-alignment: start;", self.active_theme.read_text())
+
+
+class ThemeEditorTests(Base):
+    def test_REQ_UIK_011_S1_REQ_UIK_011_B1_REQ_UIK_012_S1_REQ_UIK_012_S2_deliver_actual_editor(self):
+        manifest = json.loads((sdd.UI_DIR / "manifest.json").read_text())
+        self.assertTrue(THEME_EDITOR_FIXTURE in manifest["files"], "the standalone editor is missing from the manifest")
+        shipped = (sdd.UI_DIR / "app" / THEME_EDITOR_FIXTURE).read_bytes()
+        self.assertIn(b"<!doctype html>", shipped.lower())
+        self.assertNotRegex(shipped, rb"<(?:script|link)\b[^>]+(?:src|href)=")
+        digest = hashlib.sha256(shipped).hexdigest()
+        self.assertEqual(digest, manifest["files"][THEME_EDITOR_FIXTURE])
+        for existing in (False, True):
+            with self.subTest(existing=existing):
+                repo = Repo()
+                self.addCleanup(repo.close)
+                repo.ok("init", "--assurance", "prototype")
+                web = repo.root / "client"
+                if existing:
+                    web.mkdir()
+                repo.ok("ui", "setup", "client")
+                self.assertEqual((web / THEME_EDITOR_FIXTURE).read_bytes(), shipped)
+                record = json.loads((repo.root / "specs/ui.json").read_text())
+                self.assertEqual(record["bases"][THEME_EDITOR_FIXTURE], digest)
+                self.assertNotIn("design/theme.css", record["bases"])
+                self.assertEqual((web / "design/theme.css").read_bytes(), THEME_PROFILE.read_bytes())
+        for palette in (("#FF6600", "#A3E635"), ("oklch(0.65 0.18 45)", "rgb(163 230 53 / 90%)")):
+            with self.subTest(palette=palette):
+                fixture = ThemeFoundationTests()
+                self.addCleanup(fixture.doCleanups)
+                fixture.legacy(*palette)
+                fixture.repo.ok("ui", "update")
+                self.assertEqual((fixture.web / THEME_EDITOR_FIXTURE).read_bytes(), shipped)
+                self.assertEqual(json.loads(fixture.ui_record.read_text())["bases"][THEME_EDITOR_FIXTURE], digest)
+                for value in (*palette, "Georgia", "var(--font-sans)", "--shadow-glow"):
+                    self.assertIn(value, fixture.active_theme.read_text())
+
+
+    def setup_editor(self, css=None, *, approval=False, repo=None):
+        repo = self.repo if repo is None else repo
+        repo.ok("init", "--assurance", "internal")
+        constitution_sections(repo.root / "specs/constitution.md", Vision="declined", Domain="declined")
+        repo.ok("ui", "setup", "client")
+        path = repo.root / "client/design/theme.css"
+        if css is not None:
+            path.write_text(css)
+        if approval:
+            repo.ok("approve", "constitution", "--evidence", "verified disposable editor constitution")
+            repo.ok("approve", "design", "--evidence", "verified disposable editor design")
+        return path
+
+    def starter_model(self, **scopes):
+        _, starter = sdd.read_theme_starter()
+        for name, changes in scopes.items():
+            scope = {"light": ":root", "dark": ".dark", "shared": "@theme"}[name]
+            starter.scopes[scope].update(changes)
+        return starter
+
+    def editor_api(self, repo=None):
+        self.assertTrue(hasattr(sdd, "theme_editor_server"), "the CLI has no project-bound theme editor server")
+        repo = self.repo if repo is None else repo
+        server = sdd.theme_editor_server(sdd.Project(repo.root.resolve()))
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        def stop():
+            server.shutdown()
+            thread.join(3)
+        self.addCleanup(stop)
+        return server
+
+    def request(self, server, path, body=None, *, headers=None, raw=None):
+        host, port = server.server_address
+        assert host == "127.0.0.1", server.server_address
+        headers = {"Authorization": f"Bearer {server.secret}",
+                   **({"Origin": server.origin, "Content-Type": "application/json"} if body is not None else {}),
+                   **(headers or {})}
+        connection = http.client.HTTPConnection(host, port, timeout=4)
+        try:
+            connection.request("GET" if body is None else "POST", path,
+                         body=raw if raw is not None else json.dumps(body) if body is not None else None,
+                         headers={k: v for k, v in headers.items() if v is not None})
+            response = connection.getresponse()
+            content = response.read()
+            if response.getheader("Content-Type", "").startswith("application/json"):
+                content = json.loads(content)
+            return response.status, content, dict(response.getheaders())
+        finally:
+            connection.close()
+
+    def load(self, server):
+        status, content, _ = self.request(server, "/api/theme")
+        self.assertEqual(status, 200, content)
+        return content
+
+    def validate(self, server, css, *, changes=None, **options):
+        fields = {"kind": "import" if changes is None else "edit", "css": css}
+        if changes is not None:
+            fields["changes"] = changes
+        return self.request(server, "/api/validate", dict(fields, **options))
+
+    def save(self, server, view, css, kind="edit", **options):
+        body = {"view": view["view"], "revision": view["revision"], "css": css, "kind": kind}
+        body.update(options.pop("fields", {}))
+        return self.request(server, "/api/save", body, **options)
+
+    @contextlib.contextmanager
+    def editor_process(self, repo=None):
+        repo = self.repo if repo is None else repo
+        with subprocess.Popen([sys.executable, str(SCRIPT), "--root", str(repo.root), "ui", "theme"],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as process:
+            try:
+                line = process.stdout.readline().strip()
+                if not line:
+                    self.fail(f"the CLI did not print an editor URL: {process.stderr.read()}")
+                url = re.search(r"http://127\.0\.0\.1:(\d+)/#([^\s]+)", line)
+                self.assertIsNotNone(url, line)
+                port, secret = url.groups()
+                origin = f"http://127.0.0.1:{port}"
+                yield types.SimpleNamespace(origin=origin, secret=secret,
+                                            server_address=("127.0.0.1", int(port)))
+            finally:
+                process.terminate()
+                process.communicate(timeout=5)
+
+    def refused_launch(self, repo=None):
+        repo = self.repo if repo is None else repo
+        with mock.patch.object(sdd.ui_theme_editor, "ThemeServer") as listener:
+            code, out = repo.run("ui", "theme")
+        self.assertEqual(code, 1, out)
+        self.assertNotIn("http://", out)
+        listener.assert_not_called()
+        return out
+
+    def test_REQ_UIK_013_S1_REQ_UIK_013_B1_open_configured_theme(self):
+        for radius in ("16px", None):
+            with self.subTest(radius=radius):
+                repo = Repo()
+                self.addCleanup(repo.close)
+                active = self.setup_editor(self.starter_model(light={"--radius": radius}).to_css() if radius else None,
+                                           repo=repo)
+                before = snapshot(repo.root)
+                with self.editor_process(repo) as server:
+                    status, page, headers = self.request(server, "/", headers={"Authorization": None})
+                    self.assertEqual(status, 200)
+                    self.assertIn(b'id="preview-frame"', page)
+                    self.assertIn(b"Download", page)
+                    self.assertIn(b"Upload", page)
+                    self.assertIn(b"theme-controls", page)
+                    self.assertEqual(headers["Cache-Control"], "no-store")
+                    self.assertEqual(headers["Referrer-Policy"], "no-referrer")
+                    self.assertIn("frame-ancestors 'none'", headers["Content-Security-Policy"])
+                    self.assertNotIn(server.secret.encode(), page)
+                    self.assertEqual(self.request(server, "/api/theme", headers={"Authorization": None})[0], 403)
+                    state = self.load(server)
+                    expected = sdd.parse_theme_file(active.read_bytes(), "test theme", sdd.read_theme_starter()[1])
+                    self.assertEqual(state["model"], {"scopes": expected.scopes, "types": expected.types})
+                    self.assertEqual(state["revision"], hashlib.sha256(active.read_bytes()).hexdigest())
+                    self.assertEqual(state["model"]["scopes"][":root"]["--radius"], radius or "0.625rem")
+                    self.assertEqual(snapshot(repo.root), before)
+                (active.parent / "theme-editor.html").unlink()
+                broken = snapshot(repo.root)
+                out = self.refused_launch(repo)
+                self.assertIn("client/design/theme-editor.html", out)
+                self.assertNotIn("http://", out)
+                self.assertEqual(snapshot(repo.root), broken)
+
+    def test_REQ_UIK_013_N1_require_ui_setup(self):
+        self.init()
+        before = snapshot(self.repo.root)
+        out = self.refused_launch()
+        self.assertIn("no UI is set up", out)
+        self.assertNotIn("http://", out)
+        self.assertEqual(snapshot(self.repo.root), before)
+
+    def test_REQ_UIK_013_N2_missing_or_unreadable_theme(self):
+        active = self.setup_editor()
+        read = os.open
+        def refuse(path, *args, **kwargs):
+            if Path(path) == active:
+                raise PermissionError("test read refusal")
+            return read(path, *args, **kwargs)
+        before = snapshot(self.repo.root)
+        with mock.patch.object(os, "open", refuse):
+            out = self.refused_launch()
+        self.assertIn("client/design/theme.css", out)
+        self.assertIn("test read refusal", out)
+        self.assertNotIn("http://", out)
+        self.assertEqual(snapshot(self.repo.root), before)
+        active.unlink()
+        missing = snapshot(self.repo.root)
+        out = self.refused_launch()
+        self.assertIn("client/design/theme.css", out)
+        self.assertNotIn("http://", out)
+        self.assertEqual(snapshot(self.repo.root), missing)
+
+    def test_REQ_UIK_013_N3_keep_exact_theme_binding(self):
+        active = self.setup_editor()
+        sibling = Repo()
+        self.addCleanup(sibling.close)
+        outside = self.setup_editor(repo=sibling)
+        server = self.editor_api()
+        active.rename(active.with_suffix(".old"))
+        try:
+            active.write_bytes(active.with_suffix(".old").read_bytes())
+            self.assertEqual(self.request(server, "/api/theme")[0], 409)
+        finally:
+            active.with_suffix(".old").replace(active)
+        view = self.load(server)
+        css = self.starter_model(light={"--primary": "#0066FF"}).to_css()
+        original, other = snapshot(self.repo.root), snapshot(sibling.root)
+        self.assertEqual(self.save(server, view, css, fields={"path": str(outside)})[0], 400)
+        self.assertEqual(self.validate(server, css, path=str(outside))[0], 400)
+        self.assertEqual(self.request(server, "/api/save?path=../client/design/theme.css", {})[0], 404)
+        self.assertEqual(snapshot(self.repo.root), original)
+        active.rename(active.with_suffix(".old"))
+        try:
+            active.symlink_to(outside)
+            self.assertEqual(self.save(server, view, css)[0], 409)
+            self.assertEqual(self.request(server, "/api/theme")[0], 409)
+            self.assertEqual(active.with_suffix(".old").read_bytes(), original["client/design/theme.css"])
+        finally:
+            active.unlink()
+            active.with_suffix(".old").rename(active)
+        self.assertEqual(self.save(server, view, css)[0], 409, "a path-conflicted view must be reloaded")
+        new_view = self.load(server)
+        active.parent.rename(active.parent.with_name("design-original"))
+        try:
+            active.parent.mkdir()
+            os.link(active.parent.with_name("design-original") / active.name, active)
+            self.assertEqual(self.save(server, new_view, css)[0], 409)
+            self.assertEqual(active.read_bytes(), original["client/design/theme.css"])
+        finally:
+            shutil.rmtree(active.parent)
+            active.parent.with_name("design-original").rename(active.parent)
+        self.assertEqual(snapshot(self.repo.root), original)
+        current_view = self.load(server)
+        record = self.repo.root / "specs/ui.json"
+        data = json.loads(record.read_text())
+        data["folder"] = os.path.relpath(str(outside.parents[1]), self.repo.root)
+        record.write_text(json.dumps(data))
+        changed = snapshot(self.repo.root)
+        self.assertEqual(self.save(server, current_view, css)[0], 409)
+        out = self.refused_launch()
+        self.assertIn("configured UI folder", out)
+        self.assertEqual(snapshot(self.repo.root), changed)
+        self.assertEqual(snapshot(sibling.root), other)
+        shutil.copytree(active.parent, self.repo.root / "specs/hidden/design")
+        data["folder"] = "specs/hidden"
+        record.write_text(json.dumps(data))
+        changed = snapshot(self.repo.root)
+        self.assertIn("configured UI folder", self.refused_launch())
+        self.assertEqual(snapshot(self.repo.root), changed)
+
+    def test_REQ_UIK_013_N4_reject_invalid_active_theme(self):
+        active = self.setup_editor()
+        original = active.read_text()
+        cases = ((re.sub(r"--primary:[^;]+;", "--primary: #FG6600;", original, count=1), "--primary"),
+                 (r'@\69mport "local.css";' + original, "@import"),
+                 (original.replace("@sdd-type --primary color", "@sdd-type --primary number"), "--primary"),
+                 (re.sub(r"--primary:[^;]+;", "", original, count=1), "--primary"))
+        for css, diagnostic in cases:
+            with self.subTest(diagnostic=diagnostic):
+                active.write_text(css)
+                before = snapshot(self.repo.root)
+                out = self.refused_launch()
+                self.assertIn("client/design/theme.css", out)
+                self.assertIn(diagnostic, out)
+                self.assertNotIn("http://", out)
+                self.assertEqual(snapshot(self.repo.root), before)
+
+    def test_REQ_UIK_014_S1_REQ_UIK_014_B1_save_edits_in_order(self):
+        initial = self.starter_model(light={"--primary": "#111111"}, dark={"--primary": "#111111"})
+        active = self.setup_editor(initial.to_css())
+        server = self.editor_api()
+        view = self.load(server)
+        for scope, color in ((".dark", "#FF6600"), (":root", "#222222"),
+                             (":root", "#333333"), (":root", "#444444")):
+            previous = active.read_bytes()
+            initial.scopes[scope]["--primary"] = color
+            code, draft, _ = self.validate(server, initial.to_css(),
+                                            changes=[{"scope": scope, "key": "--primary", "value": color}])
+            self.assertEqual(code, 200, draft)
+            self.assertEqual(draft["model"]["scopes"][scope]["--primary"], color)
+            self.assertEqual(active.read_bytes(), previous)
+            code, saved, _ = self.save(server, view, draft["css"])
+            self.assertEqual(code, 200, saved)
+            self.assertEqual(saved["outcome"], "saved")
+            self.assertEqual(saved["revision"], hashlib.sha256(active.read_bytes()).hexdigest())
+            view.update(saved)
+            self.assertEqual(active.read_text(), draft["css"])
+            if scope == ".dark":
+                self.assertEqual(self.load(server)["model"]["scopes"][":root"]["--primary"], "#111111")
+        reopened = self.load(server)
+        self.assertNotEqual(view["view"], reopened["view"])
+        self.assertEqual(reopened["model"]["scopes"][":root"]["--primary"], "#444444")
+        self.assertEqual(reopened["model"]["scopes"][".dark"]["--primary"], "#FF6600")
+
+    def test_REQ_UIK_014_N1_reject_invalid_edit(self):
+        model = self.starter_model(light={"--primary": "#111111", "--font-sans": "Georgia, serif"})
+        active = self.setup_editor(model.to_css())
+        server = self.editor_api()
+        old = self.load(server)
+        model.scopes[":root"]["--primary"] = "#FG6600"
+        with mock.patch.object(sdd, "write_atomic") as write:
+            status, failed, _ = self.validate(server, model.to_css(),
+                                               changes=[{"scope": ":root", "key": "--primary", "value": "#FG6600"}])
+            self.assertEqual(status, 422, failed)
+            self.assertIn("--primary", failed["message"])
+            self.assertNotIn("model", failed)
+            self.assertEqual(self.save(server, old, model.to_css())[0], 422)
+            write.assert_not_called()
+        self.assertEqual(self.load(server)["model"], old["model"])
+        self.assertEqual(active.read_bytes(), old["css"].encode())
+
+    def test_REQ_UIK_014_N2_atomic_failure_preserves_draft_and_mode(self):
+        initial = self.starter_model(light={"--radius": "16px"})
+        active = self.setup_editor(initial.to_css())
+        before = active.read_bytes()
+        server = self.editor_api()
+        view = self.load(server)
+        initial.scopes[":root"]["--radius"] = "20px"
+        status, draft, _ = self.validate(server, initial.to_css(),
+                                          changes=[{"scope": ":root", "key": "--radius", "value": "20px"}])
+        self.assertEqual(status, 200, draft)
+        self.assertEqual(draft["model"]["scopes"][":root"]["--radius"], "20px")
+        active.chmod(0o440)
+        status, failed, _ = self.save(server, view, draft["css"])
+        self.assertEqual(status, 500, failed)
+        self.assertIn("not writable", failed["message"])
+        self.assertEqual(active.read_bytes(), before)
+        active.chmod(0o640)
+        replace = os.replace
+        def refuse(src, dest, **kwargs):
+            if Path(dest) == active:
+                raise PermissionError("injected atomic replacement refusal")
+            return replace(src, dest, **kwargs)
+        with mock.patch.object(os, "replace", refuse):
+            status, failed, _ = self.save(server, view, draft["css"])
+        self.assertEqual(status, 500, failed)
+        self.assertIn("injected atomic replacement refusal", failed["message"])
+        self.assertNotIn("revision", failed)
+        self.assertEqual(active.read_bytes(), before)
+        self.assertEqual(list(active.parent.glob(".theme.css.*")), [])
+        self.assertEqual(self.save(server, view, draft["css"])[0], 200)
+        self.assertEqual(active.stat().st_mode & 0o777, 0o640)
+        self.assertEqual(active.read_text(), draft["css"])
+
+    def test_REQ_UIK_014_N3_conflict_and_recovery_under_shared_lock(self):
+        active = self.setup_editor(self.starter_model(light={"--radius": "16px"}).to_css(), approval=True)
+        before = active.read_bytes()
+        server = self.editor_api()
+        view = self.load(server)
+        proposed = self.starter_model(light={"--radius": "20px"}).to_css()
+        external = before + b"/* edit after opening */\n"
+        chmod = os.chmod
+        def edit_at_last_check(path, mode):
+            chmod(path, mode)
+            if Path(path).name.startswith(".theme.css."):
+                active.write_bytes(external)
+        with mock.patch.object(os, "chmod", edit_at_last_check):
+            status, conflict, _ = self.save(server, view, proposed)
+        self.assertEqual(status, 409, conflict)
+        self.assertEqual(conflict["error"], "conflict")
+        self.assertEqual(active.read_bytes(), external)
+        self.assertEqual(list(active.parent.glob(".theme.css.*")), [])
+        fresh_hash = hashlib.sha256(external).hexdigest()
+        self.assertEqual(self.save(server, view, proposed, fields={"revision": fresh_hash})[0], 409)
+        active.write_bytes(before)
+        self.assertEqual(self.save(server, view, proposed)[0], 409)
+        active.write_bytes(external)
+        fresh = self.load(server)
+        self.assertNotEqual(fresh["view"], view["view"])
+        self.assertEqual(fresh["revision"], fresh_hash)
+        with self.editor_process() as other:
+            other_view = self.load(other)
+            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+                project = sdd.Project(self.repo.root)
+                with sdd.ui_write_lock(project):
+                    pending = pool.submit(self.save, other, other_view, proposed)
+                    with self.assertRaises(concurrent.futures.TimeoutError):
+                        pending.result(timeout=0.15)
+                    staging = sdd.ui_staging(project)
+                    rel = active.relative_to(self.repo.root).as_posix()
+                    backup = staging / "backup" / rel
+                    backup.parent.mkdir(parents=True)
+                    backup.write_bytes(external)
+                    (staging / "journal.json").write_text(json.dumps({
+                        "record": "incomplete transaction", "entries": [{"path": rel, "replaced": True}]}))
+                    active.write_text(self.starter_model(light={"--radius": "24px"}).to_css())
+                status, saved, _ = pending.result(timeout=4)
+            self.assertEqual(status, 200, saved)
+            self.assertEqual(active.read_text(), proposed)
+            self.assertFalse(staging.exists())
+        # An independently opened session now observes the completed replacement.
+        self.assertEqual(self.save(server, fresh, proposed)[0], 409)
+        self.assertEqual(self.load(server)["model"]["scopes"][":root"]["--radius"], "20px")
+        code, out = self.repo.run("ui", "update")
+        self.assertEqual(code, 1, out)
+        self.assertIn("theme", out)
+
+        self.repo.ok("approve", "design", "--evidence", "reviewed disposable editor design")
+        process_code = textwrap.dedent("""
+            import sys
+            from pathlib import Path
+            sys.path.insert(0, str(Path(sys.argv[1]).parent))
+            import sdd
+            read_ui_state, load_standard = sdd.Project.ui_state, sdd.load_standard
+            def pause_after_snapshot(project, **kwargs):
+                state = read_ui_state(project, **kwargs)
+                if kwargs.get('read_active_theme'):
+                    print('snapshot ready', flush=True)
+                    sys.stdin.readline()
+                return state
+            sdd.Project.ui_state = pause_after_snapshot
+            sdd.load_standard = lambda: ('1.8.3', load_standard()[1])
+            sys.exit(sdd.main(['--root', sys.argv[2], 'ui', 'update']))
+        """)
+        with self.editor_process() as other:
+            edit_view = self.load(other)
+            self.update_while_editing(other, edit_view, active, process_code)
+
+    def update_while_editing(self, other, edit_view, active, process_code):
+        with subprocess.Popen(
+                [sys.executable, "-c", process_code, str(SCRIPT), str(self.repo.root)],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as update:
+            try:
+                before = active.read_bytes()
+                self.assertEqual(update.stdout.readline().strip(), "snapshot ready")
+                final_css = self.starter_model(light={"--radius": "28px"}).to_css()
+                with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+                    pending = pool.submit(self.save, other, edit_view, final_css)
+                    try:
+                        with self.assertRaises(concurrent.futures.TimeoutError):
+                            pending.result(timeout=0.15)
+                        self.assertEqual(active.read_bytes(), before)
+                    finally:
+                        out, err = update.communicate("\n", timeout=6)
+                    self.assertEqual(update.returncode, 0, out + err)
+                    self.assertIn("1.8.2 -> 1.8.3", out)
+                    self.assertEqual(pending.result(timeout=4)[0], 200)
+                self.assertEqual(active.read_text(), final_css)
+                self.assertEqual(json.loads((self.repo.root / "specs/ui.json").read_text())["version"], "1.8.3")
+            finally:
+                if update.poll() is None:
+                    update.terminate()
+                    update.communicate(timeout=5)
+
+    def test_REQ_UIK_014_N4_require_authorization_and_origin(self):
+        active = self.setup_editor()
+        before = active.read_bytes()
+        server = self.editor_api()
+        view = self.load(server)
+        css = self.starter_model(light={"--primary": "#0066FF"}).to_css()
+        attacks = ({"Authorization": None}, {"Authorization": "Bearer another-session"},
+                   {"Host": "localhost"}, {"Origin": None}, {"Origin": "http://example.test"})
+        sink = io.StringIO()
+        with contextlib.redirect_stderr(sink):
+            for headers in attacks:
+                with self.subTest(headers=headers):
+                    changed = [{"scope": ":root", "key": "--primary", "value": "#0066FF"}]
+                    for endpoint, body in (("/api/validate", {"kind": "edit", "css": css, "changes": changed}),
+                                           ("/api/save", {"kind": "edit", "css": css, "view": view["view"],
+                                                           "revision": view["revision"]})):
+                        status, data, returned = self.request(server, endpoint, body, headers=headers)
+                        self.assertEqual(status, 403, data)
+                        self.assertNotIn(server.secret, str(data) + str(returned))
+                        self.assertNotIn("Access-Control-Allow-Origin", returned)
+            self.assertEqual(self.request(server, "/api/theme", headers={"Origin": "http://example.test"})[0], 403)
+            self.assertEqual(self.request(server, "/" + server.secret)[0], 404)
+            self.assertEqual(self.request(server, "/", headers={"Host": "evil.test"})[0], 403)
+        self.assertNotIn(server.secret, sink.getvalue())
+        bad_request = [{"scope": ":root", "key": server.secret, "value": "red"}]
+        code, response, _ = self.validate(server, css, changes=bad_request)
+        self.assertEqual(code, 422, response)
+        self.assertNotIn(server.secret, str(response))
+        self.assertEqual(active.read_bytes(), before)
+
+    def assert_theme_drift(self, kind):
+        active = self.setup_editor(approval=True)
+        approval = self.repo.root / "specs/design-approvals.md"
+        record = self.repo.root / "specs/ui.json"
+        approved, configured = approval.read_bytes(), record.read_bytes()
+        server = self.editor_api()
+        view = self.load(server)
+        css = self.starter_model(light={"--primary": "#0066FF"}).to_css()
+        status, saved, _ = self.save(server, view, css, kind)
+        self.assertEqual(status, 200, saved)
+        self.assertEqual(saved["outcome"], "saved")
+        self.assertIn("--primary: #0066FF;", active.read_text())
+        self.assertEqual(approval.read_bytes(), approved)
+        self.assertEqual(record.read_bytes(), configured)
+        expected = "the theme (client/design/theme.css) changed"
+        self.assertIn(expected, self.repo.ok("status"))
+        code, out = self.repo.run("check")
+        self.assertEqual(code, 1, out)
+        self.assertIn(expected, out)
+        code, out = self.repo.run("ui", "update")
+        self.assertEqual(code, 1, out)
+        self.assertIn(expected, out)
+        self.new()
+        code, out = self.repo.run("approve", "plan", "--evidence", "disposable editor scenario")
+        self.assertEqual(code, 1, out)
+        self.assertIn(expected, out)
+        self.repo.ok("approve", "design", "--evidence", "reviewed fixture with revised primary")
+        self.assertIn("design: client", self.repo.ok("status"))
+        self.assertNotIn(expected, self.repo.ok("status"))
+        self.assertNotEqual(approval.read_bytes(), approved)
+
+    def test_REQ_UIK_014_S2_edit_preserves_approval_and_reports_drift(self):
+        self.assert_theme_drift("edit")
+
+    def test_REQ_UIK_016_S1_transfer_complete_theme(self):
+        model = self.starter_model(light={"--primary": "#FF6600", "--font-sans": "Georgia, serif"},
+                                   dark={"--primary": "#0066FF"}, shared={"--extension-length": "25px"})
+        model.types["--extension-length"] = "length"
+        source = self.setup_editor(model.to_css())
+        before = source.read_bytes()
+        target_repo = Repo()
+        self.addCleanup(target_repo.close)
+        target = self.setup_editor(repo=target_repo)
+        source_server, target_server = self.editor_api(), self.editor_api(target_repo)
+        exported = self.load(source_server)["css"]
+        view = self.load(target_server)
+        code, valid, _ = self.validate(target_server, exported)
+        self.assertEqual(code, 200, valid)
+        self.assertEqual(self.save(target_server, view, valid["css"], "import")[0], 200)
+        self.assertEqual(target.read_text(), exported)
+        restored = self.load(target_server)
+        self.assertEqual(restored["model"], {"scopes": model.scopes, "types": model.types})
+        self.assertEqual(restored["model"]["scopes"][":root"]["--font-heading"], "var(--font-sans)")
+        self.assertEqual(source.read_bytes(), before)
+
+    def test_REQ_UIK_016_N1_refuse_incompatible_upload(self):
+        active = self.setup_editor()
+        before = active.read_bytes()
+        server = self.editor_api()
+        view = self.load(server)
+        css = view["css"]
+        cases = ((re.sub(r"(\.dark \{.*?)--primary:[^;]+;", r"\1", css, flags=re.S), "--primary"),
+                 (re.sub(r"--primary:[^;]+;", "--primary: #FG6600;", css, count=1), "--primary"),
+                 (css.replace("--radius:", "--radius: 16px; --radius:", 1), "duplicate"),
+                 (css.replace("var(--font-sans)", "var(--missing-font)", 1), "--missing-font"),
+                 (css.replace("var(--font-sans)", "var(--font-heading)", 1), "cycle"),
+                 ('@import "other.css";' + css, "@import"),
+                 (r'@\69mport "other.css";' + css, "@import"),
+                 (css.replace("@sdd-type --primary color", "@sdd-type --primary number"), "--primary"))
+        with mock.patch.object(sdd, "write_atomic") as write:
+            for text, diagnostic in cases:
+                with self.subTest(diagnostic=diagnostic):
+                    status, invalid, _ = self.validate(server, text)
+                    self.assertEqual(status, 422, invalid)
+                    self.assertIn(diagnostic, invalid["message"])
+                    self.assertNotIn("model", invalid)
+                    self.assertEqual(self.save(server, view, text, "import")[0], 422)
+                    self.assertEqual(active.read_bytes(), before)
+            write.assert_not_called()
+        self.assertEqual(self.load(server)["model"], view["model"])
+
+    def test_REQ_UIK_016_N2_upload_save_failure_does_not_replace_active(self):
+        active = self.setup_editor()
+        before = active.read_bytes()
+        server = self.editor_api()
+        view = self.load(server)
+        css = self.starter_model(light={"--primary": "#0066FF"}).to_css()
+        code, valid, _ = self.validate(server, css)
+        self.assertEqual(code, 200, valid)
+        with mock.patch.object(sdd, "write_atomic", side_effect=PermissionError("test upload write refused")):
+            code, failed, _ = self.save(server, view, valid["css"], "import")
+        self.assertEqual(code, 500, failed)
+        self.assertIn("test upload write refused", failed["message"])
+        self.assertNotIn("model", failed)
+        self.assertEqual(active.read_bytes(), before)
+        self.assertEqual(self.load(server)["model"], view["model"])
+
+    def test_REQ_UIK_016_N3_conflicted_import_requires_reload(self):
+        active = self.setup_editor()
+        server = self.editor_api()
+        view = self.load(server)
+        original = active.read_bytes()
+        new_css = self.starter_model(light={"--primary": "#0066FF"}).to_css()
+        external = self.starter_model(light={"--primary": "#FF6600"}).to_css().encode()
+        active.write_bytes(external)
+        code, failed, _ = self.save(server, view, new_css, "import")
+        self.assertEqual(code, 409, failed)
+        self.assertNotIn("model", failed)
+        active.write_bytes(original)
+        self.assertEqual(self.save(server, view, new_css, "import")[0], 409)
+        active.write_bytes(external)
+        fresh = self.load(server)
+        self.assertNotEqual(fresh["view"], view["view"])
+        self.assertEqual(fresh["model"]["scopes"][":root"]["--primary"], "#FF6600")
+        self.assertEqual(self.save(server, view, new_css, "import", fields={"revision": fresh["revision"]})[0], 409)
+        self.assertEqual(active.read_bytes(), external)
+        self.assertEqual(self.save(server, fresh, new_css, "import")[0], 200)
+
+    def test_REQ_UIK_016_N4_upload_requires_authorization_and_binding(self):
+        active = self.setup_editor()
+        sibling = Repo()
+        self.addCleanup(sibling.close)
+        other = self.setup_editor(repo=sibling)
+        before, other_before = active.read_bytes(), other.read_bytes()
+        server = self.editor_api()
+        view = self.load(server)
+        css = self.starter_model(light={"--primary": "#0066FF"}).to_css()
+        for headers in ({"Authorization": None}, {"Origin": "http://example.test"}):
+            self.assertEqual(self.request(server, "/api/validate", {"kind": "import", "css": css}, headers=headers)[0], 403)
+            self.assertEqual(self.save(server, view, css, "import", headers=headers)[0], 403)
+        self.assertEqual(self.save(server, view, css, "import", fields={"path": str(other)})[0], 400)
+        self.assertEqual(self.validate(server, css, path=str(other))[0], 400)
+        foreign_server = self.editor_api(sibling)
+        foreign_view = self.load(foreign_server)
+        self.assertEqual(self.save(server, foreign_view, css, "import")[0], 409)
+        self.assertEqual(active.read_bytes(), before)
+        self.assertEqual(other.read_bytes(), other_before)
+
+    def test_REQ_UIK_016_B1_equivalent_import_is_exact_noop(self):
+        active = self.setup_editor()
+        before = active.read_bytes()
+        server = self.editor_api()
+        view = self.load(server)
+        self.assertNotEqual(view["css"].encode(), before)
+        with mock.patch.object(sdd, "write_atomic") as write:
+            code, outcome, _ = self.save(server, view, "/* reformatted */\n" + view["css"], "import")
+            self.assertEqual(code, 200, outcome)
+            self.assertEqual(outcome["outcome"], "already matched")
+            self.assertEqual(outcome["revision"], view["revision"])
+            write.assert_not_called()
+        self.assertEqual(active.read_bytes(), before)
+
+    def test_REQ_UIK_016_S2_import_preserves_approval_and_reports_drift(self):
+        self.assert_theme_drift("import")
+
+
+    def browser(self, case, *, css=None, transfer=False):
+        page = sdd.UI_DIR / "app" / THEME_EDITOR_FIXTURE
+        expected = {
+            "export": 'id="download-theme"', "empty": 'id="download-theme"',
+            "draft": 'id="download-theme"', "import-order": 'id="upload-theme"',
+            "import-failures": 'id="upload-theme"',
+            "dogfood": 'id="font-dialog"',
+            "preview-coverage": 'id="preview-frame"',
+        }[case]
+        # Browser checks are opt-in for the standard-library suite. Always check shipped wiring.
+        self.assertIn(expected, page.read_text(), "the editor does not ship the required control")
+        playwright = os.environ.get("SDD_EDITOR_PLAYWRIGHT")
+        if not playwright:
+            return
+        self.assertIsNotNone(shutil.which("node"), "Node is required for the browser checks")
+        active = self.setup_editor(css, approval=case == "dogfood")
+        server = self.editor_api()
+        urls = [f"{server.origin}/#{server.secret}"]
+        if transfer:
+            repo = Repo()
+            self.addCleanup(repo.close)
+            target = self.setup_editor(repo=repo)
+            other = self.editor_api(repo)
+            urls += [f"{other.origin}/#{other.secret}", str(target)]
+        completed = subprocess.run(["node", str(Path(__file__).with_name("theme_editor_browser.cjs")),
+                                    case, str(active), *urls], capture_output=True, text=True, timeout=60)
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+        if case == "dogfood":
+            self.assertIn("the theme (client/design/theme.css) changed", self.repo.ok("status"))
+            self.repo.ok("approve", "design", "--evidence", "dogfood fixture reviewed in browser")
+            self.assertNotIn("unapproved changes", self.repo.ok("status"))
+
+    def test_REQ_UIK_015_S1_REQ_UIK_015_B1_download_complete_custom_and_default_themes(self):
+        model = self.starter_model(light={"--primary": "#FF6600", "--radius": "16px",
+                                          "--font-sans": "Georgia, serif"},
+                                   dark={"--primary": "#0066FF"},
+                                   shared={"--action-hover-background": "#111111", "--action-disabled-opacity": "0.42"})
+        self.browser("export", css=model.to_css(), transfer=True)
+
+    def test_REQ_UIK_015_N1_download_requires_loaded_theme(self):
+        self.browser("empty")
+
+    def test_REQ_UIK_015_S2_download_pending_failed_and_conflicted_drafts(self):
+        self.browser("draft", css=self.starter_model(light={"--radius": "16px"}).to_css())
+
+    def test_REQ_UIK_016_S3_import_follows_earlier_edits(self):
+        self.browser("import-order", css=self.starter_model(light={"--primary": "#111111"}).to_css(), transfer=True)
+
+    def test_REQ_UIK_013_S1_REQ_UIK_014_S1_editor_controls_and_components(self):
+        model = self.starter_model(light={"--primary": "#111111", "--radius": "16px"},
+                                   dark={"--primary": "#111111"}, shared={"--studio-inset": "22px"})
+        model.types["--studio-inset"] = "length"
+        self.browser("dogfood", css=model.to_css(), transfer=True)
+
+    def test_REQ_UIK_013_S1_REQ_UIK_014_S1_render_workspace_states_and_effective_tokens(self):
+        custom = {
+            "--studio-inset": ("length", "22px"),
+            "--studio-tint": ("color", "var(--accent)"),
+            "--studio-face": ("font-family", "Georgia, serif"),
+            "--studio-weight": ("number", "650"),
+            "--studio-align": ("alignment", "center"),
+            "--studio-shadow": ("shadow", "0 2px 6px #00000080"),
+        }
+        model = self.starter_model(
+            light={"--accent": "#DDF5CC", "--accent-foreground": "#1D3D25", "--radius": "16px", "--border": "#AABBCC"},
+            dark={"--accent": "#533B76", "--accent-foreground": "#F9E5FF", "--studio-dark-only": "#FEB453"},
+            shared={key: value for key, (_, value) in custom.items()},
+        )
+        model.types.update({key: kind for key, (kind, _) in custom.items()})
+        model.types["--studio-dark-only"] = "color"
+        self.browser("preview-coverage", css=model.to_css())
+
+    def test_REQ_UIK_013_B1_REQ_UIK_014_N2_REQ_UIK_014_B1_REQ_UIK_015_S2_preserve_visible_draft_and_status(self):
+        for name in ("test_REQ_UIK_015_S1_REQ_UIK_015_B1_download_complete_custom_and_default_themes",
+                     "test_REQ_UIK_015_S2_download_pending_failed_and_conflicted_drafts",
+                     "test_REQ_UIK_016_S3_import_follows_earlier_edits"):
+            fixture = ThemeEditorTests()
+            fixture.setUp()
+            self.addCleanup(fixture.doCleanups)
+            getattr(fixture, name)()
+
+    def test_REQ_UIK_016_N1_REQ_UIK_016_N2_REQ_UIK_016_N3_keep_previous_theme_through_import_failures(self):
+        model = self.starter_model(light={"--primary": "#0066FF"}, dark={"--primary": "#111111"})
+        self.browser("import-failures", css=model.to_css())
+
+    def test_REQ_UIK_016_B1_download_and_import_reports_same_values(self):
+        self.test_REQ_UIK_015_S1_REQ_UIK_015_B1_download_complete_custom_and_default_themes()
+
+
+    def test_REQ_UIK_012_N2_REQ_UIK_013_N4_REQ_UIK_014_N1_REQ_UIK_016_N1_reject_empty_relative_colors(self):
+        active = self.setup_editor()
+        original = active.read_bytes()
+        server = self.editor_api()
+        view = self.load(server)
+        for value in ("rgb(from )", "color(from )", "rgb(from / .5)", "color(from red invalid-space 1 0 0)"):
+            with self.subTest(value=value):
+                theme = self.starter_model(light={"--primary": value})
+                css = theme.to_css()
+                try:
+                    sdd.ui_theme.read(css, sdd.read_theme_starter()[1])
+                except ValueError as exc:
+                    self.assertIsInstance(exc, sdd.ui_theme.ThemeError, f"malformed {value} escaped typed validation")
+                    self.assertIn("--primary", str(exc))
+                else:
+                    self.fail(f"accepted malformed relative color {value}")
+                legacy = ThemeFoundationTests()
+                self.addCleanup(legacy.doCleanups)
+                legacy.legacy()
+                legacy.active_theme.write_text(legacy.active_theme.read_text().replace("#FF6600", value))
+                legacy.repo.ok("approve", "design", "--evidence", "approved invalid profile fixture")
+                before = snapshot(legacy.repo.root)
+                code, out = legacy.run_with(legacy.standard(), "ui", "update")
+                self.assertEqual(code, 1, out)
+                self.assertIn("web/design/theme.css", out)
+                self.assertIn("--primary", out)
+                self.assertNotIn("Traceback", out)
+                self.assertEqual(snapshot(legacy.repo.root), before)
+                active.write_text(css)
+                before = snapshot(self.repo.root)
+                out = self.refused_launch()
+                self.assertIn("client/design/theme.css", out)
+                self.assertIn("--primary", out)
+                self.assertNotIn("Traceback", out)
+                self.assertEqual(snapshot(self.repo.root), before)
+                active.write_bytes(original)
+                changed = [{"scope": ":root", "key": "--primary", "value": value}]
+                with mock.patch.object(sdd, "write_atomic") as write:
+                    for changes in (changed, None):
+                        status, failure, _ = self.validate(server, css, changes=changes)
+                        self.assertEqual(status, 422, failure)
+                        self.assertIn("--primary", failure["message"])
+                        self.assertNotIn("model", failure)
+                    write.assert_not_called()
+                self.assertEqual(self.load(server)["model"], view["model"])
+                self.assertEqual(active.read_bytes(), original)
+
+    def test_REQ_UIK_012_S2_REQ_UIK_013_S1_REQ_UIK_014_S1_REQ_UIK_016_S1_round_trip_native_color_syntax(self):
+        native = ("hsl(120 100 50)", "hsla(120 100 50 / 0.5)", "rgb(0 0 0 / calc(50%))",
+                  "rgb(calc(100% - 10%) 0 0)", "color-mix(in    srgb, red, blue)",
+                  "rgb(from\tred r g b)", "rgb(10%, calc(50% - 10%), 30%)")
+        active = self.setup_editor()
+        server = self.editor_api()
+        view = self.load(server)
+        defaults = sdd.read_theme_starter()[1]
+        for value in native:
+            with self.subTest(value=value):
+                css = self.starter_model(light={"--primary": value}).to_css()
+                try:
+                    parsed = sdd.parse_theme_file(css.encode(), "test theme", defaults)
+                except sdd.SddError as exc:
+                    self.fail(f"valid CSS color was refused: {exc}")
+                self.assertEqual(parsed.scopes[":root"]["--primary"], value)
+                before = active.read_bytes()
+                for kind in ("edit", "import"):
+                    changed = [{"scope": ":root", "key": "--primary", "value": value}] if kind == "edit" else None
+                    status, validated, _ = self.validate(server, css, changes=changed)
+                    self.assertEqual(status, 200, validated)
+                    self.assertEqual(validated["model"]["scopes"][":root"]["--primary"], value)
+                    self.assertEqual(active.read_bytes(), before if kind == "edit" else css.encode())
+                    status, saved, _ = self.save(server, view, validated["css"], kind)
+                    self.assertEqual(status, 200, saved)
+                    view.update(saved)
+                    self.assertEqual(active.read_bytes(), css.encode())
+                self.assertEqual(self.load(server)["model"]["scopes"][":root"]["--primary"], value)
+        with self.editor_process() as reopened:
+            self.assertEqual(self.load(reopened)["model"]["scopes"][":root"]["--primary"], native[-1])
+        legacy = ThemeFoundationTests()
+        self.addCleanup(legacy.doCleanups)
+        values = dict(zip(("--primary", "--secondary", "--accent", "--muted", "--ring", "--border", "--input"), native))
+        def native_profile(css):
+            additions = "".join(f"  {key}: {value};\n" for key, value in values.items() if key != "--primary")
+            return css.replace(":root {\n", ":root {\n" + additions, 1)
+        legacy.legacy(light=native[0], changes=native_profile)
+        legacy.repo.ok("ui", "update")
+        migrated = sdd.parse_theme_file(legacy.active_theme.read_bytes(), "upgraded theme", defaults)
+        self.assertEqual({key: migrated.scopes[":root"][key] for key in values}, values)
+        for value in ("hsl(120, 100, 50)", "hsl(120, calc(100), 50%)", "rgb(calc(1px) 0 0)",
+                      "rgb(0 0 0 / calc(1px))", "rgb(10%, calc(50 - 10), 30%)",
+                      "color-mix(in invalid-space, red, blue)"):
+            with self.subTest(value=value), self.assertRaisesRegex(sdd.SddError, "--primary"):
+                css = self.starter_model(light={"--primary": value}).to_css()
+                sdd.parse_theme_file(css.encode(), "test theme", defaults)
+
+
+    def test_REQ_UIK_011_S1_REQ_UIK_012_N2_REQ_UIK_016_N1_refuse_malformed_theme_structure(self):
+        active = self.setup_editor()
+        original = active.read_bytes()
+        server = self.editor_api()
+        view = self.load(server)
+        legacy = ThemeFoundationTests()
+        self.addCleanup(legacy.doCleanups)
+        legacy.legacy()
+        candidate = legacy.standard()
+        original_legacy = legacy.active_theme.read_text()
+        cases = (
+            (lambda css: css + '\n.dark { --primary: red;', "unclosed block"),
+            (lambda css: css + '\n:root { --primary: rgb(1 2 3; }', "unclosed string or CSS function"),
+            (lambda css: css + '\n:root { --primary: "red; }', "unclosed string or CSS function"),
+            (lambda css: css + '\n:root { --primary: red); }', "unexpected ')'"),
+            (lambda css: css + '\n:root { primary red; }', "incompatible declaration"),
+            (lambda css: '/* @sdd-type --primary */\n' + css, "invalid type definition"),
+            (lambda css: '/* @sdd-type --custom gauge */\n' + css, "unsupported type gauge"),
+            (lambda css: '/* @sdd-type --custom number */\n' * 2 + css, "duplicate or unsupported type"),
+            (lambda css: css + '\n:root { --custom: red; }', "declare its theme value type"),
+            (lambda css: re.sub(r"--font-heading:[^;]+;", "--font-heading: var(--body-alignment);", css, count=1),
+             "is a alignment, expected font-family"),
+        )
+        for create, message in cases:
+            with self.subTest(message=message):
+                bad = create(view["css"])
+                with mock.patch.object(sdd, "write_atomic") as write:
+                    code, response, _ = self.validate(server, bad)
+                    self.assertEqual(code, 422, response)
+                    self.assertIn(message, response["message"])
+                    self.assertNotIn("model", response)
+                    self.assertEqual(self.save(server, view, bad, "import")[0], 422)
+                    write.assert_not_called()
+                self.assertEqual(self.load(server)["model"], view["model"])
+                self.assertEqual(active.read_bytes(), original)
+                legacy.active_theme.write_text(create(original_legacy))
+                legacy.repo.ok("approve", "design", "--evidence", "approved malformed profile fixture")
+                before = snapshot(legacy.repo.root)
+                code, out = legacy.run_with(candidate, "ui", "update")
+                self.assertEqual(code, 1, out)
+                self.assertIn("web/design/theme.css", out)
+                self.assertIn(message, out)
+                self.assertEqual(snapshot(legacy.repo.root), before)
+        starter = candidate / "profile/theme.css"
+        starter.write_text('/* @sdd-type --unused length */\n' + starter.read_text())
+        unconfigured = Repo()
+        self.addCleanup(unconfigured.close)
+        unconfigured.ok("init", "--assurance", "internal")
+        before = snapshot(unconfigured.root)
+        with mock.patch.object(sdd, "UI_DIR", candidate):
+            code, out = unconfigured.run("ui", "setup", "client")
+        self.assertEqual(code, 1, out)
+        self.assertIn("profile/theme.css", out)
+        self.assertIn("--unused: bundled type has no default declaration", out)
+        self.assertEqual(snapshot(unconfigured.root), before)
+
+    def test_REQ_UIK_013_N3_REQ_UIK_014_N2_reject_bad_record_and_lock_failure(self):
+        active = self.setup_editor()
+        record = self.repo.root / "specs/ui.json"
+        original = record.read_bytes()
+        server = self.editor_api()
+        view = self.load(server)
+        theme = self.starter_model(light={"--primary": "#0066FF"}).to_css()
+        for invalid in (b"{", b'{"folder":7,"bases":{}}'):
+            with self.subTest(invalid=invalid):
+                record.write_bytes(invalid)
+                before = snapshot(self.repo.root)
+                self.assertIn("cannot read specs/ui.json: invalid UI record", self.refused_launch())
+                code, failed, _ = self.save(server, view, theme)
+                self.assertEqual(code, 500, failed)
+                self.assertIn("specs/ui.json", failed["message"])
+                self.assertEqual(snapshot(self.repo.root), before)
+        record.write_bytes(original)
+        before = snapshot(self.repo.root)
+        with mock.patch.object(sdd, "ui_write_lock", side_effect=PermissionError("writer lock refused")):
+            self.assertIn("could not access the UI files: writer lock refused", self.refused_launch())
+            code, failed, _ = self.save(server, view, theme)
+            self.assertEqual(code, 500, failed)
+            self.assertIn("writer lock refused", failed["message"])
+        self.assertEqual(snapshot(self.repo.root), before)
+        self.assertEqual(active.read_bytes(), before["client/design/theme.css"])
+
+    def test_REQ_UIK_013_N3_reject_identity_substitution_during_read(self):
+        active = self.setup_editor()
+        server = self.editor_api()
+        self.load(server)
+        source = self.repo.root / "sibling.css"
+        source.write_text(self.starter_model(light={"--primary": "#0066FF"}).to_css())
+        real_open, fdopen = os.open, os.fdopen
+        before = snapshot(self.repo.root)
+
+        def open_other(path, *args, **kwargs):
+            return real_open(source if Path(path) == active else path, *args, **kwargs)
+
+        @contextlib.contextmanager
+        def watch_sibling_reads(fd, *args, **kwargs):
+            with fdopen(fd, *args, **kwargs) as handle:
+                observed = mock.Mock(wraps=handle)
+                try:
+                    yield observed
+                finally:
+                    if os.fstat(fd).st_ino == source.stat().st_ino:
+                        sibling_read_count.append(observed.read.call_count)
+
+        sibling_read_count = []
+        with mock.patch.object(os, "open", open_other), mock.patch.object(os, "fdopen", watch_sibling_reads):
+            code, failed, _ = self.request(server, "/api/theme")
+            self.assertEqual(code, 409, failed)
+            self.assertIn("client/design/theme.css", failed["message"])
+        self.assertEqual(sibling_read_count, [0])
+        self.assertEqual(snapshot(self.repo.root), before)
+
+        for directory in (False, True):
+            item = active.parent if directory else active
+            displaced = item.with_suffix(".displaced")
+            with self.subTest(directory=directory):
+                @contextlib.contextmanager
+                def replace_after_read(fd, *args, **kwargs):
+                    with fdopen(fd, *args, **kwargs) as handle:
+                        reading_theme = os.fstat(fd).st_ino == active.stat().st_ino
+                        yield handle
+                    if reading_theme:
+                        item.rename(displaced)
+                        if directory:
+                            item.mkdir()
+                            os.link(displaced / active.name, active)
+                        else:
+                            os.link(source, active)
+                try:
+                    with mock.patch.object(os, "fdopen", replace_after_read):
+                        code, failed, _ = self.request(server, "/api/theme")
+                        self.assertEqual(code, 409, failed)
+                        self.assertIn("client/design", failed["message"])
+                    self.assertEqual(active.read_bytes(), before["client/design/theme.css"] if directory
+                                     else before["sibling.css"])
+                finally:
+                    if displaced.exists():
+                        if directory:
+                            shutil.rmtree(item)
+                        else:
+                            item.unlink()
+                        displaced.rename(item)
+                self.assertEqual(snapshot(self.repo.root), before)
+
+    def test_REQ_UIK_014_N4_REQ_UIK_016_N4_refuse_malformed_request_framing_and_fields(self):
+        active = self.setup_editor()
+        before = active.read_bytes()
+        server = self.editor_api()
+        view = self.load(server)
+        theme = self.starter_model(light={"--primary": "#0066FF"}).to_css()
+        host, port = server.server_address
+        frames = (
+            ([("Content-Type", "application/json")], b"{}"),
+            ([("Content-Type", "application/json"), ("Content-Length", "2"), ("Content-Length", "2")], b"{}"),
+            ([("Content-Type", "application/json"), ("Transfer-Encoding", "chunked"), ("Content-Length", "2")], b"{}"),
+            ([("Content-Type", "text/plain"), ("Content-Length", "2")], b"{}"),
+            ([("Content-Type", "application/json"), ("Content-Length", "0")], b""),
+            ([("Content-Type", "application/json"), ("Content-Length", "3")], b"{?}"),
+            ([("Content-Type", "application/json"), ("Content-Length", "1")], b"\xff"),
+        )
+        with mock.patch.object(sdd, "write_atomic") as write:
+            for path in ("/api/validate", "/api/save"):
+                for headers, body in frames:
+                    with self.subTest(path=path, headers=headers):
+                        conn = http.client.HTTPConnection(host, port, timeout=4)
+                        try:
+                            conn.putrequest("POST", path)
+                            conn.putheader("Authorization", f"Bearer {server.secret}")
+                            conn.putheader("Origin", server.origin)
+                            for key, value in headers:
+                                conn.putheader(key, value)
+                            conn.endheaders(body)
+                            response = conn.getresponse()
+                            self.assertEqual(response.status, 400)
+                            self.assertIn(b"Expected a JSON theme submission", response.read())
+                        finally:
+                            conn.close()
+            for bad in ([], 1, [{"scope": [], "key": "--primary", "value": "red"}],
+                        [{"scope": ":root", "key": "--primary", "value": 14}]):
+                self.assertEqual(self.validate(server, theme, changes=bad)[0], 400)
+            for bad in ({"kind": []}, {"css": {}}, {"view": []}, {"revision": 0}):
+                self.assertEqual(self.save(server, view, theme, "import", fields=bad)[0], 400)
+            write.assert_not_called()
+        self.assertEqual(self.load(server)["model"], view["model"])
+        self.assertEqual(active.read_bytes(), before)
+
+
+    def test_REQ_UIK_012_S2_REQ_UIK_012_S3_REQ_UIK_016_S1_installed_upgrade_and_theme_transfer(self):
+        """Use the production assets after a 1.8.1 fixture update, with preinstalled Node dependencies."""
+        playwright = os.environ.get("SDD_EDITOR_PLAYWRIGHT")
+        dependencies = os.environ.get("SDD_EDITOR_APP_NODE_MODULES")
+        if not playwright or not dependencies:
+            self.skipTest("set SDD_EDITOR_PLAYWRIGHT and SDD_EDITOR_APP_NODE_MODULES for installed-app checks")
+        dependencies = Path(dependencies).resolve(strict=True)
+        stock = sdd.UI_DIR / "app"
+        layout = "app/layout.tsx"
+        button = "components/ui/button.tsx"
+        block = "components/blocks/admin/shared/metric-card/index.tsx"
+        files = {path: (stock / path).read_text() for path in (layout, button, block)}
+        older = fake_standard(self.repo.root / "historical-standard", "1.8.1", files, FAKE_THEME)
+        self.init()
+        with mock.patch.object(sdd, "UI_DIR", older):
+            self.repo.ok("ui", "setup", "web")
+        web = self.repo.root / "web"
+        active = web / "design/theme.css"
+        legacy = (
+            "/* @sdd-type --studio-inset length */\n"
+            ":root { --primary: #FF6600; --font-sans: Georgia, serif; --font-heading: var(--font-sans); --radius: 16px; }\n"
+            ".dark { --primary: rgb(0 102 255 / 90%); }\n"
+            "@theme { --shadow-sm: 0 2px 6px rgb(0 0 0 / 40%); --weight-medium: 640; --studio-inset: 22px; }\n"
+        )
+        active.write_text(legacy)
+        provider = files[layout].replace('import "./globals.css"', 'import localFont from "next/font/local"\nimport "./globals.css"')
+        provider = provider.replace("export const metadata", 'const fixtureFont = localFont({ src: "./fixture.ttf" })\n\nexport const metadata')
+        provider = provider.replace("suppressHydrationWarning>", "data-font-provider={fixtureFont.style.fontFamily} suppressHydrationWarning>")
+        (web / layout).write_text(provider)
+        font_source = dependencies / "next/dist/compiled/@vercel/og/Geist-Regular.ttf"
+        shutil.copyfile(font_source, web / "app/fixture.ttf")
+        (web / button).write_text(files[button].replace("bg-action-background", "bg-[#0066FF]", 1))
+        (web / block).write_text(files[block].replace('className="text-2xl"', 'className="text-2xl bg-[#0066FF]"', 1))
+        approved = self.repo.root / "specs/design-approvals.md"
+        self.repo.ok("approve", "design", "--evidence", "reviewed historical installed-app fixture")
+        protected = {path: (web / path).read_bytes() for path in (layout, button, block, "app/fixture.ttf")}
+        approval_bytes = approved.read_bytes()
+        self.repo.ok("ui", "update")
+        self.assertIn("the theme (web/design/theme.css) changed", self.repo.ok("status"))
+        self.assertEqual(approved.read_bytes(), approval_bytes)
+        for path, data in protected.items():
+            self.assertEqual((web / path).read_bytes(), data, path)
+        # Webpack can consume dependencies from the already installed app without modifying them.
+        try:
+            (web / "node_modules").symlink_to(dependencies, target_is_directory=True)
+        except OSError:
+            shutil.copytree(dependencies, web / "node_modules", symlinks=True)
+        def lint():
+            return subprocess.run(["npm", "run", "lint"], cwd=web, capture_output=True, text=True, timeout=90)
+        refused = lint()
+        self.assertEqual(refused.returncode, 1, refused.stdout + refused.stderr)
+        for path in (button, block):
+            diagnostic = re.search(re.escape(path) + r"[^\n]*\n[^\n]*#0066FF[^\n]*", refused.stdout)
+            self.assertIsNotNone(diagnostic, refused.stdout + refused.stderr)
+        for path in (button, block):
+            (web / path).write_text(files[path])
+        accepted = lint()
+        self.assertEqual(accepted.returncode, 0, accepted.stdout + accepted.stderr)
+        self.assertEqual(approved.read_bytes(), approval_bytes)
+        self.assertEqual((web / layout).read_bytes(), protected[layout])
+        self.repo.ok("approve", "design", "--evidence", "reviewed fixture after migrating local overrides")
+        self.assertNotIn("unapproved changes", self.repo.ok("status"))
+        source_repo = Repo()
+        self.addCleanup(source_repo.close)
+        source_theme = self.starter_model(light={"--primary": "#0066FF", "--font-sans": "Georgia, serif",
+                                                 "--radius": "20px"}, dark={"--primary": "#FF6600"},
+                                          shared={"--weight-medium": "680", "--studio-inset": "28px"})
+        source_theme.types["--studio-inset"] = "length"
+        source = self.setup_editor(source_theme.to_css(), repo=source_repo)
+        source_server, upgraded = self.editor_api(source_repo), self.editor_api()
+        with socket.socket() as reservation:
+            reservation.bind(("127.0.0.1", 0))
+            port = reservation.getsockname()[1]
+        node_environment = dict(os.environ, NEXT_TELEMETRY_DISABLED="1")
+        with tempfile.TemporaryFile(mode="w+") as log, subprocess.Popen(
+                ["node", str(dependencies / "next/dist/bin/next"), "dev", "--webpack", "--hostname", "127.0.0.1", "--port", str(port)],
+                cwd=web, stdout=log, stderr=subprocess.STDOUT, env=node_environment) as process:
+            try:
+                for _ in range(120):
+                    try:
+                        with socket.create_connection(("127.0.0.1", port), timeout=0.25):
+                            break
+                    except OSError:
+                        if process.poll() is not None:
+                            break
+                        time.sleep(0.25)
+                output = subprocess.run(["node", str(Path(__file__).with_name("theme_editor_browser.cjs")),
+                    "installed", str(source), f"{source_server.origin}/#{source_server.secret}",
+                    f"{upgraded.origin}/#{upgraded.secret}", str(active), f"http://127.0.0.1:{port}"],
+                    capture_output=True, text=True, timeout=120)
+                log.seek(0)
+                self.assertEqual(output.returncode, 0, output.stdout + output.stderr + log.read())
+            finally:
+                process.terminate()
+                try:
+                    process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait(timeout=5)
 
 
 class UiBase(Base):

@@ -11,7 +11,7 @@ export type TimelineEvent = {
 }
 export function EventTimeline({ events }: { events: TimelineEvent[] }) {
   return (
-    <ol data-block="shared/event-timeline" className="grid gap-4 border-l pl-4">
+    <ol data-block="shared/event-timeline" className="grid gap-4 border-l-(length:--border-width) pl-4">
       {events.map((e) => (
         <li key={e.id} className="grid gap-1">
           <LocalTime iso={e.iso} label={e.time} />

@@ -6,14 +6,17 @@ Usage:
   python3 tools/ui_release.py --manifest-only
   python3 tools/ui_release.py --check-clone
 
+Reapply SDD's theme role and scale wiring when refreshing upstream primitives.
+The installed lint policy checks the adapted source before release.
+
 Full run:
   1. copies the regenerated base-nova components from the shadcn checkout
      (apps/v4/styles/base-nova/ui, made by
      `pnpm --filter=v4 registry:build --style base-nova` in the checkout)
      into ui/app/components/ui, with the imports an installed app uses;
   2. builds the scratch app (a copy of ui/app plus ui/profile/theme.css at
-     design/theme.css), runs npm install and the formatter, and copies the
-     formatted files back;
+     design/theme.css), runs npm install and the formatter, packages the
+     standalone theme editor, and copies the files back;
   3. rewrites ui/manifest.json with the SKILL.md version and the upstream
      commit;
   4. runs lint, the formatter check, the type check and the build in the
@@ -158,17 +161,18 @@ def build_scratch(scratch):
     if scratch.exists() and any(scratch.iterdir()):
         fail("%s is not empty" % scratch)
     shutil.copytree(APP, scratch, dirs_exist_ok=True)
-    (scratch / "design").mkdir()
+    (scratch / "design").mkdir(exist_ok=True)
     shutil.copyfile(PROFILE, scratch / "design" / "theme.css")
     run(["npm", "install", "--no-audit", "--no-fund"], scratch)
     run(["npx", "prettier", "--write", "."], scratch)
+    run(["node", str(ROOT / "tools/package_theme_editor.cjs"), str(scratch)], scratch)
     for rel, _ in app_files(APP):
         shutil.copyfile(scratch / rel, APP / rel)
     shutil.copyfile(scratch / "design" / "theme.css", PROFILE)
 
 
 def check_scratch(scratch):
-    run(["npx", "eslint", "."], scratch)
+    run(["npm", "run", "lint"], scratch)
     run(["npx", "prettier", "--check", "."], scratch)
     run(["npx", "tsc", "--noEmit"], scratch)
     run(["npm", "run", "build"], scratch)

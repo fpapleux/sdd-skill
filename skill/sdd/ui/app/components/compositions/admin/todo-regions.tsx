@@ -45,7 +45,7 @@ export function TaskCollection({
   function row(t: Task) {
     return (
       <div
-        className="grid gap-2 rounded-md border p-3"
+        className="grid gap-2 rounded-md border-(length:--border-width) p-3"
         draggable={view === "Board"}
         onDragStart={(e) => e.dataTransfer.setData("text/plain", t.id)}
       >
@@ -118,7 +118,7 @@ export function TaskCollection({
           renderCard={row}
           action={(stage) => (
             <span
-              className="block rounded border border-dashed p-2 text-xs"
+              className="block rounded border-(length:--border-width) border-dashed p-2 text-xs"
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault()
@@ -243,7 +243,7 @@ export function NotificationCenter({
       }
     >
       {visible.map((i) => (
-        <div key={i.id} className="grid gap-1 border-b pb-3">
+        <div key={i.id} className="grid gap-1 border-b-(length:--border-width) pb-3">
           <strong>{i.title}</strong>
           <p>{i.context}</p>
           <Button

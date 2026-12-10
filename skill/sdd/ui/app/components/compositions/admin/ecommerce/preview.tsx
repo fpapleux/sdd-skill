@@ -37,12 +37,12 @@ export function Preview({
         message: setNotice,
       }}
     >
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 border-b-(length:--border-width) px-4 py-2">
         <label className="inline-flex items-center gap-2 text-sm text-muted-foreground">
           Preview state
           <select
             value={state}
-            className="rounded border bg-background p-1 text-foreground"
+            className="rounded border-(length:--border-width) bg-background p-1 text-foreground"
             onChange={(e) => setState(e.target.value as DataStatus)}
           >
             {["ready", "loading", "empty", "error"].map((s) => (

@@ -40,7 +40,7 @@ export function Heading({
     <Tag
       data-slot="heading"
       data-level={level}
-      className={`font-heading [font-weight:var(--heading-weight)] text-balance text-foreground ${levels[level].className}`}
+      className={`font-heading [font-weight:var(--heading-weight)] [text-align:var(--heading-alignment)] text-balance text-foreground ${levels[level].className}`}
     >
       {children}
     </Tag>

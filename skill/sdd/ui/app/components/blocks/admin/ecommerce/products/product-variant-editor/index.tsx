@@ -25,7 +25,7 @@ export function ProductVariantEditor({
         {rows.map((r, i) => (
           <fieldset
             key={r.id}
-            className="grid gap-2 rounded-md border p-3 sm:grid-cols-2"
+            className="grid gap-2 rounded-md border-(length:--border-width) p-3 sm:grid-cols-2"
           >
             <legend>Variant {i + 1}</legend>
             {fields.map((key) => (

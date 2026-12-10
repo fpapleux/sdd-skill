@@ -58,8 +58,8 @@ export function ComparisonChart({
         </BarChart>
       </ChartContainer>
       <div className="flex gap-4 text-xs">
-        <span className="border-l-4 border-chart-1 pl-2">Current period</span>
-        <span className="border-l-4 border-chart-3 pl-2">Prior period</span>
+        <span className="border-l-(length:--border-heavy) border-chart-1 pl-2">Current period</span>
+        <span className="border-l-(length:--border-heavy) border-chart-3 pl-2">Prior period</span>
       </div>
     </Panel>
   )

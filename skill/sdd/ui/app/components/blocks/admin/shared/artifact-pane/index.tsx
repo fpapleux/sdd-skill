@@ -35,7 +35,7 @@ export function ArtifactPane({
       <div
         className={
           (expand ? "min-h-96" : "min-h-36") +
-          " rounded-md border bg-muted/30 p-4 break-words whitespace-pre-wrap"
+          " rounded-md border-(length:--border-width) bg-muted/(--opacity-30) p-4 break-words whitespace-pre-wrap"
         }
       >
         {(views.find((v) => v.label === selected) ?? views[0])?.content}

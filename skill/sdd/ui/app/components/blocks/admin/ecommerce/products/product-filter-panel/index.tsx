@@ -29,7 +29,7 @@ export function ProductFilterPanel({
       data-block="ecommerce/products/product-filter-panel"
       className={
         expanded
-          ? "grid content-start gap-4 rounded-lg border p-4"
+          ? "grid content-start gap-4 rounded-lg border-(length:--border-width) p-4"
           : "flex flex-wrap items-end gap-3"
       }
     >
@@ -45,7 +45,7 @@ export function ProductFilterPanel({
         <label key={key} className="grid gap-1 text-sm">
           {label}
           <select
-            className="rounded-md border bg-background px-2 py-1.5"
+            className="rounded-md border-(length:--border-width) bg-background px-2 py-1.5"
             value={value[key]}
             onChange={(e) => onChange({ ...value, [key]: e.target.value })}
           >
