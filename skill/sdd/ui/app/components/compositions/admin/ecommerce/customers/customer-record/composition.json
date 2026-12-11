@@ -1,0 +1,47 @@
+{
+  "id": "ecommerce/customers/customer-record",
+  "area": "Ecommerce",
+  "purpose": "Customers",
+  "name": "Customer record",
+  "bestFor": "Review purchase history, feedback and activity beside account and shipping details.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/detail-navigation",
+    "ecommerce/dashboard/recent-orders",
+    "ecommerce/dashboard/activity-feed",
+    "ecommerce/customers/customer-details-panel",
+    "shared/record-detail-header",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu",
+    "shared/list-toolbar",
+    "shared/results-table",
+    "shared/event-timeline"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ecommerce/customers/customer-record",
+  "contract": {
+    "regions": ["history with secondary account"],
+    "cards": [
+      "One active tab panel beside stacked account, contact and shipping cards."
+    ],
+    "fields": [
+      "Labeled account details and contact values in the sidebar; tabs own history."
+    ],
+    "actions": [
+      "Switch between purchases, reviews and activity; open a purchase."
+    ],
+    "variants": ["Project-specific values and labels in the named regions."],
+    "slots": ["history", "account"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Switch between purchases, reviews and activity; open a purchase."
+    ],
+    "keyboard": [
+      "Tab follows region order; buttons and menu items support keyboard activation."
+    ],
+    "responsive": [
+      "Side-by-side regions stack in reading order on narrow screens."
+    ]
+  }
+}

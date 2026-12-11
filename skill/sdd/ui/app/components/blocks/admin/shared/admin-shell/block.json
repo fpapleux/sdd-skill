@@ -1,0 +1,9 @@
+{
+  "id": "shared/admin-shell",
+  "entry": "index.tsx",
+  "placement": "Surrounds preview or project content with current navigation and header utilities.",
+  "areas": ["Admin screens"],
+  "name": "Admin shell",
+  "contains": "Sidebar groups, current navigation state, breadcrumb region, page header",
+  "bestFor": "App-wide orientation and predictable page structure"
+}

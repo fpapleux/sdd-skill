@@ -1,0 +1,9 @@
+{
+  "id": "shared/event-timeline",
+  "entry": "index.tsx",
+  "placement": "Activity card body, newest event first.",
+  "areas": ["Admin screens"],
+  "name": "Event timeline",
+  "contains": "Event title, timestamp, description, and optional actor or location",
+  "bestFor": "Reviewing shipment history, execution, or record activity"
+}

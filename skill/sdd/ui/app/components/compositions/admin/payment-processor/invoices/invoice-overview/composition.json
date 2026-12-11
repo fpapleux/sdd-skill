@@ -1,0 +1,48 @@
+{
+  "id": "payment-processor/invoices/invoice-overview",
+  "area": "Payment Processor",
+  "purpose": "Invoices",
+  "name": "Invoice overview",
+  "bestFor": "Review receivables and overdue exposure above the invoice register.",
+  "template": "DashboardPage",
+  "blockIds": [
+    "shared/kpi-strip",
+    "shared/list-toolbar",
+    "shared/results-table",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu",
+    "shared/record-row-actions"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/payment-processor/invoices/invoice-overview",
+  "contract": {
+    "regions": ["metrics", "invoices"],
+    "fields": [
+      "Metric cards for Outstanding, Overdue, Collected",
+      "Invoices with Invoice, Client, Amount, Due, status"
+    ],
+    "cards": [
+      "Metric cards for Outstanding, Overdue, Collected",
+      "Invoices with Invoice, Client, Amount, Due, status"
+    ],
+    "actions": [
+      "Filter invoice results by status or open an invoice summary.",
+      "Open the row action menu and choose View invoice details."
+    ],
+    "variants": [
+      "Bind project records and permitted actions to the metrics, invoices slots."
+    ],
+    "slots": ["metrics", "invoices"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Filter invoice results by status or open an invoice summary."
+    ],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

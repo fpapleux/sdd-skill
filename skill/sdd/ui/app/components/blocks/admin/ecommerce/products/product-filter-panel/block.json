@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/products/product-filter-panel",
+  "name": "Product filter panel",
+  "contains": "Search, product status and type choices, stock, category, price, and sort controls",
+  "bestFor": "Narrowing a catalog by inventory and merchandising attributes",
+  "placement": "Above a list or beside compact rows when expanded.",
+  "areas": ["Ecommerce"],
+  "entry": "index.tsx"
+}

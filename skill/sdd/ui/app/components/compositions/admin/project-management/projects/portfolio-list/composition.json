@@ -1,0 +1,43 @@
+{
+  "id": "project-management/projects/portfolio-list",
+  "area": "Project Management",
+  "purpose": "Projects",
+  "name": "Portfolio list",
+  "bestFor": "Browse project ownership, target dates and delivery progress.",
+  "template": "ListPage",
+  "blockIds": [
+    "shared/list-toolbar",
+    "shared/record-card",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/project-management/projects/portfolio-list",
+  "contract": {
+    "regions": ["projects"],
+    "fields": [
+      "Project portfolio with Project, Owner, Target, Progress, status"
+    ],
+    "cards": [
+      "Project portfolio with Project, Owner, Target, Progress, status"
+    ],
+    "actions": [
+      "Search by owner and filter by project health; inspect a project summary."
+    ],
+    "variants": [
+      "Bind project records and permitted actions to the projects slots."
+    ],
+    "slots": ["projects"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Search by owner and filter by project health; inspect a project summary."
+    ],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

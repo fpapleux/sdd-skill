@@ -1,0 +1,50 @@
+{
+  "id": "payment-processor/dashboard/performance-analytics",
+  "area": "Payment Processor",
+  "purpose": "Dashboard",
+  "name": "Performance analytics",
+  "bestFor": "Compare conversion and payment volume across reporting periods and markets.",
+  "template": "DashboardPage",
+  "blockIds": [
+    "shared/form-section-card",
+    "shared/kpi-strip",
+    "shared/breakdown-card",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/payment-processor/dashboard/performance-analytics",
+  "contract": {
+    "regions": ["period", "metrics", "countries", "funnel"],
+    "fields": [
+      "Period selection above headline metrics",
+      "Approval rate, volume and completed charges",
+      "Market contribution by country",
+      "Captured, abandoned and declined checkouts"
+    ],
+    "cards": [
+      "Period selection above headline metrics",
+      "Approval rate, volume and completed charges",
+      "Market contribution by country",
+      "Captured, abandoned and declined checkouts"
+    ],
+    "actions": [
+      "Select a reporting period to refresh headline metrics and country comparisons."
+    ],
+    "variants": [
+      "Bind project records and permitted actions to the period, metrics, countries, funnel slots."
+    ],
+    "slots": ["period", "metrics", "countries", "funnel"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Select a reporting period to refresh headline metrics and country comparisons."
+    ],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

@@ -1,0 +1,1195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SDD Theme Editor</title>
+  <!-- Stock preview styles are packaged by tools/package_theme_editor.cjs. -->
+  <style id="stock-preview-css">
+/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */
+@layer properties{@supports (((-webkit-hyphens:none)) and (not (margin-trim:block))) or ((-moz-orient:inline) and (not (color:rgb(from red r g b)))){:root,:host{--shimmer-angle:20deg}*,:before,:after,::backdrop{--tw-border-style:solid;--tw-leading:initial;--tw-font-weight:initial;--tw-tracking:initial;--tw-shadow:0 0 #0000;--tw-shadow-color:initial;--tw-shadow-alpha:100%;--tw-inset-shadow:0 0 #0000;--tw-inset-shadow-color:initial;--tw-inset-shadow-alpha:100%;--tw-ring-color:initial;--tw-ring-shadow:0 0 #0000;--tw-inset-ring-color:initial;--tw-inset-ring-shadow:0 0 #0000;--tw-ring-inset:initial;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-offset-shadow:0 0 #0000;--tw-duration:initial;--tw-content:"";--tw-outline-style:solid;--tw-translate-x:0;--tw-translate-y:0;--tw-translate-z:0;--tw-animation-delay:0s;--tw-animation-direction:normal;--tw-animation-duration:initial;--tw-animation-fill-mode:none;--tw-animation-iteration-count:1;--tw-enter-blur:0;--tw-enter-opacity:1;--tw-enter-rotate:0;--tw-enter-scale:1;--tw-enter-translate-x:0;--tw-enter-translate-y:0;--tw-exit-blur:0;--tw-exit-opacity:1;--tw-exit-rotate:0;--tw-exit-scale:1;--tw-exit-translate-x:0;--tw-exit-translate-y:0;--scroll-fade-t:0px;--scroll-fade-b:0px;--scroll-fade-s:0px;--scroll-fade-e:0px;--scroll-fade-mask:initial;--shimmer-image:initial;--shimmer-text-fill:initial}}}@layer theme{:root,:host{--font-sans:var(--font-sans);--font-mono:var(--font-mono);--shadow-2xs:var(--shadow-2xs);--shadow-xs:var(--shadow-xs);--shadow-sm:var(--shadow-sm);--shadow-md:var(--shadow-md);--shadow-lg:var(--shadow-lg);--shadow-xl:var(--shadow-xl);--shadow-2xl:var(--shadow-2xl);--default-transition-duration:.15s;--default-transition-timing-function:cubic-bezier(.4, 0, .2, 1);--font-heading:var(--font-heading);--shadow-sidebar:var(--shadow-sidebar)}}@layer base{*,:after,:before,::backdrop,::file-selector-button{box-sizing:border-box;border:0 solid;margin:0;padding:0}html,:host{-webkit-text-size-adjust:100%;tab-size:4;line-height:1.5;font-family:var(--font-sans,-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji");font-feature-settings:var(--default-font-feature-settings,normal);font-variation-settings:var(--default-font-variation-settings,normal);-webkit-tap-highlight-color:transparent}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;-webkit-text-decoration:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,samp,pre{font-family:var(--font-mono,ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace);font-feature-settings:var(--default-mono-font-feature-settings,normal);font-variation-settings:var(--default-mono-font-variation-settings,normal);font-size:1em}small{font-size:80%}sub,sup{vertical-align:baseline;font-size:75%;line-height:0;position:relative}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}:-moz-focusring:where(:not(iframe)){outline:auto}progress{vertical-align:baseline}summary{display:list-item}ol,ul,menu{list-style:none}img,svg,video,canvas,audio,iframe,embed,object{vertical-align:middle;display:block}img,video{max-width:100%;height:auto}button,input,select,optgroup,textarea,::file-selector-button{font:inherit;font-feature-settings:inherit;font-variation-settings:inherit;letter-spacing:inherit;color:inherit;opacity:1;background-color:#0000;border-radius:0}:where(select:is([multiple],[size])) optgroup{font-weight:bolder}:where(select:is([multiple],[size])) optgroup option{padding-inline-start:20px}::file-selector-button{margin-inline-end:4px}::placeholder{opacity:1}@supports (not ((-webkit-appearance:-apple-pay-button))) or (contain-intrinsic-size:1px){::placeholder{color:currentColor;@supports (color:color-mix(in lab, red, red)){color:color-mix(in oklab, currentcolor 50%, transparent)}}}textarea{resize:vertical}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-date-and-time-value{min-height:1lh;text-align:inherit}::-webkit-datetime-edit{display:inline-flex}::-webkit-datetime-edit-fields-wrapper{padding:0}::-webkit-datetime-edit,::-webkit-datetime-edit-year-field,::-webkit-datetime-edit-month-field,::-webkit-datetime-edit-day-field,::-webkit-datetime-edit-hour-field,::-webkit-datetime-edit-minute-field,::-webkit-datetime-edit-second-field,::-webkit-datetime-edit-millisecond-field,::-webkit-datetime-edit-meridiem-field{padding-block:0}::-webkit-calendar-picker-indicator{line-height:1}:-moz-ui-invalid{box-shadow:none}button,input:where([type=button],[type=reset],[type=submit]),::file-selector-button{appearance:button}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[hidden]:where(:not([hidden=until-found])){display:none!important}*{border-color:var(--border);outline-color:var(--action-focus-ring)}body{background-color:var(--background);font-family:var(--font-sans);color:var(--foreground);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-size:var(--body-size);font-weight:var(--body-weight);line-height:var(--line-normal);text-align:var(--body-alignment)}}@layer components;@layer utilities{.\@container\/card-header{container:card-header/inline-size}.pointer-events-none{pointer-events:none}.relative{position:relative}.z-50{z-index:50}.block{display:block}.flex{display:flex}.grid{display:grid}.inline-flex{display:inline-flex}.size-4{width:calc(var(--space-unit) * 4);height:calc(var(--space-unit) * 4)}.h-5{height:calc(var(--space-unit) * 5)}.h-7{height:calc(var(--space-unit) * 7)}.h-8{height:calc(var(--space-unit) * 8)}.h-9{height:calc(var(--space-unit) * 9)}.h-10{height:calc(var(--space-unit) * 10)}.h-\[calc\(100\%-var\(--spacing-fine\)\)\]{height:calc(100% - var(--spacing-fine))}.w-72{width:calc(var(--space-unit) * 72)}.w-fit{width:fit-content}.w-full{width:100%}.min-w-0{min-width:0}.flex-1{flex:1}.shrink-0{flex-shrink:0}.caption-bottom{caption-side:bottom}.origin-\(--transform-origin\){transform-origin:var(--transform-origin)}.auto-rows-min{grid-auto-rows:min-content}.flex-col{flex-direction:column}.place-content-center{place-content:center}.items-center{align-items:center}.items-start{align-items:flex-start}.justify-center{justify-content:center}.gap-\(--card-spacing\){gap:var(--card-spacing)}.gap-1{gap:var(--space-unit)}.gap-1\.5{gap:calc(var(--space-unit) * 1.5)}.gap-2{gap:calc(var(--space-unit) * 2)}.gap-2\.5{gap:calc(var(--space-unit) * 2.5)}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.rounded-\(--button-corner-sm\){border-radius:var(--button-corner-sm)}.rounded-\(--corner-compact\){border-radius:var(--corner-compact)}.rounded-4xl{border-radius:var(--corner-4xl)}.rounded-full{border-radius:3.40282e38px}.rounded-lg{border-radius:var(--corner-lg)}.rounded-md{border-radius:var(--corner-md)}.rounded-xl{border-radius:var(--corner-xl)}.rounded-t-xl{border-top-left-radius:var(--corner-xl);border-top-right-radius:var(--corner-xl)}.border-\(length\:--border-width\){border-style:var(--tw-border-style);border-width:var(--border-width)}.border-b-\(length\:--border-width\){border-bottom-style:var(--tw-border-style);border-bottom-width:var(--border-width)}.border-border{border-color:var(--border)}.border-input{border-color:var(--input)}.border-transparent{border-color:#0000}.bg-action-background{background-color:var(--action-background)}.bg-background{background-color:var(--background)}.bg-card{background-color:var(--card)}.bg-chart-1{background-color:var(--chart-1)}.bg-chart-2{background-color:var(--chart-2)}.bg-chart-3{background-color:var(--chart-3)}.bg-chart-4{background-color:var(--chart-4)}.bg-chart-5{background-color:var(--chart-5)}.bg-destructive\/\(--opacity-10\){background-color:var(--destructive);@supports (color:color-mix(in lab, red, red)){background-color:color-mix(in oklab, var(--destructive) var(--opacity-10), transparent)}}.bg-muted{background-color:var(--muted)}.bg-popover{background-color:var(--popover)}.bg-secondary{background-color:var(--secondary)}.bg-transparent{background-color:#0000}.bg-clip-padding{background-clip:padding-box}.p-2{padding:calc(var(--space-unit) * 2)}.p-2\.5{padding:calc(var(--space-unit) * 2.5)}.p-\[calc\(var\(--space-unit\)\*\.75\)\]{padding:calc(var(--space-unit) * .75)}.px-\(--card-spacing\){padding-inline:var(--card-spacing)}.px-1\.5{padding-inline:calc(var(--space-unit) * 1.5)}.px-2{padding-inline:calc(var(--space-unit) * 2)}.px-2\.5{padding-inline:calc(var(--space-unit) * 2.5)}.py-\(--card-spacing\){padding-block:var(--card-spacing)}.py-0\.5{padding-block:calc(var(--space-unit) * .5)}.py-1{padding-block:var(--space-unit)}.\[text-align\:var\(--heading-alignment\)\]{text-align:var(--heading-alignment)}.text-left{text-align:left}.align-middle{vertical-align:middle}.font-heading{font-family:var(--font-heading)}.text-base{font-size:var(--size-base);line-height:var(--tw-leading,var(--size-line-base))}.text-sm{font-size:var(--size-sm);line-height:var(--tw-leading,var(--size-line-sm))}.text-xs{font-size:var(--size-xs);line-height:var(--tw-leading,var(--size-line-xs))}.text-\(length\:--button-text-small\){font-size:var(--button-text-small)}.text-\(length\:--type-display\){font-size:var(--type-display)}.text-\(length\:--type-heading\){font-size:var(--type-heading)}.text-\(length\:--type-subheading\){font-size:var(--type-subheading)}.text-\(length\:--type-title\){font-size:var(--type-title)}.leading-snug{--tw-leading:var(--line-snug);line-height:var(--line-snug)}.leading-tight{--tw-leading:var(--line-tight);line-height:var(--line-tight)}.font-medium{--tw-font-weight:var(--weight-medium);font-weight:var(--weight-medium)}.\[font-weight\:var\(--heading-weight\)\]{font-weight:var(--heading-weight)}.tracking-tight{--tw-tracking:var(--letterspace-tight);letter-spacing:var(--letterspace-tight)}.text-balance{text-wrap:balance}.whitespace-nowrap{white-space:nowrap}.text-action-foreground{color:var(--action-foreground)}.text-card-foreground{color:var(--card-foreground)}.text-current{color:currentColor}.text-destructive{color:var(--destructive)}.text-foreground{color:var(--foreground)}.text-foreground\/\(--opacity-60\){color:var(--foreground);@supports (color:color-mix(in lab, red, red)){color:color-mix(in oklab, var(--foreground) var(--opacity-60), transparent)}}.text-muted-foreground{color:var(--muted-foreground)}.text-popover-foreground{color:var(--popover-foreground)}.text-primary{color:var(--primary)}.text-secondary-foreground{color:var(--secondary-foreground)}.underline-offset-\(--line-decoration-offset-4\){text-underline-offset:var(--line-decoration-offset-4)}.shadow-md{--tw-shadow:var(--shadow-md);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.shadow-sm{--tw-shadow:var(--shadow-sm);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.ring-\(length\:--card-ring-width\){--tw-ring-shadow:var(--tw-ring-inset, ) 0 0 0 calc(var(--card-ring-width) + var(--tw-ring-offset-width)) var(--tw-ring-color,currentcolor);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.ring-\(length\:--ring-width\){--tw-ring-shadow:var(--tw-ring-inset, ) 0 0 0 calc(var(--ring-width) + var(--tw-ring-offset-width)) var(--tw-ring-color,currentcolor);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.ring-0{--tw-ring-shadow:var(--tw-ring-inset, ) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color,currentcolor);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.ring-card-ring{--tw-ring-color:var(--card-ring)}.ring-foreground\/\(--opacity-10\){--tw-ring-color:var(--foreground);@supports (color:color-mix(in lab, red, red)){--tw-ring-color:color-mix(in oklab, var(--foreground) var(--opacity-10), transparent)}}.outline-hidden{--tw-outline-style:none;outline-style:none;@media (forced-colors:active){outline-offset:2px;outline:2px solid #0000}}.transition-all{transition-property:all;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.transition-colors{transition-property:color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.transition-transform{transition-property:transform,translate,scale,rotate;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.transition-none{transition-property:none}.duration-100{--tw-duration:.1s;transition-duration:.1s}.outline-none{--tw-outline-style:none;outline-style:none}.select-none{-webkit-user-select:none;user-select:none}.\[--card-spacing\:var\(--card-inset\)\]{--card-spacing:var(--card-inset)}:is(:where(.group\/field):has(:disabled) .group-has-disabled\/field\:opacity-\(--opacity-50\)){opacity:var(--opacity-50)}:is(:where(.group\/field-label):has(:focus-visible) .group-has-\[\:focus-visible\]\/field-label\:border-transparent){border-color:#0000}:is(:where(.group\/field-label):has(:focus-visible) .group-has-\[\:focus-visible\]\/field-label\:ring-0){--tw-ring-shadow:var(--tw-ring-inset, ) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color,currentcolor);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}:is(:where(.group\/field-label):has(:focus-visible) .group-has-\[\:focus-visible\]\/field-label\:not-data-checked\:border-input):not(:where([data-state=checked]),:where([data-checked]:not([data-checked=false]))){border-color:var(--input)}:is(:where(.group\/switch)[data-size=default] .group-data-\[size\=default\]\/switch\:size-4){width:calc(var(--space-unit) * 4);height:calc(var(--space-unit) * 4)}:is(:where(.group\/card)[data-size=sm] .group-data-\[size\=sm\]\/card\:text-sm){font-size:var(--size-sm);line-height:var(--tw-leading,var(--size-line-sm))}:is(:where(.group\/switch)[data-size=sm] .group-data-\[size\=sm\]\/switch\:size-3){width:calc(var(--space-unit) * 3);height:calc(var(--space-unit) * 3)}:is(:where(.group\/tabs-list)[data-variant=line] .group-data-\[variant\=line\]\/tabs-list\:bg-transparent){background-color:#0000}:is(:where(.group\/tabs):where([data-orientation=horizontal]) .group-data-horizontal\/tabs\:h-8){height:calc(var(--space-unit) * 8)}:is(:where(.group\/tabs):where([data-orientation=vertical]) .group-data-vertical\/tabs\:h-fit){height:fit-content}:is(:where(.group\/tabs):where([data-orientation=vertical]) .group-data-vertical\/tabs\:w-full){width:100%}:is(:where(.group\/tabs):where([data-orientation=vertical]) .group-data-vertical\/tabs\:flex-col){flex-direction:column}:is(:where(.group\/tabs):where([data-orientation=vertical]) .group-data-vertical\/tabs\:justify-start){justify-content:flex-start}.file\:inline-flex::file-selector-button{display:inline-flex}.file\:h-6::file-selector-button{height:calc(var(--space-unit) * 6)}.file\:border-0::file-selector-button{border-style:var(--tw-border-style);border-width:0}.file\:bg-transparent::file-selector-button{background-color:#0000}.file\:text-sm::file-selector-button{font-size:var(--size-sm);line-height:var(--tw-leading,var(--size-line-sm))}.file\:font-medium::file-selector-button{--tw-font-weight:var(--weight-medium);font-weight:var(--weight-medium)}.file\:text-foreground::file-selector-button{color:var(--foreground)}.placeholder\:text-muted-foreground::placeholder{color:var(--muted-foreground)}.after\:absolute:after{content:var(--tw-content);position:absolute}.after\:-inset-x-3:after{content:var(--tw-content);inset-inline:calc(var(--space-unit) * -3)}.after\:-inset-y-2:after{content:var(--tw-content);inset-block:calc(var(--space-unit) * -2)}.after\:bg-foreground:after{content:var(--tw-content);background-color:var(--foreground)}.after\:opacity-0:after{content:var(--tw-content);opacity:0}.after\:transition-opacity:after{content:var(--tw-content);transition-property:opacity;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}:is(:where(.group\/tabs):where([data-orientation=horizontal]) .group-data-horizontal\/tabs\:after\:inset-x-0):after{content:var(--tw-content);inset-inline:0}:is(:where(.group\/tabs):where([data-orientation=horizontal]) .group-data-horizontal\/tabs\:after\:bottom-\[-5px\]):after{content:var(--tw-content);bottom:-5px}:is(:where(.group\/tabs):where([data-orientation=horizontal]) .group-data-horizontal\/tabs\:after\:h-0\.5):after{content:var(--tw-content);height:calc(var(--space-unit) * .5)}:is(:where(.group\/tabs):where([data-orientation=vertical]) .group-data-vertical\/tabs\:after\:inset-y-0):after{content:var(--tw-content);inset-block:0}:is(:where(.group\/tabs):where([data-orientation=vertical]) .group-data-vertical\/tabs\:after\:-right-1):after{content:var(--tw-content);right:calc(var(--space-unit) * -1)}:is(:where(.group\/tabs):where([data-orientation=vertical]) .group-data-vertical\/tabs\:after\:w-0\.5):after{content:var(--tw-content);width:calc(var(--space-unit) * .5)}@media (hover:hover){.hover\:bg-\[color-mix\(in_oklch\,var\(--secondary\)\,var\(--foreground\)_5\%\)\]:hover{background-color:var(--secondary)}@supports (color:color-mix(in lab, red, red)){.hover\:bg-\[color-mix\(in_oklch\,var\(--secondary\)\,var\(--foreground\)_5\%\)\]:hover{background-color:color-mix(in oklch,var(--secondary),var(--foreground) 5%)}}.hover\:bg-action-hover-background:hover{background-color:var(--action-hover-background)}.hover\:bg-destructive\/\(--opacity-20\):hover{background-color:var(--destructive)}@supports (color:color-mix(in lab, red, red)){.hover\:bg-destructive\/\(--opacity-20\):hover{background-color:color-mix(in oklab, var(--destructive) var(--opacity-20), transparent)}}.hover\:bg-muted:hover,.hover\:bg-muted\/\(--opacity-50\):hover{background-color:var(--muted)}@supports (color:color-mix(in lab, red, red)){.hover\:bg-muted\/\(--opacity-50\):hover{background-color:color-mix(in oklab, var(--muted) var(--opacity-50), transparent)}}.hover\:text-foreground:hover{color:var(--foreground)}.hover\:underline:hover{text-decoration-line:underline}}.focus-visible\:border-action-focus-border:focus-visible{border-color:var(--action-focus-border)}.focus-visible\:border-destructive\/\(--opacity-40\):focus-visible{border-color:var(--destructive);@supports (color:color-mix(in lab, red, red)){border-color:color-mix(in oklab, var(--destructive) var(--opacity-40), transparent)}}.focus-visible\:border-ring:focus-visible{border-color:var(--ring)}.focus-visible\:ring-\(length\:--action-focus-width\):focus-visible{--tw-ring-shadow:var(--tw-ring-inset, ) 0 0 0 calc(var(--action-focus-width) + var(--tw-ring-offset-width)) var(--tw-ring-color,currentcolor);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.focus-visible\:ring-\(length\:--focus-width\):focus-visible{--tw-ring-shadow:var(--tw-ring-inset, ) 0 0 0 calc(var(--focus-width) + var(--tw-ring-offset-width)) var(--tw-ring-color,currentcolor);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.focus-visible\:ring-action-focus-ring:focus-visible{--tw-ring-color:var(--action-focus-ring)}.focus-visible\:ring-destructive\/\(--opacity-20\):focus-visible{--tw-ring-color:var(--destructive);@supports (color:color-mix(in lab, red, red)){--tw-ring-color:color-mix(in oklab, var(--destructive) var(--opacity-20), transparent)}}.focus-visible\:ring-ring\/\(--opacity-50\):focus-visible{--tw-ring-color:var(--ring);@supports (color:color-mix(in lab, red, red)){--tw-ring-color:color-mix(in oklab, var(--ring) var(--opacity-50), transparent)}}.focus-visible\:outline-\(length\:--outline-width\):focus-visible{outline-style:var(--tw-outline-style);outline-width:var(--outline-width)}.focus-visible\:outline-ring:focus-visible{outline-color:var(--ring)}.active\:not-aria-\[haspopup\]\:translate-y-\(--spacing-fine\):active:not([aria-haspopup]){--tw-translate-y:var(--spacing-fine);translate:var(--tw-translate-x) var(--tw-translate-y)}.disabled\:pointer-events-none:disabled{pointer-events:none}.disabled\:cursor-not-allowed:disabled{cursor:not-allowed}.disabled\:bg-input\/\(--opacity-50\):disabled{background-color:var(--input);@supports (color:color-mix(in lab, red, red)){background-color:color-mix(in oklab, var(--input) var(--opacity-50), transparent)}}.disabled\:opacity-\(--action-disabled-opacity\):disabled{opacity:var(--action-disabled-opacity)}.disabled\:opacity-\(--opacity-50\):disabled{opacity:var(--opacity-50)}:where([data-slot=button-group]) .in-data-\[slot\=button-group\]\:rounded-lg{border-radius:var(--corner-lg)}.has-aria-expanded\:bg-muted\/\(--opacity-50\):has([aria-expanded=true]){background-color:var(--muted);@supports (color:color-mix(in lab, red, red)){background-color:color-mix(in oklab, var(--muted) var(--opacity-50), transparent)}}.has-data-\[icon\=inline-end\]\:pr-1:has([data-icon=inline-end]){padding-right:var(--space-unit)}.has-data-\[icon\=inline-end\]\:pr-1\.5:has([data-icon=inline-end]){padding-right:calc(var(--space-unit) * 1.5)}.has-data-\[icon\=inline-end\]\:pr-2:has([data-icon=inline-end]){padding-right:calc(var(--space-unit) * 2)}.has-data-\[icon\=inline-start\]\:pl-1:has([data-icon=inline-start]){padding-left:var(--space-unit)}.has-data-\[icon\=inline-start\]\:pl-1\.5:has([data-icon=inline-start]){padding-left:calc(var(--space-unit) * 1.5)}.has-data-\[icon\=inline-start\]\:pl-2:has([data-icon=inline-start]){padding-left:calc(var(--space-unit) * 2)}.has-data-\[slot\=card-action\]\:grid-cols-\[1fr_auto\]:has([data-slot=card-action]){grid-template-columns:1fr auto}.has-data-\[slot\=card-description\]\:grid-rows-\[auto_auto\]:has([data-slot=card-description]){grid-template-rows:auto auto}.has-data-\[slot\=card-footer\]\:pb-0:has([data-slot=card-footer]){padding-bottom:0}.has-\[\>img\:first-child\]\:pt-0:has(>img:first-child){padding-top:0}.aria-disabled\:pointer-events-none[aria-disabled=true]{pointer-events:none}.aria-disabled\:opacity-\(--opacity-50\)[aria-disabled=true]{opacity:var(--opacity-50)}.aria-expanded\:bg-muted[aria-expanded=true]{background-color:var(--muted)}.aria-expanded\:bg-secondary[aria-expanded=true]{background-color:var(--secondary)}.aria-expanded\:text-foreground[aria-expanded=true]{color:var(--foreground)}.aria-expanded\:text-secondary-foreground[aria-expanded=true]{color:var(--secondary-foreground)}.aria-invalid\:border-destructive[aria-invalid=true]{border-color:var(--destructive)}.aria-invalid\:ring-\(length\:--focus-width\)[aria-invalid=true]{--tw-ring-shadow:var(--tw-ring-inset, ) 0 0 0 calc(var(--focus-width) + var(--tw-ring-offset-width)) var(--tw-ring-color,currentcolor);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.aria-invalid\:ring-destructive\/\(--opacity-20\)[aria-invalid=true]{--tw-ring-color:var(--destructive);@supports (color:color-mix(in lab, red, red)){--tw-ring-color:color-mix(in oklab, var(--destructive) var(--opacity-20), transparent)}}.aria-invalid\:aria-checked\:border-primary[aria-invalid=true][aria-checked=true]{border-color:var(--primary)}.data-\[side\=bottom\]\:slide-in-from-top-2[data-side=bottom]{--tw-enter-translate-y:calc(2*var(--spacing)*-1)}.data-\[side\=inline-end\]\:slide-in-from-left-2[data-side=inline-end]{--tw-enter-translate-x:calc(2*var(--spacing)*-1)}.data-\[side\=inline-start\]\:slide-in-from-right-2[data-side=inline-start],.data-\[side\=left\]\:slide-in-from-right-2[data-side=left]{--tw-enter-translate-x:calc(2*var(--spacing))}.data-\[side\=right\]\:slide-in-from-left-2[data-side=right]{--tw-enter-translate-x:calc(2*var(--spacing)*-1)}.data-\[side\=top\]\:slide-in-from-bottom-2[data-side=top]{--tw-enter-translate-y:calc(2*var(--spacing))}.data-\[size\=default\]\:h-\(--switch-height\)[data-size=default]{height:var(--switch-height)}.data-\[size\=default\]\:w-\(--switch-width\)[data-size=default]{width:var(--switch-width)}.data-\[size\=sm\]\:h-\(--switch-height-small\)[data-size=sm]{height:var(--switch-height-small)}.data-\[size\=sm\]\:w-\(--switch-width-small\)[data-size=sm]{width:var(--switch-width-small)}.data-\[size\=sm\]\:\[--card-spacing\:var\(--card-inset-small\)\][data-size=sm]{--card-spacing:var(--card-inset-small)}.data-\[size\=sm\]\:has-data-\[slot\=card-footer\]\:pb-0[data-size=sm]:has([data-slot=card-footer]){padding-bottom:0}.data-\[state\=selected\]\:bg-muted[data-state=selected]{background-color:var(--muted)}.data-\[variant\=line\]\:rounded-none[data-variant=line]{border-radius:0}@media (width>=48rem){.md\:text-sm{font-size:var(--size-sm);line-height:var(--tw-leading,var(--size-line-sm))}}.dark\:border-input:is(.dark *){border-color:var(--input)}.dark\:bg-destructive\/\(--opacity-20\):is(.dark *){background-color:var(--destructive);@supports (color:color-mix(in lab, red, red)){background-color:color-mix(in oklab, var(--destructive) var(--opacity-20), transparent)}}.dark\:bg-input\/\(--opacity-30\):is(.dark *){background-color:var(--input);@supports (color:color-mix(in lab, red, red)){background-color:color-mix(in oklab, var(--input) var(--opacity-30), transparent)}}.dark\:text-muted-foreground:is(.dark *){color:var(--muted-foreground)}@media (hover:hover){.dark\:hover\:bg-destructive\/\(--opacity-30\):is(.dark *):hover{background-color:var(--destructive)}@supports (color:color-mix(in lab, red, red)){.dark\:hover\:bg-destructive\/\(--opacity-30\):is(.dark *):hover{background-color:color-mix(in oklab, var(--destructive) var(--opacity-30), transparent)}}.dark\:hover\:bg-input\/\(--opacity-50\):is(.dark *):hover{background-color:var(--input)}@supports (color:color-mix(in lab, red, red)){.dark\:hover\:bg-input\/\(--opacity-50\):is(.dark *):hover{background-color:color-mix(in oklab, var(--input) var(--opacity-50), transparent)}}.dark\:hover\:bg-muted\/\(--opacity-50\):is(.dark *):hover{background-color:var(--muted)}@supports (color:color-mix(in lab, red, red)){.dark\:hover\:bg-muted\/\(--opacity-50\):is(.dark *):hover{background-color:color-mix(in oklab, var(--muted) var(--opacity-50), transparent)}}.dark\:hover\:text-foreground:is(.dark *):hover{color:var(--foreground)}}.dark\:focus-visible\:ring-destructive\/\(--opacity-40\):is(.dark *):focus-visible{--tw-ring-color:var(--destructive);@supports (color:color-mix(in lab, red, red)){--tw-ring-color:color-mix(in oklab, var(--destructive) var(--opacity-40), transparent)}}.dark\:disabled\:bg-input\/\(--opacity-80\):is(.dark *):disabled{background-color:var(--input);@supports (color:color-mix(in lab, red, red)){background-color:color-mix(in oklab, var(--input) var(--opacity-80), transparent)}}.dark\:aria-invalid\:border-destructive\/\(--opacity-50\):is(.dark *)[aria-invalid=true]{border-color:var(--destructive);@supports (color:color-mix(in lab, red, red)){border-color:color-mix(in oklab, var(--destructive) var(--opacity-50), transparent)}}.dark\:aria-invalid\:ring-destructive\/\(--opacity-40\):is(.dark *)[aria-invalid=true]{--tw-ring-color:var(--destructive);@supports (color:color-mix(in lab, red, red)){--tw-ring-color:color-mix(in oklab, var(--destructive) var(--opacity-40), transparent)}}.data-open\:animate-in:where([data-state=open]),.data-open\:animate-in:where([data-open]:not([data-open=false])){animation:enter var(--tw-animation-duration,var(--tw-duration,.15s))var(--tw-ease,ease)var(--tw-animation-delay,0s)var(--tw-animation-iteration-count,1)var(--tw-animation-direction,normal)var(--tw-animation-fill-mode,none)}.data-open\:fade-in-0:where([data-state=open]),.data-open\:fade-in-0:where([data-open]:not([data-open=false])){--tw-enter-opacity:0}.data-open\:zoom-in-95:where([data-state=open]),.data-open\:zoom-in-95:where([data-open]:not([data-open=false])){--tw-enter-scale:.95}.data-closed\:animate-out:where([data-state=closed]),.data-closed\:animate-out:where([data-closed]:not([data-closed=false])){animation:exit var(--tw-animation-duration,var(--tw-duration,.15s))var(--tw-ease,ease)var(--tw-animation-delay,0s)var(--tw-animation-iteration-count,1)var(--tw-animation-direction,normal)var(--tw-animation-fill-mode,none)}.data-closed\:fade-out-0:where([data-state=closed]),.data-closed\:fade-out-0:where([data-closed]:not([data-closed=false])){--tw-exit-opacity:0}.data-closed\:zoom-out-95:where([data-state=closed]),.data-closed\:zoom-out-95:where([data-closed]:not([data-closed=false])){--tw-exit-scale:.95}.data-checked\:border-primary:where([data-state=checked]),.data-checked\:border-primary:where([data-checked]:not([data-checked=false])){border-color:var(--primary)}.data-checked\:bg-primary:where([data-state=checked]),.data-checked\:bg-primary:where([data-checked]:not([data-checked=false])){background-color:var(--primary)}.data-checked\:text-primary-foreground:where([data-state=checked]),.data-checked\:text-primary-foreground:where([data-checked]:not([data-checked=false])){color:var(--primary-foreground)}:is(:where(.group\/field-label):has(:focus-visible) .group-has-\[\:focus-visible\]\/field-label\:data-checked\:border-primary):where([data-state=checked]),:is(:where(.group\/field-label):has(:focus-visible) .group-has-\[\:focus-visible\]\/field-label\:data-checked\:border-primary):where([data-checked]:not([data-checked=false])){border-color:var(--primary)}:is(:where(.group\/switch)[data-size=default] .group-data-\[size\=default\]\/switch\:data-checked\:translate-x-\[calc\(100\%-2px\)\]):where([data-state=checked]),:is(:where(.group\/switch)[data-size=default] .group-data-\[size\=default\]\/switch\:data-checked\:translate-x-\[calc\(100\%-2px\)\]):where([data-checked]:not([data-checked=false])),:is(:where(.group\/switch)[data-size=sm] .group-data-\[size\=sm\]\/switch\:data-checked\:translate-x-\[calc\(100\%-2px\)\]):where([data-state=checked]),:is(:where(.group\/switch)[data-size=sm] .group-data-\[size\=sm\]\/switch\:data-checked\:translate-x-\[calc\(100\%-2px\)\]):where([data-checked]:not([data-checked=false])){--tw-translate-x:calc(100% - 2px);translate:var(--tw-translate-x) var(--tw-translate-y)}.dark\:data-checked\:bg-primary:is(.dark *):where([data-state=checked]),.dark\:data-checked\:bg-primary:is(.dark *):where([data-checked]:not([data-checked=false])){background-color:var(--primary)}.dark\:data-checked\:bg-primary-foreground:is(.dark *):where([data-state=checked]),.dark\:data-checked\:bg-primary-foreground:is(.dark *):where([data-checked]:not([data-checked=false])){background-color:var(--primary-foreground)}.data-unchecked\:bg-input:where([data-state=unchecked]),.data-unchecked\:bg-input:where([data-unchecked]:not([data-unchecked=false])){background-color:var(--input)}:is(:where(.group\/switch)[data-size=default] .group-data-\[size\=default\]\/switch\:data-unchecked\:translate-x-0):where([data-state=unchecked]),:is(:where(.group\/switch)[data-size=default] .group-data-\[size\=default\]\/switch\:data-unchecked\:translate-x-0):where([data-unchecked]:not([data-unchecked=false])),:is(:where(.group\/switch)[data-size=sm] .group-data-\[size\=sm\]\/switch\:data-unchecked\:translate-x-0):where([data-state=unchecked]),:is(:where(.group\/switch)[data-size=sm] .group-data-\[size\=sm\]\/switch\:data-unchecked\:translate-x-0):where([data-unchecked]:not([data-unchecked=false])){--tw-translate-x:0px;translate:var(--tw-translate-x) var(--tw-translate-y)}.dark\:data-unchecked\:bg-foreground:is(.dark *):where([data-state=unchecked]),.dark\:data-unchecked\:bg-foreground:is(.dark *):where([data-unchecked]:not([data-unchecked=false])){background-color:var(--foreground)}.dark\:data-unchecked\:bg-input\/\(--opacity-80\):is(.dark *):where([data-state=unchecked]),.dark\:data-unchecked\:bg-input\/\(--opacity-80\):is(.dark *):where([data-unchecked]:not([data-unchecked=false])){background-color:var(--input);@supports (color:color-mix(in lab, red, red)){background-color:color-mix(in oklab, var(--input) var(--opacity-80), transparent)}}.data-disabled\:cursor-not-allowed:where([data-disabled=true]),.data-disabled\:cursor-not-allowed:where([data-disabled]:not([data-disabled=false])){cursor:not-allowed}.data-disabled\:opacity-\(--opacity-50\):where([data-disabled=true]),.data-disabled\:opacity-\(--opacity-50\):where([data-disabled]:not([data-disabled=false])){opacity:var(--opacity-50)}.data-active\:bg-background:where([data-state=active]),.data-active\:bg-background:where([data-active]:not([data-active=false])){background-color:var(--background)}.data-active\:text-foreground:where([data-state=active]),.data-active\:text-foreground:where([data-active]:not([data-active=false])){color:var(--foreground)}:is(:where(.group\/tabs-list)[data-variant=default] .group-data-\[variant\=default\]\/tabs-list\:data-active\:shadow-sm):where([data-state=active]),:is(:where(.group\/tabs-list)[data-variant=default] .group-data-\[variant\=default\]\/tabs-list\:data-active\:shadow-sm):where([data-active]:not([data-active=false])){--tw-shadow:var(--shadow-sm);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}:is(:where(.group\/tabs-list)[data-variant=line] .group-data-\[variant\=line\]\/tabs-list\:data-active\:bg-transparent):where([data-state=active]),:is(:where(.group\/tabs-list)[data-variant=line] .group-data-\[variant\=line\]\/tabs-list\:data-active\:bg-transparent):where([data-active]:not([data-active=false])){background-color:#0000}:is(:where(.group\/tabs-list)[data-variant=line] .group-data-\[variant\=line\]\/tabs-list\:data-active\:shadow-none):where([data-state=active]),:is(:where(.group\/tabs-list)[data-variant=line] .group-data-\[variant\=line\]\/tabs-list\:data-active\:shadow-none):where([data-active]:not([data-active=false])){--tw-shadow:0 0 #0000;box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}:is(:is(:where(.group\/tabs-list)[data-variant=line] .group-data-\[variant\=line\]\/tabs-list\:data-active\:after\:opacity-100):where([data-state=active]),:is(:where(.group\/tabs-list)[data-variant=line] .group-data-\[variant\=line\]\/tabs-list\:data-active\:after\:opacity-100):where([data-active]:not([data-active=false]))):after{content:var(--tw-content);opacity:1}.dark\:data-active\:border-input:is(.dark *):where([data-state=active]),.dark\:data-active\:border-input:is(.dark *):where([data-active]:not([data-active=false])){border-color:var(--input)}.dark\:data-active\:bg-input\/\(--opacity-30\):is(.dark *):where([data-state=active]),.dark\:data-active\:bg-input\/\(--opacity-30\):is(.dark *):where([data-active]:not([data-active=false])){background-color:var(--input);@supports (color:color-mix(in lab, red, red)){background-color:color-mix(in oklab, var(--input) var(--opacity-30), transparent)}}.dark\:data-active\:text-foreground:is(.dark *):where([data-state=active]),.dark\:data-active\:text-foreground:is(.dark *):where([data-active]:not([data-active=false])){color:var(--foreground)}:is(:where(.group\/tabs-list)[data-variant=line] .dark\:group-data-\[variant\=line\]\/tabs-list\:data-active\:border-transparent:is(.dark *)):where([data-state=active]),:is(:where(.group\/tabs-list)[data-variant=line] .dark\:group-data-\[variant\=line\]\/tabs-list\:data-active\:border-transparent:is(.dark *)):where([data-active]:not([data-active=false])){border-color:#0000}:is(:where(.group\/tabs-list)[data-variant=line] .dark\:group-data-\[variant\=line\]\/tabs-list\:data-active\:bg-transparent:is(.dark *)):where([data-state=active]),:is(:where(.group\/tabs-list)[data-variant=line] .dark\:group-data-\[variant\=line\]\/tabs-list\:data-active\:bg-transparent:is(.dark *)):where([data-active]:not([data-active=false])){background-color:#0000}.data-horizontal\:flex-col:where([data-orientation=horizontal]){flex-direction:column}.\[\&_svg\]\:pointer-events-none svg{pointer-events:none}.\[\&_svg\]\:shrink-0 svg{flex-shrink:0}.\[\&_svg\:not\(\[class\*\=\'size-\'\]\)\]\:size-3\.5 svg:not([class*=size-]){width:calc(var(--space-unit) * 3.5);height:calc(var(--space-unit) * 3.5)}.\[\&_svg\:not\(\[class\*\=\'size-\'\]\)\]\:size-4 svg:not([class*=size-]){width:calc(var(--space-unit) * 4);height:calc(var(--space-unit) * 4)}.\[\&_tr\]\:border-b-\(length\:--border-width\) tr{border-bottom-style:var(--tw-border-style);border-bottom-width:var(--border-width)}.\[\&_tr\:last-child\]\:border-0 tr:last-child{border-style:var(--tw-border-style);border-width:0}.\[\&\:has\(\[role\=checkbox\]\)\]\:pr-0:has([role=checkbox]){padding-right:0}.\[\.border-b\]\:pb-\(--card-spacing\).border-b{padding-bottom:var(--card-spacing)}@media (hover:hover){.\[a\]\:hover\:bg-destructive\/\(--opacity-20\):is(a):hover{background-color:var(--destructive)}@supports (color:color-mix(in lab, red, red)){.\[a\]\:hover\:bg-destructive\/\(--opacity-20\):is(a):hover{background-color:color-mix(in oklab, var(--destructive) var(--opacity-20), transparent)}}.\[a\]\:hover\:bg-muted:is(a):hover{background-color:var(--muted)}.\[a\]\:hover\:bg-secondary\/\(--opacity-80\):is(a):hover{background-color:var(--secondary)}@supports (color:color-mix(in lab, red, red)){.\[a\]\:hover\:bg-secondary\/\(--opacity-80\):is(a):hover{background-color:color-mix(in oklab, var(--secondary) var(--opacity-80), transparent)}}.\[a\]\:hover\:text-muted-foreground:is(a):hover{color:var(--muted-foreground)}}:is(.\*\:\[img\:first-child\]\:rounded-t-xl>*):is(img:first-child){border-top-left-radius:var(--corner-xl);border-top-right-radius:var(--corner-xl)}:is(.\*\:\[img\:last-child\]\:rounded-b-xl>*):is(img:last-child){border-bottom-right-radius:var(--corner-xl);border-bottom-left-radius:var(--corner-xl)}.\[\&\>svg\]\:pointer-events-none>svg{pointer-events:none}.\[\&\>svg\]\:size-3\!>svg{width:calc(var(--space-unit) * 3)!important;height:calc(var(--space-unit) * 3)!important}.\[\&\>svg\]\:size-3\.5>svg{width:calc(var(--space-unit) * 3.5);height:calc(var(--space-unit) * 3.5)}}@property --tw-animation-delay{syntax:"*";inherits:false;initial-value:0s}@property --tw-animation-direction{syntax:"*";inherits:false;initial-value:normal}@property --tw-animation-duration{syntax:"*";inherits:false}@property --tw-animation-fill-mode{syntax:"*";inherits:false;initial-value:none}@property --tw-animation-iteration-count{syntax:"*";inherits:false;initial-value:1}@property --tw-enter-blur{syntax:"*";inherits:false;initial-value:0}@property --tw-enter-opacity{syntax:"*";inherits:false;initial-value:1}@property --tw-enter-rotate{syntax:"*";inherits:false;initial-value:0}@property --tw-enter-scale{syntax:"*";inherits:false;initial-value:1}@property --tw-enter-translate-x{syntax:"*";inherits:false;initial-value:0}@property --tw-enter-translate-y{syntax:"*";inherits:false;initial-value:0}@property --tw-exit-blur{syntax:"*";inherits:false;initial-value:0}@property --tw-exit-opacity{syntax:"*";inherits:false;initial-value:1}@property --tw-exit-rotate{syntax:"*";inherits:false;initial-value:0}@property --tw-exit-scale{syntax:"*";inherits:false;initial-value:1}@property --tw-exit-translate-x{syntax:"*";inherits:false;initial-value:0}@property --tw-exit-translate-y{syntax:"*";inherits:false;initial-value:0}@property --scroll-fade-t{syntax:"<length-percentage>";inherits:false;initial-value:0}@property --scroll-fade-b{syntax:"<length-percentage>";inherits:false;initial-value:0}@property --scroll-fade-s{syntax:"<length-percentage>";inherits:false;initial-value:0}@property --scroll-fade-e{syntax:"<length-percentage>";inherits:false;initial-value:0}@property --scroll-fade-mask{syntax:"*";inherits:false}@property --shimmer-angle{syntax:"<angle>";inherits:true;initial-value:20deg}@property --shimmer-image{syntax:"*";inherits:false}@property --shimmer-text-fill{syntax:"*";inherits:false}@media (prefers-reduced-motion:reduce){.shimmer{-webkit-text-fill-color:currentColor;background-image:none;animation:none}}@property --tw-border-style{syntax:"*";inherits:false;initial-value:solid}@property --tw-leading{syntax:"*";inherits:false}@property --tw-font-weight{syntax:"*";inherits:false}@property --tw-tracking{syntax:"*";inherits:false}@property --tw-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}@property --tw-shadow-color{syntax:"*";inherits:false}@property --tw-shadow-alpha{syntax:"<percentage>";inherits:false;initial-value:100%}@property --tw-inset-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}@property --tw-inset-shadow-color{syntax:"*";inherits:false}@property --tw-inset-shadow-alpha{syntax:"<percentage>";inherits:false;initial-value:100%}@property --tw-ring-color{syntax:"*";inherits:false}@property --tw-ring-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}@property --tw-inset-ring-color{syntax:"*";inherits:false}@property --tw-inset-ring-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}@property --tw-ring-inset{syntax:"*";inherits:false}@property --tw-ring-offset-width{syntax:"<length>";inherits:false;initial-value:0}@property --tw-ring-offset-color{syntax:"*";inherits:false;initial-value:#fff}@property --tw-ring-offset-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}@property --tw-duration{syntax:"*";inherits:false}@property --tw-content{syntax:"*";inherits:false;initial-value:""}@property --tw-outline-style{syntax:"*";inherits:false;initial-value:solid}@property --tw-translate-x{syntax:"*";inherits:false;initial-value:0}@property --tw-translate-y{syntax:"*";inherits:false;initial-value:0}@property --tw-translate-z{syntax:"*";inherits:false;initial-value:0}@keyframes enter{0%{opacity:var(--tw-enter-opacity,1);transform:translate3d(var(--tw-enter-translate-x,0),var(--tw-enter-translate-y,0),0)scale3d(var(--tw-enter-scale,1),var(--tw-enter-scale,1),var(--tw-enter-scale,1))rotate(var(--tw-enter-rotate,0));filter:blur(var(--tw-enter-blur,0))}}@keyframes exit{to{opacity:var(--tw-exit-opacity,1);transform:translate3d(var(--tw-exit-translate-x,0),var(--tw-exit-translate-y,0),0)scale3d(var(--tw-exit-scale,1),var(--tw-exit-scale,1),var(--tw-exit-scale,1))rotate(var(--tw-exit-rotate,0));filter:blur(var(--tw-exit-blur,0))}}
+  </style>
+  <style>
+    :root {
+      color-scheme: light;
+      --chrome: #172539;
+      --chrome-muted: #526174;
+      --chrome-border: #dce3eb;
+      --chrome-soft: #f3f6fa;
+      --chrome-accent: #235cb2;
+      --chrome-accent-bg: #eaf2ff;
+      --editor-width: 22rem;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; color: var(--chrome); background: white; font: 400 .875rem/1.45 system-ui, sans-serif; text-align: start; }
+    .toolbar { min-height: 4.1rem; padding: .8rem 1.4rem; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; border-bottom: 1px solid var(--chrome-border); }
+    .toolbar h1 { margin: 0; font-size: 1.12rem; font-weight: 720; letter-spacing: -.025em; }
+    .filename { color: var(--chrome-muted); padding: .18rem .45rem; border-radius: .25rem; background: var(--chrome-soft); font: .75rem ui-monospace, monospace; }
+    .toolbar-actions { margin-inline-start: auto; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+    .chrome-button { cursor: pointer; border: 1px solid var(--chrome-border); background: white; border-radius: .42rem; padding: .35rem .7rem; font: 600 .8rem/1.45 system-ui, sans-serif; color: var(--chrome); white-space: nowrap; }
+    .chrome-button:hover { background: var(--chrome-soft); }
+    .chrome-button:disabled { opacity: .46; cursor: default; }
+    .chrome-button.primary { background: var(--chrome-accent); border-color: var(--chrome-accent); color: white; }
+    .chrome-button.primary:hover { background: #19478c; }
+    .status { display: inline-flex; gap: .4rem; align-items: center; color: var(--chrome-muted); font-weight: 550; font-size: .79rem; white-space: nowrap; }
+    .status::before { content: ""; width: .44rem; height: .44rem; border-radius: 50%; background: currentColor; }
+    .status[data-state="saved"] { color: #17653e; }
+    .status:is([data-state="invalid"], [data-state="unsaved"], [data-state="conflict"], [data-state="unavailable"]) { color: #a42a2a; }
+    .status:is([data-state="pending"], [data-state="validating"]) { color: var(--chrome-accent); }
+    .feedback { flex-basis: 100%; color: var(--chrome-muted); font-size: .8rem; overflow-wrap: anywhere; }
+    .workspace { display: grid; grid-template-columns: minmax(0, var(--editor-width)) .55rem minmax(0, 1fr); min-height: calc(100dvh - 4.1rem); }
+    .controls, .preview { min-width: 0; height: calc(100dvh - 4.1rem); overflow: auto; }
+    .pane-label { min-height: 4rem; margin: 0; padding: .85rem 1.2rem; display: flex; justify-content: space-between; gap: .55rem; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--chrome-border); background: white; }
+    .pane-label h2 { font-size: .94rem; font-weight: 700; }
+    .divider { touch-action: none; cursor: col-resize; position: relative; background: var(--chrome-soft); border-inline: 1px solid var(--chrome-border); }
+    .divider:hover, .divider:focus-visible, .divider.dragging { background: #b7cfee; }
+    .divider::after { content: ""; position: absolute; inset: 46% 2px 46%; border-radius: 1rem; background: #9eacbd; min-height: 1.4rem; }
+    .divider:focus-visible, .chrome-button:focus-visible, summary:focus-visible, .token-value:focus-visible { outline: 2px solid var(--chrome-accent); outline-offset: -2px; }
+    .control-set { border: 0; min-width: 0; margin: 0; padding: 0; }
+    .control-set:disabled .token-control { opacity: .65; }
+    .group { border-bottom: 1px solid var(--chrome-border); padding: 0 1.2rem; }
+    .group summary { cursor: pointer; margin: 0 -.22rem; padding: .8rem .22rem; font-size: .85rem; font-weight: 650; color: var(--chrome); }
+    .group summary::marker { color: #63758a; }
+    .group-fields { display: grid; gap: .52rem; padding-bottom: .95rem; }
+    .palette-subgroup { border-inline-start: 1px solid var(--chrome-border); padding-inline-start: .7rem; }
+    .palette-subgroup summary { font-size: .77rem; color: var(--chrome-muted); padding-block: .35rem; }
+    .palette-subgroup .group-fields { padding-block-start: .25rem; padding-block-end: .55rem; }
+    .token-control { display: grid; grid-template-columns: minmax(7rem, .8fr) minmax(5rem, 1fr); align-items: center; gap: .5rem; min-width: 0; }
+    .token-name { color: var(--chrome-muted); font-size: .77rem; overflow-wrap: anywhere; }
+    .token-input { display: flex; align-items: center; gap: .28rem; min-width: 0; }
+    .token-value { width: 100%; min-width: 0; height: 1.95rem; border: 1px solid var(--chrome-border); border-radius: .34rem; background: white; color: var(--chrome); padding: .24rem .4rem; font: .72rem/1.25 ui-monospace, monospace; }
+    .token-value[aria-invalid="true"] { border-color: #b83e3e; }
+    .swatch { flex: 0 0 1.8rem; width: 1.8rem; height: 1.8rem; cursor: pointer; padding: .1rem; border: 1px solid var(--chrome-border); border-radius: .32rem; }
+    .font-link { overflow: hidden; text-overflow: ellipsis; text-align: start; min-width: 0; }
+    .mode-picker { display: flex; padding: .15rem; background: var(--chrome-soft); border: 1px solid var(--chrome-border); border-radius: .55rem; }
+    .mode-picker button { background: transparent; padding: .25rem .65rem; cursor: pointer; font-size: .77rem; font-weight: 600; border-radius: .36rem; }
+    .mode-picker button[aria-pressed="true"] { background: white; box-shadow: 0 1px 3px #142b4720; color: var(--chrome-accent); }
+    .preview { background: var(--chrome-soft); container-type: inline-size; }
+    .preview-toolbar { position: sticky; inset-block-start: 0; z-index: 1; background: white; }
+    .preview-sections { display: flex; flex-wrap: wrap; gap: .35rem; padding: .5rem 1.2rem; border-bottom: 1px solid var(--chrome-border); }
+    .preview-sections button { border-radius: .36rem; padding: .28rem .55rem; color: var(--chrome-muted); cursor: pointer; font-size: .77rem; font-weight: 600; }
+    .preview-sections button:hover { background: var(--chrome-soft); }
+    .preview-sections button[aria-pressed="true"] { background: var(--chrome-accent-bg); color: var(--chrome-accent); }
+    .preview-toolbar button:focus-visible { outline: 2px solid var(--chrome-accent); outline-offset: -2px; }
+    .preview-frame { padding: clamp(.6rem, 3cqw, 2rem); }
+    .theme-sample {
+      position: relative; margin: 0 auto; max-width: var(--page-default); min-height: 20rem;
+      border: var(--border-width) solid var(--border); border-radius: var(--corner-xl);
+      background: var(--background); color: var(--foreground); font-family: var(--font-sans);
+      font-size: var(--body-size); font-weight: var(--body-weight); line-height: var(--line-normal);
+      letter-spacing: var(--letterspace-normal); text-align: var(--body-alignment); overflow-wrap: anywhere;
+    }
+    .theme-sample.dark { color-scheme: dark; }
+    .theme-sample :is(button,input,select) { font-family: inherit; }
+    .theme-sample :is(button:not(:disabled),[type="search"]) { cursor: pointer; }
+    .theme-sample :focus-visible { scroll-margin-block: 8rem var(--gap-md); }
+    .theme-sample [data-jump-target] { scroll-margin-block-start: 8.25rem; }
+    .theme-sample [data-jump-target]:focus-visible, .sample-table-frame:focus-visible { outline: var(--outline-width) solid var(--ring); outline-offset: var(--outline-offset); }
+    .sample-workspace { display: grid; grid-template-columns: minmax(0, min(25%, var(--sidebar-size))) minmax(0, 1fr); align-items: stretch; }
+    .sample-sidebar {
+      background: var(--sidebar); color: var(--sidebar-foreground); box-shadow: var(--shadow-sidebar);
+      border-inline-end: var(--border-width) solid var(--sidebar-border);
+      border-start-start-radius: var(--corner-xl); border-end-start-radius: var(--corner-xl);
+      padding: var(--gap-md); min-width: 0;
+    }
+    .sample-brand { display: flex; align-items: center; gap: var(--gap-sm); margin-block-end: var(--gap-lg); text-align: start; }
+    .sample-brand strong { font-family: var(--font-heading); font-weight: var(--heading-weight); }
+    .sample-brand small { display: block; font-size: var(--type-sm); }
+    .sample-brand-mark {
+      display: grid; place-items: center; flex: none; inline-size: calc(8 * var(--space-unit)); block-size: calc(8 * var(--space-unit));
+      border-radius: var(--corner-md); background: var(--sidebar-primary); color: var(--sidebar-primary-foreground);
+    }
+    .sample-brand svg, .sample-sidebar-link svg, .sample-notice svg { inline-size: calc(4 * var(--space-unit)); block-size: calc(4 * var(--space-unit)); flex: none; }
+    .sample-sidebar-nav { display: grid; gap: var(--space-unit); grid-template-columns: minmax(0, 1fr); }
+    .sample-sidebar-link {
+      display: flex; align-items: center; gap: var(--gap-sm); padding: var(--gap-sm); min-width: 0; text-align: start;
+      border-radius: var(--corner-md); font-size: var(--type-md);
+    }
+    .sample-sidebar-link:is(:hover,[aria-current="true"]) { background: var(--sidebar-accent); color: var(--sidebar-accent-foreground); }
+    .sample-sidebar-link:focus-visible { outline: var(--ring-width-strong) solid var(--sidebar-ring); outline-offset: var(--outline-offset); }
+    .sample-main, .sample-gallery, .sample-reference { padding: var(--page-gutter-wide); }
+    .sample-main, .sample-reference { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap-md); }
+    .sample-intro { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-sm) var(--gap-md); flex-wrap: wrap; }
+    .sample-notice {
+      display: flex; align-items: flex-start; gap: var(--gap-sm); padding: var(--gap-sm) var(--gap-md);
+      border-radius: var(--corner-lg); background: var(--accent); color: var(--accent-foreground); font-size: var(--type-md);
+    }
+    .sample-notice svg { margin-block-start: calc(var(--space-unit) / 2); }
+    .sample-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); gap: var(--gap-sm); }
+    .sample-metric {
+      background: var(--card); color: var(--card-foreground); border: var(--border-width) solid var(--border);
+      border-radius: var(--corner-lg); padding: var(--gap-sm) var(--gap-md); min-width: 0;
+    }
+    .sample-metric dt { color: var(--muted-foreground); font-size: var(--type-sm); }
+    .sample-metric dd { color: var(--card-foreground); font: var(--heading-weight) var(--type-title)/var(--line-tight) var(--font-heading); font-variant-numeric: tabular-nums; }
+    .sample-grid, .sample-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-md); align-items: start; }
+    .sample-grid { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+    .sample-card { min-width: 0; margin: var(--card-ring-width); }
+    .sample-stack, .sample-row { display: flex; gap: var(--gap-sm); min-width: 0; }
+    .sample-stack { flex-direction: column; }
+    .sample-row { align-items: center; flex-wrap: wrap; }
+    .sample-field { gap: var(--space-unit); font-size: var(--type-md); font-weight: var(--weight-medium); }
+    .sample-switch { justify-content: space-between; }
+    .sample-table-frame { min-width: 0; background: var(--card); color: var(--card-foreground); border: var(--border-width) solid var(--border); border-radius: var(--corner-lg); }
+    .sample-table-frame :is(th,td) { white-space: normal; }
+    .chart { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--gap-sm); align-items: end; min-height: calc(var(--space-unit) * 29); }
+    .chart-bar { height: calc(var(--space-unit) * var(--quantity)); border-radius: var(--corner-sm) var(--corner-sm) 0 0; }
+    .chart-months { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); text-align: center; gap: var(--gap-sm); padding-block-start: var(--gap-sm); }
+    .theme-sample [data-state-specimen="hover"] { background: var(--action-hover-background); }
+    .theme-sample [data-state-specimen="focus"] { border-color: var(--action-focus-border); box-shadow: 0 0 0 var(--action-focus-width) var(--action-focus-ring); }
+    .sample-popover { max-width: calc(100dvw - var(--page-gutter-wide)); border: var(--border-width) solid var(--border); }
+    .sample-popover:not(:popover-open) { display: none; }
+    @supports (position-area: block-end span-inline-end) {
+      .sample-popover { position-area: block-end span-inline-end; position-try-fallbacks: flip-block, flip-inline; inset: auto; margin: var(--space-unit) 0; }
+    }
+    .sample-popover-action { padding: var(--gap-sm); border-radius: var(--corner-md); text-align: start; }
+    .sample-popover-action:is(:hover,:focus-visible) { background: var(--accent); color: var(--accent-foreground); outline: var(--outline-width) solid var(--ring); }
+    .sample-type code { align-self: flex-start; background: var(--muted); color: var(--foreground); padding: var(--space-unit) var(--gap-sm); border-radius: var(--corner-compact); }
+    .sample-surface-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr)); gap: var(--gap-sm); }
+    .sample-surface, .sample-shape {
+      padding: var(--gap-sm); border: var(--border-width) solid var(--border); border-radius: var(--corner-lg);
+      font-size: var(--type-sm); font-weight: var(--weight-medium);
+    }
+    .sample-surface { background: var(--surface); color: var(--surface-text); box-shadow: var(--surface-shadow, none); }
+    .sample-shape-row { padding-block-start: var(--gap-sm); }
+    .sample-shape { background: var(--card); border-radius: var(--shape-radius); box-shadow: var(--shape-shadow); }
+    .sample-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .sample-reference-filter { min-width: min(100%, 13rem); }
+    .sample-reference-filter input { cursor: text; }
+    .reference-groups { display: grid; gap: var(--gap-lg); min-width: 0; }
+    .reference-title { margin-block-end: var(--gap-sm); font: var(--heading-weight) var(--type-subheading)/var(--line-snug) var(--font-heading); }
+    .reference-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr)); gap: var(--gap-sm); min-width: 0; }
+    .reference-item {
+      display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: var(--space-unit); padding: var(--gap-sm);
+      border: var(--border-width) solid var(--border); border-radius: var(--corner-lg); background: var(--card); color: var(--card-foreground);
+    }
+    .reference-definition { display: flex; flex-direction: column; min-width: 0; gap: var(--space-unit); }
+    .reference-specimen-frame[data-kind="type"] [data-token-specimen] { white-space: pre-line; }
+    .reference-key { min-width: 0; font-size: var(--type-sm); font-weight: var(--weight-semibold); }
+    .reference-value, .reference-resolved { min-width: 0; font-family: var(--font-mono); color: var(--muted-foreground); font-size: var(--type-sm); }
+    .reference-specimen-frame {
+      display: grid; place-items: center; min-width: 0; min-height: calc(var(--space-unit) * 11); padding: var(--gap-sm);
+      border: var(--border-width) solid var(--border); border-radius: var(--corner-md); background: var(--background); color: var(--foreground);
+      overflow: clip; margin-block-start: auto;
+    }
+    .reference-specimen-frame[data-kind="swatch"] { padding: 0; }
+    .reference-specimen-frame[data-kind="swatch"] [data-token-specimen] {
+      align-self: stretch; justify-self: stretch; display: grid; place-items: center; min-height: calc(var(--space-unit) * 10);
+    }
+    .reference-specimen-frame[data-kind="alignment"] [data-token-specimen] { width: 100%; }
+    .reference-specimen-frame[data-kind="bar"] [data-token-specimen] { max-width: 100%; height: calc(var(--space-unit) * 2); border-radius: var(--corner-xs); background: var(--primary); }
+    .reference-specimen-frame:is([data-kind="shape"],[data-kind="shadow"]) [data-token-specimen] {
+      width: calc(var(--space-unit) * 13); max-width: 100%; min-height: calc(var(--space-unit) * 7);
+      border: var(--border-width) solid var(--border); background: var(--card);
+    }
+    .reference-specimen-frame[data-kind="stroke"] [data-token-specimen] { width: 100%; border-color: var(--primary); }
+    .reference-specimen-frame[data-kind="scale"] [data-token-specimen] { width: calc(var(--space-unit) * 4); height: calc(var(--space-unit) * 4); border-radius: var(--corner-xs); background: var(--primary); }
+    @container (max-width: 48rem) {
+      .sample-workspace { grid-template-columns: minmax(0, 1fr); }
+      .sample-sidebar { border-end-start-radius: 0; border-start-end-radius: var(--corner-xl); border-inline-end: 0; border-block-end: var(--border-width) solid var(--sidebar-border); }
+      .sample-brand { margin-block-end: var(--gap-sm); }
+      .sample-sidebar-nav { display: flex; flex-wrap: wrap; }
+      .sample-main, .sample-gallery, .sample-reference { padding: var(--page-gutter); }
+    }
+    @container (max-width: 35rem) { .sample-grid, .sample-gallery { grid-template-columns: minmax(0, 1fr); } }
+    @container (max-width: 26rem) {
+      .sample-sidebar, .sample-main, .sample-gallery, .sample-reference { padding: var(--gap-sm); }
+      .sample-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .sample-metric { padding: var(--gap-sm); }
+      .sample-brand small { display: none; }
+    }
+    .empty-preview { color: var(--chrome-muted); padding: 1.7rem 1.2rem; }
+    .font-dialog { width: min(27rem, calc(100% - 2rem)); margin: auto; border: 1px solid var(--chrome-border); border-radius: .7rem; background: white; color: var(--chrome); padding: 1.3rem; box-shadow: 0 20px 70px #11243f38; }
+    .font-dialog::backdrop { background: #12203250; }
+    .font-dialog h2 { margin: 0 0 1rem; font-size: 1.05rem; font-weight: 700; }
+    .dialog-actions { margin-top: 1rem; display: flex; justify-content: flex-end; gap: .5rem; }
+    @media (max-width: 47rem) {
+      .workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--mobile-control-height, 22rem) .55rem minmax(0, 1fr); }
+      .divider { cursor: row-resize; border-inline: 0; border-block: 1px solid var(--chrome-border); }
+      .divider::after { inset: 2px 46%; min-height: unset; }
+      .controls, .preview { height: auto; }
+      .controls { overflow: auto; }
+      .preview { overflow: visible; }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <h1>Theme Editor</h1>
+    <span class="filename">design/theme.css</span>
+    <div class="toolbar-actions">
+      <span class="status" id="save-state" aria-live="polite" data-state="loading">Loading…</span>
+      <button type="button" class="chrome-button" id="reload-theme" hidden>Reload</button>
+      <button type="button" class="chrome-button" id="upload-theme" disabled>Upload</button>
+      <input id="theme-file" type="file" accept=".css,text/css" tabindex="-1" hidden>
+      <button type="button" class="chrome-button primary" id="download-theme">Download</button>
+    </div>
+    <p class="feedback" id="theme-feedback" role="status" hidden></p>
+  </header>
+  <main class="workspace" id="editor-workspace">
+    <section class="controls" id="theme-controls" aria-labelledby="controls-title">
+      <div class="pane-label"><h2 id="controls-title">Theme controls</h2></div>
+      <fieldset class="control-set" id="theme-fields" disabled aria-labelledby="controls-title"></fieldset>
+    </section>
+    <div class="divider" id="pane-divider" role="separator" tabindex="0" aria-label="Resize theme controls" aria-controls="theme-controls" aria-orientation="vertical" aria-valuemin="224" aria-valuemax="720" aria-valuenow="352"></div>
+    <section class="preview" id="preview-pane" aria-labelledby="preview-title">
+      <div class="preview-toolbar">
+        <div class="pane-label">
+          <h2 id="preview-title">Theme preview</h2>
+          <div class="mode-picker" role="group" aria-label="Preview color mode">
+            <button type="button" id="light-mode" aria-pressed="true">Light</button>
+            <button type="button" id="dark-mode" aria-pressed="false">Dark</button>
+          </div>
+        </div>
+        <div class="preview-sections" id="preview-sections" role="group" aria-label="Preview section" hidden>
+          <button type="button" data-open-section="workspace" aria-pressed="true">Workspace</button>
+          <button type="button" data-open-section="components" aria-pressed="false">Components &amp; states</button>
+          <button type="button" data-open-section="reference" aria-pressed="false">Theme reference</button>
+        </div>
+      </div>
+      <p class="empty-preview" id="preview-empty">Loading the active theme…</p>
+      <div class="preview-frame" id="preview-frame" hidden>
+        <section class="theme-sample" id="sample-light" aria-label="Light sample"></section>
+        <section class="theme-sample dark" id="sample-dark" aria-label="Dark sample" hidden></section>
+      </div>
+    </section>
+  </main>
+  <dialog class="font-dialog" id="font-dialog" aria-labelledby="font-heading">
+    <form method="dialog" id="font-form">
+      <h2 id="font-heading">Typography</h2>
+      <div class="group-fields" id="font-fields"></div>
+      <div class="dialog-actions">
+        <button type="submit" class="chrome-button" value="cancel" formnovalidate>Cancel</button>
+        <button type="submit" class="chrome-button primary" value="apply">Done</button>
+      </div>
+    </form>
+  </dialog>
+  <template id="sample-template">
+    <div class="sample-workspace" data-preview-section="workspace">
+      <aside class="sample-sidebar">
+        <div class="sample-brand">
+          <span class="sample-brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4m0 16h16M8 16v-3m4 3V9m4 7V6"/></svg>
+          </span>
+          <div><strong>Northstar</strong><small>Analytics workspace</small></div>
+        </div>
+        <nav class="sample-sidebar-nav" aria-label="Workspace">
+          <button type="button" class="sample-sidebar-link" data-jump="overview" aria-current="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            Overview
+          </button>
+          <button type="button" class="sample-sidebar-link" data-jump="reports">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8m-8 4h6"/></svg>
+            Reports
+          </button>
+          <button type="button" class="sample-sidebar-link" data-jump="settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h3m4 0h9M4 17h9m4 0h3"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>
+            Settings
+          </button>
+        </nav>
+      </aside>
+
+      <div class="sample-main">
+        <header class="sample-intro" data-jump-target="overview" tabindex="-1">
+          <div class="min-w-0">
+            <h3 data-slot="heading" data-level="title" data-recipe="heading:title" class="font-heading [font-weight:var(--heading-weight)] [text-align:var(--heading-alignment)] text-balance text-foreground text-(length:--type-title) leading-tight tracking-tight">Workspace overview</h3>
+            <p class="text-sm text-muted-foreground">Reporting activity from March to July.</p>
+          </div>
+          <button type="button" data-slot="button" data-sample="primary" data-create-report data-recipe="button:default" class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border-(length:--border-width) border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-action-focus-border focus-visible:ring-(length:--action-focus-width) focus-visible:ring-action-focus-ring active:not-aria-[haspopup]:translate-y-(--spacing-fine) disabled:pointer-events-none disabled:opacity-(--action-disabled-opacity) aria-invalid:border-destructive aria-invalid:ring-(length:--focus-width) aria-invalid:ring-destructive/(--opacity-20) dark:aria-invalid:border-destructive/(--opacity-50) dark:aria-invalid:ring-destructive/(--opacity-40) [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-action-background text-action-foreground hover:bg-action-hover-background h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Create report
+          </button>
+        </header>
+
+        <div class="sample-notice" data-sample="accent">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>
+          <div role="status">
+            <strong data-notice-title>July reports are ready</strong>
+            <p data-notice-message>Review the monthly summary before sharing it with your team.</p>
+          </div>
+        </div>
+
+        <dl class="sample-metrics">
+          <div class="sample-metric"><dt>Total reports</dt><dd>109</dd></div>
+          <div class="sample-metric"><dt>Published</dt><dd>84</dd></div>
+          <div class="sample-metric"><dt>In review</dt><dd>25</dd></div>
+        </dl>
+
+        <div class="sample-grid">
+          <section data-slot="card" data-size="default" data-preview-class="sample-card shadow-sm" data-recipe="card" class="group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl bg-card py-(--card-spacing) text-sm text-card-foreground ring-(length:--card-ring-width) ring-card-ring [--card-spacing:var(--card-inset)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:var(--card-inset-small)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl sample-card shadow-sm">
+            <div data-slot="card-header" data-recipe="card-header" class="group/card-header @container/card-header grid auto-rows-min items-start gap-1 rounded-t-xl px-(--card-spacing) has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto] [.border-b]:pb-(--card-spacing)">
+              <h4 data-slot="card-title" data-recipe="card-title" class="font-heading text-base leading-snug font-medium group-data-[size=sm]/card:text-sm">Report activity</h4>
+              <p data-slot="card-description" data-recipe="card-description" class="text-sm text-muted-foreground">Reports created per month</p>
+            </div>
+            <div data-slot="card-content" data-recipe="card-content" class="px-(--card-spacing)">
+              <div class="chart" role="img" aria-label="Bar chart: 14 reports in March, 22 in April, 18 in May, 26 in June and 29 in July">
+                <div class="chart-bar bg-chart-1" style="--quantity:14"></div>
+                <div class="chart-bar bg-chart-2" style="--quantity:22"></div>
+                <div class="chart-bar bg-chart-3" style="--quantity:18"></div>
+                <div class="chart-bar bg-chart-4" style="--quantity:26"></div>
+                <div class="chart-bar bg-chart-5" style="--quantity:29"></div>
+              </div>
+              <div class="chart-months text-xs text-muted-foreground" aria-hidden="true"><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span></div>
+            </div>
+          </section>
+
+          <section data-jump-target="settings" tabindex="-1" data-slot="card" data-size="default" data-preview-class="sample-card" data-recipe="card" class="group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl bg-card py-(--card-spacing) text-sm text-card-foreground ring-(length:--card-ring-width) ring-card-ring [--card-spacing:var(--card-inset)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:var(--card-inset-small)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl sample-card">
+            <div data-slot="card-header" data-recipe="card-header" class="group/card-header @container/card-header grid auto-rows-min items-start gap-1 rounded-t-xl px-(--card-spacing) has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto] [.border-b]:pb-(--card-spacing)">
+              <h4 data-slot="card-title" data-recipe="card-title" class="font-heading text-base leading-snug font-medium group-data-[size=sm]/card:text-sm">Notifications</h4>
+              <p data-slot="card-description" data-recipe="card-description" class="text-sm text-muted-foreground">Manage your team's weekly digest.</p>
+            </div>
+            <div data-slot="card-content" data-preview-class="sample-stack" data-recipe="card-content" class="px-(--card-spacing) sample-stack">
+              <label class="sample-stack sample-field">Email
+                <input type="email" placeholder="team@example.com" data-slot="input" data-recipe="input" class="h-8 w-full min-w-0 rounded-lg border-(length:--border-width) border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-(length:--focus-width) focus-visible:ring-ring/(--opacity-50) disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/(--opacity-50) disabled:opacity-(--opacity-50) aria-invalid:border-destructive aria-invalid:ring-(length:--focus-width) aria-invalid:ring-destructive/(--opacity-20) md:text-sm dark:bg-input/(--opacity-30) dark:disabled:bg-input/(--opacity-80) dark:aria-invalid:border-destructive/(--opacity-50) dark:aria-invalid:ring-destructive/(--opacity-40)">
+              </label>
+              <div class="sample-row sample-switch">
+                <span>Weekly digest</span>
+                <button type="button" role="switch" aria-label="Weekly digest" aria-checked="true" data-slot="switch" data-size="default" data-checked data-recipe="switch" class="peer group/switch relative inline-flex shrink-0 items-center rounded-full border-(length:--border-width) border-transparent transition-all outline-none group-has-[:focus-visible]/field-label:border-transparent group-has-[:focus-visible]/field-label:ring-0 after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-(length:--focus-width) focus-visible:ring-ring/(--opacity-50) aria-invalid:border-destructive aria-invalid:ring-(length:--focus-width) aria-invalid:ring-destructive/(--opacity-20) data-[size=default]:h-(--switch-height) data-[size=default]:w-(--switch-width) data-[size=sm]:h-(--switch-height-small) data-[size=sm]:w-(--switch-width-small) dark:aria-invalid:border-destructive/(--opacity-50) dark:aria-invalid:ring-destructive/(--opacity-40) data-checked:bg-primary data-unchecked:bg-input dark:data-unchecked:bg-input/(--opacity-80) data-disabled:cursor-not-allowed data-disabled:opacity-(--opacity-50)">
+                  <span data-slot="switch-thumb" data-checked data-recipe="switch-thumb" class="pointer-events-none block rounded-full bg-background ring-0 transition-transform group-data-[size=default]/switch:size-4 group-data-[size=sm]/switch:size-3 group-data-[size=default]/switch:data-checked:translate-x-[calc(100%-2px)] group-data-[size=sm]/switch:data-checked:translate-x-[calc(100%-2px)] dark:data-checked:bg-primary-foreground group-data-[size=default]/switch:data-unchecked:translate-x-0 group-data-[size=sm]/switch:data-unchecked:translate-x-0 dark:data-unchecked:bg-foreground"></span>
+                </button>
+              </div>
+              <div class="sample-row">
+                <button type="button" data-reset-settings data-slot="button" data-recipe="button:outline" class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border-(length:--border-width) bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-action-focus-border focus-visible:ring-(length:--action-focus-width) focus-visible:ring-action-focus-ring active:not-aria-[haspopup]:translate-y-(--spacing-fine) disabled:pointer-events-none disabled:opacity-(--action-disabled-opacity) aria-invalid:border-destructive aria-invalid:ring-(length:--focus-width) aria-invalid:ring-destructive/(--opacity-20) dark:aria-invalid:border-destructive/(--opacity-50) dark:aria-invalid:ring-destructive/(--opacity-40) [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/(--opacity-30) dark:hover:bg-input/(--opacity-50) h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2">Cancel</button>
+                <button type="button" data-save-settings data-slot="button" data-recipe="button:default" class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border-(length:--border-width) border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-action-focus-border focus-visible:ring-(length:--action-focus-width) focus-visible:ring-action-focus-ring active:not-aria-[haspopup]:translate-y-(--spacing-fine) disabled:pointer-events-none disabled:opacity-(--action-disabled-opacity) aria-invalid:border-destructive aria-invalid:ring-(length:--focus-width) aria-invalid:ring-destructive/(--opacity-20) dark:aria-invalid:border-destructive/(--opacity-50) dark:aria-invalid:ring-destructive/(--opacity-40) [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-action-background text-action-foreground hover:bg-action-hover-background h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2" disabled>Save changes</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <section class="sample-stack" data-jump-target="reports" tabindex="-1">
+          <div class="sample-intro">
+            <h4 data-slot="heading" data-level="subheading" data-recipe="heading:subheading" class="font-heading [font-weight:var(--heading-weight)] [text-align:var(--heading-alignment)] text-balance text-foreground text-(length:--type-subheading) leading-snug">Recent reports</h4>
+            <div data-slot="tabs" data-horizontal data-recipe="tabs" class="group/tabs flex gap-2 data-horizontal:flex-col">
+              <div role="tablist" aria-label="Report status" data-slot="tabs-list" data-variant="default" data-recipe="tabs-list:default" class="group/tabs-list inline-flex w-fit items-center justify-center rounded-lg p-[calc(var(--space-unit)*.75)] text-muted-foreground group-data-horizontal/tabs:h-8 group-data-vertical/tabs:h-fit group-data-vertical/tabs:flex-col data-[variant=line]:rounded-none bg-muted">
+                <button type="button" role="tab" aria-selected="true" data-local-id="tab-all" data-local-panel="report-list" data-report-filter="all" data-active data-slot="tabs-trigger" data-recipe="tabs-trigger" class="relative inline-flex h-[calc(100%-var(--spacing-fine))] flex-1 items-center justify-center gap-1.5 rounded-md border-(length:--border-width) border-transparent px-1.5 py-0.5 text-sm font-medium whitespace-nowrap text-foreground/(--opacity-60) transition-all group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start hover:text-foreground focus-visible:border-ring focus-visible:ring-(length:--focus-width) focus-visible:ring-ring/(--opacity-50) focus-visible:outline-(length:--outline-width) focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-(--opacity-50) has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 aria-disabled:pointer-events-none aria-disabled:opacity-(--opacity-50) dark:text-muted-foreground dark:hover:text-foreground group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:data-active:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent data-active:bg-background data-active:text-foreground dark:data-active:border-input dark:data-active:bg-input/(--opacity-30) dark:data-active:text-foreground after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-horizontal/tabs:after:inset-x-0 group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-active:after:opacity-100">All reports</button>
+                <button type="button" role="tab" aria-selected="false" tabindex="-1" data-local-id="tab-scheduled" data-local-panel="report-list" data-report-filter="scheduled" data-slot="tabs-trigger" data-recipe="tabs-trigger" class="relative inline-flex h-[calc(100%-var(--spacing-fine))] flex-1 items-center justify-center gap-1.5 rounded-md border-(length:--border-width) border-transparent px-1.5 py-0.5 text-sm font-medium whitespace-nowrap text-foreground/(--opacity-60) transition-all group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start hover:text-foreground focus-visible:border-ring focus-visible:ring-(length:--focus-width) focus-visible:ring-ring/(--opacity-50) focus-visible:outline-(length:--outline-width) focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-(--opacity-50) has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 aria-disabled:pointer-events-none aria-disabled:opacity-(--opacity-50) dark:text-muted-foreground dark:hover:text-foreground group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:data-active:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent data-active:bg-background data-active:text-foreground dark:data-active:border-input dark:data-active:bg-input/(--opacity-30) dark:data-active:text-foreground after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-horizontal/tabs:after:inset-x-0 group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-active:after:opacity-100">Scheduled</button>
+              </div>
+            </div>
+          </div>
+          <div class="sample-table-frame" role="tabpanel" data-local-id="report-list" tabindex="0">
+            <div data-slot="table-container" data-recipe="table-container" class="relative w-full overflow-x-auto">
+              <table data-slot="table" data-recipe="table" class="w-full caption-bottom text-sm">
+                <thead data-slot="table-header" data-recipe="table-header" class="[&_tr]:border-b-(length:--border-width)"><tr data-slot="table-row" data-recipe="table-row" class="border-b-(length:--border-width) transition-colors hover:bg-muted/(--opacity-50) has-aria-expanded:bg-muted/(--opacity-50) data-[state=selected]:bg-muted">
+                  <th data-slot="table-head" data-recipe="table-head" class="h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0" scope="col">Report</th>
+                  <th data-slot="table-head" data-recipe="table-head" class="h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0" scope="col">Owner</th>
+                  <th data-slot="table-head" data-recipe="table-head" class="h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0" scope="col">Status</th>
+                </tr></thead>
+                <tbody data-slot="table-body" data-recipe="table-body" class="[&_tr:last-child]:border-0">
+                  <tr data-slot="table-row" data-state="selected" data-recipe="table-row" class="border-b-(length:--border-width) transition-colors hover:bg-muted/(--opacity-50) has-aria-expanded:bg-muted/(--opacity-50) data-[state=selected]:bg-muted">
+                    <td data-slot="table-cell" data-recipe="table-cell" class="p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0">Monthly summary</td>
+                    <td data-slot="table-cell" data-recipe="table-cell" class="p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0">Analytics</td>
+                    <td data-slot="table-cell" data-recipe="table-cell" class="p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"><span data-slot="badge" data-recipe="badge:secondary" class="group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-4xl border-(length:--border-width) border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-(length:--focus-width) focus-visible:ring-ring/(--opacity-50) has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/(--opacity-20) dark:aria-invalid:ring-destructive/(--opacity-40) [&>svg]:pointer-events-none [&>svg]:size-3! bg-secondary text-secondary-foreground [a]:hover:bg-secondary/(--opacity-80)">Published</span></td>
+                  </tr>
+                  <tr data-slot="table-row" data-scheduled data-recipe="table-row" class="border-b-(length:--border-width) transition-colors hover:bg-muted/(--opacity-50) has-aria-expanded:bg-muted/(--opacity-50) data-[state=selected]:bg-muted">
+                    <td data-slot="table-cell" data-recipe="table-cell" class="p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0">Weekly digest</td>
+                    <td data-slot="table-cell" data-recipe="table-cell" class="p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0">Operations</td>
+                    <td data-slot="table-cell" data-recipe="table-cell" class="p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"><span data-slot="badge" data-recipe="badge:outline" class="group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-4xl border-(length:--border-width) px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-(length:--focus-width) focus-visible:ring-ring/(--opacity-50) has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/(--opacity-20) dark:aria-invalid:ring-destructive/(--opacity-40) [&>svg]:pointer-events-none [&>svg]:size-3! border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground">Scheduled</span></td>
+                  </tr>
+                  <tr data-slot="table-row" data-recipe="table-row" class="border-b-(length:--border-width) transition-colors hover:bg-muted/(--opacity-50) has-aria-expanded:bg-muted/(--opacity-50) data-[state=selected]:bg-muted">
+                    <td data-slot="table-cell" data-recipe="table-cell" class="p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0">Engagement</td>
+                    <td data-slot="table-cell" data-recipe="table-cell" class="p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0">Product</td>
+                    <td data-slot="table-cell" data-recipe="table-cell" class="p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0"><span data-slot="badge" data-recipe="badge:destructive" class="group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-4xl border-(length:--border-width) border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-(length:--focus-width) has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/(--opacity-20) dark:aria-invalid:ring-destructive/(--opacity-40) [&>svg]:pointer-events-none [&>svg]:size-3! bg-destructive/(--opacity-10) text-destructive focus-visible:ring-destructive/(--opacity-20) dark:bg-destructive/(--opacity-20) dark:focus-visible:ring-destructive/(--opacity-40) [a]:hover:bg-destructive/(--opacity-20)">Needs review</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="sample-gallery" data-preview-section="components" hidden>
+      <section data-slot="card" data-size="default" data-preview-class="sample-card" data-recipe="card" class="group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl bg-card py-(--card-spacing) text-sm text-card-foreground ring-(length:--card-ring-width) ring-card-ring [--card-spacing:var(--card-inset)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:var(--card-inset-small)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl sample-card">
+        <div data-slot="card-header" data-recipe="card-header" class="group/card-header @container/card-header grid auto-rows-min items-start gap-1 rounded-t-xl px-(--card-spacing) has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto] [.border-b]:pb-(--card-spacing)"><h3 data-slot="card-title" data-recipe="card-title" class="font-heading text-base leading-snug font-medium group-data-[size=sm]/card:text-sm">Buttons & states</h3></div>
+        <div data-slot="card-content" data-preview-class="sample-stack" data-recipe="card-content" class="px-(--card-spacing) sample-stack">
+          <div class="sample-row">
+            <button type="button" data-slot="button" data-sample="state-primary" data-recipe="button:default" class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border-(length:--border-width) border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-action-focus-border focus-visible:ring-(length:--action-focus-width) focus-visible:ring-action-focus-ring active:not-aria-[haspopup]:translate-y-(--spacing-fine) disabled:pointer-events-none disabled:opacity-(--action-disabled-opacity) aria-invalid:border-destructive aria-invalid:ring-(length:--focus-width) aria-invalid:ring-destructive/(--opacity-20) dark:aria-invalid:border-destructive/(--opacity-50) dark:aria-invalid:ring-destructive/(--opacity-40) [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-action-background text-action-foreground hover:bg-action-hover-background h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2">Primary</button>
+            <button type="button" data-slot="button" data-recipe="button:secondary" class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border-(length:--border-width) border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-action-focus-border focus-visible:ring-(length:--action-focus-width) focus-visible:ring-action-focus-ring active:not-aria-[haspopup]:translate-y-(--spacing-fine) disabled:pointer-events-none disabled:opacity-(--action-disabled-opacity) aria-invalid:border-destructive aria-invalid:ring-(length:--focus-width) aria-invalid:ring-destructive/(--opacity-20) dark:aria-invalid:border-destructive/(--opacity-50) dark:aria-invalid:ring-destructive/(--opacity-40) [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2">Secondary</button>
+            <button type="button" data-slot="button" data-recipe="button:outline:lg" class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border-(length:--border-width) bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-action-focus-border focus-visible:ring-(length:--action-focus-width) focus-visible:ring-action-focus-ring active:not-aria-[haspopup]:translate-y-(--spacing-fine) disabled:pointer-events-none disabled:opacity-(--action-disabled-opacity) aria-invalid:border-destructive aria-invalid:ring-(length:--focus-width) aria-invalid:ring-destructive/(--opacity-20) dark:aria-invalid:border-destructive/(--opacity-50) dark:aria-invalid:ring-destructive/(--opacity-40) [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/(--opacity-30) dark:hover:bg-input/(--opacity-50) h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2">Outline</button>
+            <button type="button" data-slot="button" data-recipe="button:ghost:sm" class="group/button inline-flex shrink-0 items-center justify-center border-(length:--border-width) border-transparent bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-action-focus-border focus-visible:ring-(length:--action-focus-width) focus-visible:ring-action-focus-ring active:not-aria-[haspopup]:translate-y-(--spacing-fine) disabled:pointer-events-none disabled:opacity-(--action-disabled-opacity) aria-invalid:border-destructive aria-invalid:ring-(length:--focus-width) aria-invalid:ring-destructive/(--opacity-20) dark:aria-invalid:border-destructive/(--opacity-50) dark:aria-invalid:ring-destructive/(--opacity-40) [&_svg]:pointer-events-none [&_svg]:shrink-0 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/(--opacity-50) h-7 gap-1 rounded-(--button-corner-sm) px-2.5 text-(length:--button-text-small) in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5">Ghost</button>
+            <button type="button" data-slot="button" data-recipe="button:destructive" class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border-(length:--border-width) border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:ring-(length:--action-focus-width) active:not-aria-[haspopup]:translate-y-(--spacing-fine) disabled:pointer-events-none disabled:opacity-(--action-disabled-opacity) aria-invalid:border-destructive aria-invalid:ring-(length:--focus-width) aria-invalid:ring-destructive/(--opacity-20) dark:aria-invalid:border-destructive/(--opacity-50) dark:aria-invalid:ring-destructive/(--opacity-40) [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-destructive/(--opacity-10) text-destructive hover:bg-destructive/(--opacity-20) focus-visible:border-destructive/(--opacity-40) focus-visible:ring-destructive/(--opacity-20) dark:bg-destructive/(--opacity-20) dark:hover:bg-destructive/(--opacity-30) dark:focus-visible:ring-destructive/(--opacity-40) h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2">Destructive</button>
+            <button type="button" data-slot="button" data-recipe="button:link" class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border-(length:--border-width) border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-action-focus-border focus-visible:ring-(length:--action-focus-width) focus-visible:ring-action-focus-ring active:not-aria-[haspopup]:translate-y-(--spacing-fine) disabled:pointer-events-none disabled:opacity-(--action-disabled-opacity) aria-invalid:border-destructive aria-invalid:ring-(length:--focus-width) aria-invalid:ring-destructive/(--opacity-20) dark:aria-invalid:border-destructive/(--opacity-50) dark:aria-invalid:ring-destructive/(--opacity-40) [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 text-primary underline-offset-(--line-decoration-offset-4) hover:underline h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2">Link</button>
+          </div>
+          <div class="sample-row" role="group" aria-label="Button appearance by state">
+            <span data-slot="button" data-recipe="button:default" class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border-(length:--border-width) border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-action-focus-border focus-visible:ring-(length:--action-focus-width) focus-visible:ring-action-focus-ring active:not-aria-[haspopup]:translate-y-(--spacing-fine) disabled:pointer-events-none disabled:opacity-(--action-disabled-opacity) aria-invalid:border-destructive aria-invalid:ring-(length:--focus-width) aria-invalid:ring-destructive/(--opacity-20) dark:aria-invalid:border-destructive/(--opacity-50) dark:aria-invalid:ring-destructive/(--opacity-40) [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-action-background text-action-foreground hover:bg-action-hover-background h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2">Default</span>
+            <span data-state-specimen="hover" data-slot="button" data-recipe="button:default" class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border-(length:--border-width) border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-action-focus-border focus-visible:ring-(length:--action-focus-width) focus-visible:ring-action-focus-ring active:not-aria-[haspopup]:translate-y-(--spacing-fine) disabled:pointer-events-none disabled:opacity-(--action-disabled-opacity) aria-invalid:border-destructive aria-invalid:ring-(length:--focus-width) aria-invalid:ring-destructive/(--opacity-20) dark:aria-invalid:border-destructive/(--opacity-50) dark:aria-invalid:ring-destructive/(--opacity-40) [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-action-background text-action-foreground hover:bg-action-hover-background h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2">Hover</span>
+            <span data-state-specimen="focus" data-slot="button" data-recipe="button:default" class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border-(length:--border-width) border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-action-focus-border focus-visible:ring-(length:--action-focus-width) focus-visible:ring-action-focus-ring active:not-aria-[haspopup]:translate-y-(--spacing-fine) disabled:pointer-events-none disabled:opacity-(--action-disabled-opacity) aria-invalid:border-destructive aria-invalid:ring-(length:--focus-width) aria-invalid:ring-destructive/(--opacity-20) dark:aria-invalid:border-destructive/(--opacity-50) dark:aria-invalid:ring-destructive/(--opacity-40) [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-action-background text-action-foreground hover:bg-action-hover-background h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2">Focus</span>
+            <button type="button" data-slot="button" data-recipe="button:default" class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border-(length:--border-width) border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-action-focus-border focus-visible:ring-(length:--action-focus-width) focus-visible:ring-action-focus-ring active:not-aria-[haspopup]:translate-y-(--spacing-fine) disabled:pointer-events-none disabled:opacity-(--action-disabled-opacity) aria-invalid:border-destructive aria-invalid:ring-(length:--focus-width) aria-invalid:ring-destructive/(--opacity-20) dark:aria-invalid:border-destructive/(--opacity-50) dark:aria-invalid:ring-destructive/(--opacity-40) [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-action-background text-action-foreground hover:bg-action-hover-background h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2" disabled>Disabled</button>
+          </div>
+          <div class="sample-row">
+            <button type="button" data-slot="button" data-popover-target="actions" data-recipe="button:outline:sm" class="group/button inline-flex shrink-0 items-center justify-center border-(length:--border-width) bg-clip-padding font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-action-focus-border focus-visible:ring-(length:--action-focus-width) focus-visible:ring-action-focus-ring active:not-aria-[haspopup]:translate-y-(--spacing-fine) disabled:pointer-events-none disabled:opacity-(--action-disabled-opacity) aria-invalid:border-destructive aria-invalid:ring-(length:--focus-width) aria-invalid:ring-destructive/(--opacity-20) dark:aria-invalid:border-destructive/(--opacity-50) dark:aria-invalid:ring-destructive/(--opacity-40) [&_svg]:pointer-events-none [&_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/(--opacity-30) dark:hover:bg-input/(--opacity-50) h-7 gap-1 rounded-(--button-corner-sm) px-2.5 text-(length:--button-text-small) in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5">Report actions
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div data-local-id="actions" popover data-slot="popover-content" data-preview-class="sample-popover" data-recipe="popover-content" class="z-50 flex w-72 origin-(--transform-origin) flex-col gap-2.5 rounded-lg bg-popover p-2.5 text-sm text-popover-foreground shadow-md ring-(length:--ring-width) ring-foreground/(--opacity-10) outline-hidden duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 sample-popover">
+              <div data-slot="popover-title" data-recipe="popover-title" class="font-medium">Share report</div>
+              <button type="button" data-close-popover="actions" class="sample-popover-action">Duplicate report</button>
+              <button type="button" data-close-popover="actions" class="sample-popover-action">Copy link</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section data-slot="card" data-size="default" data-preview-class="sample-card" data-recipe="card" class="group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl bg-card py-(--card-spacing) text-sm text-card-foreground ring-(length:--card-ring-width) ring-card-ring [--card-spacing:var(--card-inset)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:var(--card-inset-small)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl sample-card">
+        <div data-slot="card-header" data-recipe="card-header" class="group/card-header @container/card-header grid auto-rows-min items-start gap-1 rounded-t-xl px-(--card-spacing) has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto] [.border-b]:pb-(--card-spacing)"><h3 data-slot="card-title" data-recipe="card-title" class="font-heading text-base leading-snug font-medium group-data-[size=sm]/card:text-sm">Fields & selection</h3></div>
+        <div data-slot="card-content" data-preview-class="sample-stack" data-recipe="card-content" class="px-(--card-spacing) sample-stack">
+          <label class="sample-stack sample-field">Report name<input data-slot="input" data-recipe="input" class="h-8 w-full min-w-0 rounded-lg border-(length:--border-width) border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-(length:--focus-width) focus-visible:ring-ring/(--opacity-50) disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/(--opacity-50) disabled:opacity-(--opacity-50) aria-invalid:border-destructive aria-invalid:ring-(length:--focus-width) aria-invalid:ring-destructive/(--opacity-20) md:text-sm dark:bg-input/(--opacity-30) dark:disabled:bg-input/(--opacity-80) dark:aria-invalid:border-destructive/(--opacity-50) dark:aria-invalid:ring-destructive/(--opacity-40)" value="Quarterly review"></label>
+          <label class="sample-stack sample-field">Invalid email
+            <input type="email" value="team@" aria-invalid="true" data-local-description="email-error" data-slot="input" data-recipe="input" class="h-8 w-full min-w-0 rounded-lg border-(length:--border-width) border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-(length:--focus-width) focus-visible:ring-ring/(--opacity-50) disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/(--opacity-50) disabled:opacity-(--opacity-50) aria-invalid:border-destructive aria-invalid:ring-(length:--focus-width) aria-invalid:ring-destructive/(--opacity-20) md:text-sm dark:bg-input/(--opacity-30) dark:disabled:bg-input/(--opacity-80) dark:aria-invalid:border-destructive/(--opacity-50) dark:aria-invalid:ring-destructive/(--opacity-40)">
+            <span data-local-id="email-error" class="text-xs text-destructive">Enter a complete email address.</span>
+          </label>
+          <label class="sample-stack sample-field">Read-only team<input data-slot="input" data-recipe="input" class="h-8 w-full min-w-0 rounded-lg border-(length:--border-width) border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-(length:--focus-width) focus-visible:ring-ring/(--opacity-50) disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/(--opacity-50) disabled:opacity-(--opacity-50) aria-invalid:border-destructive aria-invalid:ring-(length:--focus-width) aria-invalid:ring-destructive/(--opacity-20) md:text-sm dark:bg-input/(--opacity-30) dark:disabled:bg-input/(--opacity-80) dark:aria-invalid:border-destructive/(--opacity-50) dark:aria-invalid:ring-destructive/(--opacity-40)" value="Operations" disabled></label>
+          <div class="sample-row sample-switch">
+            <span>Include archived reports</span>
+            <button type="button" role="checkbox" aria-label="Include archived reports" aria-checked="false" data-slot="checkbox" data-unchecked data-recipe="checkbox" class="peer relative flex size-4 shrink-0 items-center justify-center rounded-(--corner-compact) border-(length:--border-width) border-input transition-colors outline-none group-has-disabled/field:opacity-(--opacity-50) group-has-[:focus-visible]/field-label:ring-0 group-has-[:focus-visible]/field-label:not-data-checked:border-input after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-(length:--focus-width) focus-visible:ring-ring/(--opacity-50) disabled:cursor-not-allowed disabled:opacity-(--opacity-50) aria-invalid:border-destructive aria-invalid:ring-(length:--focus-width) aria-invalid:ring-destructive/(--opacity-20) aria-invalid:aria-checked:border-primary dark:bg-input/(--opacity-30) dark:aria-invalid:border-destructive/(--opacity-50) dark:aria-invalid:ring-destructive/(--opacity-40) data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground group-has-[:focus-visible]/field-label:data-checked:border-primary dark:data-checked:bg-primary">
+              <span data-slot="checkbox-indicator" data-recipe="checkbox-indicator" class="grid place-content-center text-current transition-none [&>svg]:size-3.5" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+              </span>
+            </button>
+          </div>
+          <div class="sample-row sample-switch">
+            <span>Scheduled delivery</span>
+            <button type="button" role="switch" aria-label="Scheduled delivery" aria-checked="false" data-slot="switch" data-size="sm" data-unchecked data-recipe="switch" class="peer group/switch relative inline-flex shrink-0 items-center rounded-full border-(length:--border-width) border-transparent transition-all outline-none group-has-[:focus-visible]/field-label:border-transparent group-has-[:focus-visible]/field-label:ring-0 after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-(length:--focus-width) focus-visible:ring-ring/(--opacity-50) aria-invalid:border-destructive aria-invalid:ring-(length:--focus-width) aria-invalid:ring-destructive/(--opacity-20) data-[size=default]:h-(--switch-height) data-[size=default]:w-(--switch-width) data-[size=sm]:h-(--switch-height-small) data-[size=sm]:w-(--switch-width-small) dark:aria-invalid:border-destructive/(--opacity-50) dark:aria-invalid:ring-destructive/(--opacity-40) data-checked:bg-primary data-unchecked:bg-input dark:data-unchecked:bg-input/(--opacity-80) data-disabled:cursor-not-allowed data-disabled:opacity-(--opacity-50)">
+              <span data-slot="switch-thumb" data-unchecked data-recipe="switch-thumb" class="pointer-events-none block rounded-full bg-background ring-0 transition-transform group-data-[size=default]/switch:size-4 group-data-[size=sm]/switch:size-3 group-data-[size=default]/switch:data-checked:translate-x-[calc(100%-2px)] group-data-[size=sm]/switch:data-checked:translate-x-[calc(100%-2px)] dark:data-checked:bg-primary-foreground group-data-[size=default]/switch:data-unchecked:translate-x-0 group-data-[size=sm]/switch:data-unchecked:translate-x-0 dark:data-unchecked:bg-foreground"></span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section data-slot="card" data-size="default" data-preview-class="sample-card" data-recipe="card" class="group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl bg-card py-(--card-spacing) text-sm text-card-foreground ring-(length:--card-ring-width) ring-card-ring [--card-spacing:var(--card-inset)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:var(--card-inset-small)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl sample-card">
+        <div data-slot="card-header" data-recipe="card-header" class="group/card-header @container/card-header grid auto-rows-min items-start gap-1 rounded-t-xl px-(--card-spacing) has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto] [.border-b]:pb-(--card-spacing)"><h3 data-slot="card-title" data-recipe="card-title" class="font-heading text-base leading-snug font-medium group-data-[size=sm]/card:text-sm">Typography</h3></div>
+        <div data-slot="card-content" data-preview-class="sample-stack sample-type" data-recipe="card-content" class="px-(--card-spacing) sample-stack sample-type">
+          <p data-slot="heading" data-recipe="heading:display" class="font-heading [font-weight:var(--heading-weight)] [text-align:var(--heading-alignment)] text-balance text-foreground text-(length:--type-display) leading-tight tracking-tight">Quarterly outlook</p>
+          <p data-slot="heading" data-recipe="heading:heading" class="font-heading [font-weight:var(--heading-weight)] [text-align:var(--heading-alignment)] text-balance text-foreground text-(length:--type-heading) leading-snug">Team activity</p>
+          <p>Reports are ready to share with your team.</p>
+          <code>report.summary</code>
+          <small class="text-muted-foreground">Updated today</small>
+        </div>
+      </section>
+
+      <section data-slot="card" data-size="default" data-preview-class="sample-card" data-recipe="card" class="group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl bg-card py-(--card-spacing) text-sm text-card-foreground ring-(length:--card-ring-width) ring-card-ring [--card-spacing:var(--card-inset)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:var(--card-inset-small)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl sample-card">
+        <div data-slot="card-header" data-recipe="card-header" class="group/card-header @container/card-header grid auto-rows-min items-start gap-1 rounded-t-xl px-(--card-spacing) has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto] [.border-b]:pb-(--card-spacing)"><h3 data-slot="card-title" data-recipe="card-title" class="font-heading text-base leading-snug font-medium group-data-[size=sm]/card:text-sm">Surfaces & elevation</h3></div>
+        <div data-slot="card-content" data-preview-class="sample-stack" data-recipe="card-content" class="px-(--card-spacing) sample-stack">
+          <div class="sample-surface-grid">
+            <div class="sample-surface" style="--surface:var(--background);--surface-text:var(--foreground)">Background</div>
+            <div class="sample-surface" style="--surface:var(--card);--surface-text:var(--card-foreground);--surface-shadow:var(--shadow-sm)">Card</div>
+            <div class="sample-surface" style="--surface:var(--muted);--surface-text:var(--muted-foreground)">Muted</div>
+            <div class="sample-surface" style="--surface:var(--popover);--surface-text:var(--popover-foreground);--surface-shadow:var(--shadow-md)">Popover</div>
+            <div class="sample-surface" style="--surface:var(--secondary);--surface-text:var(--secondary-foreground)">Secondary</div>
+            <div class="sample-surface" style="--surface:var(--accent);--surface-text:var(--accent-foreground)">Accent</div>
+          </div>
+          <div class="sample-row sample-shape-row">
+            <span class="sample-shape" style="--shape-radius:var(--corner-sm);--shape-shadow:var(--shadow-xs)">Small</span>
+            <span class="sample-shape" style="--shape-radius:var(--corner-lg);--shape-shadow:var(--shadow-md)">Medium</span>
+            <span class="sample-shape" style="--shape-radius:var(--corner-2xl);--shape-shadow:var(--shadow-lg)">Large</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="sample-reference" data-preview-section="reference" hidden>
+      <header class="sample-intro">
+        <h3 data-slot="heading" data-recipe="heading:heading" class="font-heading [font-weight:var(--heading-weight)] [text-align:var(--heading-alignment)] text-balance text-foreground text-(length:--type-heading) leading-snug">Theme reference</h3>
+        <label class="sample-reference-filter">
+          <span class="sample-visually-hidden">Filter tokens</span>
+          <input type="search" placeholder="Filter tokens" data-reference-filter data-slot="input" data-recipe="input" class="h-8 w-full min-w-0 rounded-lg border-(length:--border-width) border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-(length:--focus-width) focus-visible:ring-ring/(--opacity-50) disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/(--opacity-50) disabled:opacity-(--opacity-50) aria-invalid:border-destructive aria-invalid:ring-(length:--focus-width) aria-invalid:ring-destructive/(--opacity-20) md:text-sm dark:bg-input/(--opacity-30) dark:disabled:bg-input/(--opacity-80) dark:aria-invalid:border-destructive/(--opacity-50) dark:aria-invalid:ring-destructive/(--opacity-40)">
+        </label>
+      </header>
+      <p class="reference-empty text-muted-foreground" data-reference-empty hidden>No matching tokens.</p>
+      <div data-reference-groups class="reference-groups"></div>
+    </div>
+  </template>
+  <script>
+    "use strict"
+
+    const byId = (id) => document.getElementById(id)
+    const auth = location.hash.slice(1)
+    const fieldset = byId("theme-fields")
+    const upload = byId("upload-theme")
+    const fileInput = byId("theme-file")
+    const status = byId("save-state")
+    const feedback = byId("theme-feedback")
+    const reload = byId("reload-theme")
+    const dialog = byId("font-dialog")
+    const samples = { light: byId("sample-light"), dark: byId("sample-dark") }
+    const previewPane = byId("preview-pane")
+    const sectionPicker = byId("preview-sections")
+    const fieldMap = new Map()
+    const alignments = ["start", "center", "end", "left", "right", "justify", "match-parent", "justify-all"]
+    const scopeNames = { ":root": "Light", ".dark": "Dark", "@theme": "Shared" }
+    const readable = (key) => key.slice(2).replaceAll("-", " ").replace(/^./, char => char.toUpperCase())
+    const keyOf = (scope, key) => `${scope}/${key}`
+    const groups = new Map([
+      ["Light palette", true], ["Dark palette", false], ["Typography", true],
+      ["Component states", false], ["Spacing & layout", false], ["Borders & corners", true],
+      ["Shadows", false], ["Additional tokens", false],
+    ])
+    const fonts = {
+      "--font-sans": { name: "Body font", fields: ["--body-weight", "--body-alignment", "--body-size", "--line-normal", "--letterspace-normal"] },
+      "--font-heading": { name: "Heading font", fields: ["--heading-weight", "--heading-alignment", "--type-heading", "--line-snug", "--letterspace-tight"] },
+      "--font-mono": { name: "Monospace font", fields: [] },
+    }
+    const swatchCanvas = document.createElement("canvas")
+    swatchCanvas.width = swatchCanvas.height = 1
+    const pixel = swatchCanvas.getContext("2d", { willReadFrequently: true })
+    let mode = "light"
+    let previewSection = "workspace"
+    let shown, view, revision
+    let validationQueue = Promise.resolve()
+    let saveQueue = Promise.resolve()
+    let latest = 0
+    let importing = false
+    let conflicted = false
+
+    async function request(path, body) {
+      if (!auth) throw Error("Open the editor from the URL printed by SDD.")
+      const headers = { Authorization: `Bearer ${auth}` }
+      const options = { headers, cache: "no-store" }
+      if (body) {
+        headers["Content-Type"] = "application/json"
+        options.method = "POST"
+        options.body = JSON.stringify(body)
+      }
+      const response = await fetch(path, options)
+      const data = await response.json()
+      if (!response.ok) throw Object.assign(Error(data.message), { code: data.error })
+      return data
+    }
+
+    function setStatus(state, label, message = "") {
+      status.dataset.state = state
+      status.textContent = label
+      feedback.textContent = message
+      feedback.hidden = !message
+      reload.hidden = !conflicted && state !== "unavailable"
+    }
+
+    function updateAvailability() {
+      const disabled = !shown || importing || conflicted
+      fieldset.disabled = disabled
+      upload.disabled = disabled
+    }
+
+    function cssFor(model) {
+      const definitions = Object.entries(model.types).map(([key, type]) => `/* @sdd-type ${key} ${type} */`)
+      const declarations = Object.entries(model.scopes).map(([scope, values]) =>
+        `${scope} {\n${Object.entries(values).map(([key, value]) => `  ${key}: ${value};`).join("\n")}\n}`)
+      return [...definitions, ...declarations].join("\n")
+    }
+
+    function groupFor(scope, key, type) {
+      if (/^--(action-|opacity-|overlay$|card-ring$|slider-thumb$|bubble-)/.test(key)) return "Component states"
+      if (type === "color" && scope !== "@theme") return `${scopeNames[scope]} palette`
+      if (type === "font-family" || type === "alignment" || /^--(body-|heading-|type-|weight-|line-|letterspace-|size-|button-text-)/.test(key)) return "Typography"
+      if (/^--(gap-|space-|spacing-|page-|section-|measure-|card-inset|sidebar-size|switch-|popout-|workspace-)/.test(key)) return "Spacing & layout"
+      if (/^--(radius$|border-|focus-|ring-|outline-|corner-|button-corner-|card-ring-width$)/.test(key)) return "Borders & corners"
+      if (type === "shadow") return "Shadows"
+      return "Additional tokens"
+    }
+
+    function paletteColor(scope, key) {
+      const sample = samples[scope === ".dark" ? "dark" : "light"]
+      const css = getComputedStyle(sample).getPropertyValue(key).trim()
+      pixel.clearRect(0, 0, 1, 1)
+      pixel.fillStyle = "#000000"
+      pixel.fillStyle = css
+      pixel.fillRect(0, 0, 1, 1)
+      const rgb = Array.from(pixel.getImageData(0, 0, 1, 1).data).slice(0, 3)
+      return `#${rgb.map(value => value.toString(16).padStart(2, "0")).join("")}`
+    }
+
+    function valueControl(type, name, value) {
+      const control = document.createElement(type === "alignment" ? "select" : "input")
+      control.className = "token-value"
+      control.setAttribute("aria-label", name)
+      control.autocomplete = "off"
+      control.spellcheck = false
+      if (type === "alignment") {
+        for (const choice of new Set([value, ...alignments])) control.add(new Option(choice, choice))
+      } else {
+        control.type = "text"
+      }
+      control.value = value
+      return control
+    }
+
+    function syncFields(model, id) {
+      for (const [scope, values] of Object.entries(model.scopes)) {
+        for (const [key, value] of Object.entries(values)) {
+          const field = fieldMap.get(keyOf(scope, key))
+          if (field.button) {
+            field.button.textContent = value
+            field.button.title = value
+          } else if (!field.dirty && field.submitted <= id) {
+            field.control.value = value
+            field.control.removeAttribute("aria-invalid")
+          }
+          if (field.swatch) field.swatch.value = paletteColor(scope, key)
+        }
+      }
+    }
+
+    function buildFields(model) {
+      const opened = new Map(Array.from(fieldset.querySelectorAll("details"), details => [details.dataset.group, details.open]))
+      fieldMap.clear()
+      fieldset.replaceChildren()
+      const containers = new Map()
+      const paletteGroups = ["Actions", "Surfaces", "Charts", "Sidebar"]
+      function addGroup(container, name, key, defaultOpen, className) {
+        const details = document.createElement("details")
+        details.className = className
+        details.dataset.group = key
+        details.open = opened.get(key) ?? defaultOpen
+        const title = document.createElement("summary")
+        title.textContent = name
+        const fields = document.createElement("div")
+        fields.className = "group-fields"
+        details.append(title, fields)
+        containers.set(key, fields)
+        container.append(details)
+        return fields
+      }
+      for (const [name, defaultOpen] of groups) {
+        const fields = addGroup(fieldset, name, name, defaultOpen, "group")
+        if (name.endsWith("palette")) {
+          for (const subgroup of paletteGroups) {
+            addGroup(fields, subgroup, `${name}/${subgroup}`, subgroup === "Actions", "palette-subgroup")
+          }
+        }
+      }
+      for (const [scope, values] of Object.entries(model.scopes)) {
+        for (const [key, value] of Object.entries(values)) {
+          const type = model.types[key]
+          const row = document.createElement("div")
+          row.className = "token-control"
+          row.dataset.key = key
+          row.dataset.scope = scope
+          row.dataset.type = type
+          const name = document.createElement("span")
+          name.className = "token-name"
+          const label = fonts[key]?.name ?? readable(key)
+          const title = `${scopeNames[scope]} ${label.toLowerCase()}`
+          name.textContent = label
+          name.title = `${scopeNames[scope]} ${key} (${type})`
+          const wrap = document.createElement("div")
+          wrap.className = "token-input"
+          const field = { dirty: false, submitted: 0 }
+          if (type === "font-family") {
+            const button = document.createElement("button")
+            button.type = "button"
+            button.className = "chrome-button font-link"
+            button.setAttribute("aria-label", `Edit ${title}`)
+            button.addEventListener("click", () => openFont(scope, key, label))
+            field.button = button
+            wrap.append(button)
+          } else {
+            const control = valueControl(type, title, value)
+            field.control = control
+            const commit = () => {
+              field.dirty = false
+              if (control.value.trim() === shown.model.scopes[scope][key] && field.submitted === 0) return
+              submitEdit([{ scope, key, value: control.value.trim() }])
+            }
+            control.addEventListener("input", () => { field.dirty = true })
+            control.addEventListener("change", commit)
+            control.addEventListener("keydown", event => {
+              if (event.key === "Enter" && control.tagName === "INPUT") {
+                event.preventDefault()
+                if (field.dirty) {
+                  // Change also fires on blur. Let that event own submission.
+                  control.blur()
+                  control.focus()
+                }
+              }
+            })
+            if (type === "color") {
+              const swatch = document.createElement("input")
+              swatch.type = "color"
+              swatch.className = "swatch"
+              swatch.setAttribute("aria-label", `Choose ${title}`)
+              swatch.addEventListener("change", () => { control.value = swatch.value; commit() })
+              field.swatch = swatch
+              wrap.append(swatch)
+            }
+            wrap.append(control)
+          }
+          fieldMap.set(keyOf(scope, key), field)
+          row.append(name, wrap)
+          let group = groupFor(scope, key, type)
+          if (group.endsWith("palette")) {
+            const section = /^--sidebar/.test(key) ? "Sidebar" : /^--chart-/.test(key) ? "Charts" :
+              /^--(primary|secondary|accent|destructive|ring)/.test(key) ? "Actions" : "Surfaces"
+            group += `/${section}`
+          }
+          containers.get(group).append(row)
+        }
+      }
+      for (const container of [...containers.values()].reverse()) {
+        container.parentElement.hidden = ![...container.children].some(child => !child.hidden)
+      }
+    }
+
+    function fontField(scope, key) {
+      return [scope, "@theme", ":root"].find(candidate => Object.hasOwn(shown.model.scopes[candidate], key))
+    }
+
+    function openFont(scope, key, label) {
+      const fields = byId("font-fields")
+      fields.replaceChildren()
+      byId("font-heading").textContent = label
+      const names = [key, ...(fonts[key]?.fields ?? [])]
+      for (const name of names) {
+        const fieldScope = fontField(scope, name)
+        if (!fieldScope) continue
+        const row = document.createElement("label")
+        row.className = "token-control"
+        const text = document.createElement("span")
+        text.className = "token-name"
+        text.textContent = name === key ? "Family" : readable(name)
+        const input = valueControl(shown.model.types[name], text.textContent, shown.model.scopes[fieldScope][name])
+        input.dataset.scope = fieldScope
+        input.dataset.key = name
+        row.append(text, input)
+        fields.append(row)
+      }
+      dialog.showModal()
+    }
+
+    byId("font-form").addEventListener("submit", event => {
+      event.preventDefault()
+      dialog.close()
+      if (event.submitter?.value !== "apply" || fieldset.disabled) return
+      const changes = Array.from(byId("font-fields").querySelectorAll(".token-value"), input => ({
+        scope: input.dataset.scope, key: input.dataset.key, value: input.value.trim(),
+      })).filter(({ scope, key, value }) => value !== shown.model.scopes[scope][key])
+      if (changes.length) submitEdit(changes)
+    })
+
+    const referenceTypes = new Map([
+      ["color", "Colors"], ["font-family", "Font families"], ["length", "Dimensions"],
+      ["number", "Numbers"], ["alignment", "Alignment"], ["shadow", "Shadows"],
+    ])
+    const colorPairs = [
+      ["--background", "--foreground"], ["--card", "--card-foreground"],
+      ["--popover", "--popover-foreground"], ["--primary", "--primary-foreground"],
+      ["--secondary", "--secondary-foreground"], ["--muted", "--muted-foreground"],
+      ["--accent", "--accent-foreground"], ["--sidebar", "--sidebar-foreground"],
+      ["--sidebar-primary", "--sidebar-primary-foreground"], ["--sidebar-accent", "--sidebar-accent-foreground"],
+      ["--action-background", "--action-foreground"],
+    ]
+    const pairedColors = new Map(colorPairs.flatMap(([background, foreground]) => [
+      [background, [background, foreground]], [foreground, [background, foreground]],
+    ]))
+    const references = new Map()
+
+    function specimenFor(type, key) {
+      const varValue = `var(${key})`
+      const specimen = document.createElement("span")
+      specimen.dataset.tokenSpecimen = ""
+      const frame = document.createElement("div")
+      frame.className = "reference-specimen-frame"
+      frame.setAttribute("aria-hidden", "true")
+      frame.append(specimen)
+      function render(kind, styles, label = "") {
+        frame.dataset.kind = kind
+        for (const [property, value] of Object.entries(styles)) specimen.style.setProperty(property, value)
+        specimen.textContent = label
+        return frame
+      }
+      switch (type) {
+        case "color": {
+          const pair = pairedColors.get(key)
+          return pair
+            ? render("swatch", { "background-color": `var(${pair[0]})`, color: `var(${pair[1]})` }, "Aa")
+            : render("swatch", { "background-color": varValue })
+        }
+        case "font-family":
+          return render("type", { "font-family": varValue }, "Aa 0123")
+        case "alignment":
+          return render("alignment", { "text-align": varValue }, "Text alignment")
+        case "shadow":
+          return render("shadow", { "box-shadow": varValue })
+        case "number":
+          if (key.includes("opacity")) return render("scale", { opacity: varValue })
+          if (key.includes("weight")) return render("type", { "font-weight": varValue }, "Aa 0123")
+          if (/^--(?:size-)?line-/.test(key)) return render("type", { "line-height": varValue }, "First line\nSecond line")
+          return render("scale", { scale: `clamp(-3, ${varValue}, 3) 1` })
+        case "length":
+          if (key.includes("letterspace")) return render("type", { "letter-spacing": varValue }, "Aa 0123")
+          if (/^--(?:size-|type-|body-size$|button-text-)/.test(key)) return render("type", { "font-size": varValue }, "Aa")
+          if (/^--(?:radius$|.*corner)/.test(key)) return render("shape", { "border-radius": varValue })
+          if (/^--(?:border-|outline-|ring-|focus-|drawing-|.*-width$)/.test(key) && !key.startsWith("--workspace-")) {
+            return render("stroke", { "border-top-width": varValue, "border-top-style": "solid" })
+          }
+          return render("bar", { width: varValue })
+      }
+    }
+
+    function buildReference(sample, values, types) {
+      const groups = sample.querySelector("[data-reference-groups]")
+      groups.replaceChildren()
+      const entries = new Map()
+      for (const [type, name] of referenceTypes) {
+        const keys = Object.keys(values).filter(key => types[key] === type).sort()
+        if (!keys.length) continue
+        const group = document.createElement("section")
+        const heading = document.createElement("h4")
+        heading.className = "reference-title"
+        heading.textContent = name
+        const list = document.createElement("dl")
+        list.className = "reference-list"
+        for (const key of keys) {
+          const item = document.createElement("div")
+          item.className = "reference-item"
+          item.dataset.referenceToken = key
+          item.dataset.type = type
+          const title = document.createElement("dt")
+          title.className = "reference-key"
+          title.textContent = key
+          const definition = document.createElement("dd")
+          definition.className = "reference-definition"
+          const entered = document.createElement("code")
+          entered.className = "reference-value"
+          const resolved = document.createElement("div")
+          resolved.className = "reference-resolved"
+          definition.append(entered, resolved, specimenFor(type, key))
+          item.append(title, definition)
+          list.append(item)
+          entries.set(key, { item, entered, resolved })
+        }
+        group.append(heading, list)
+        groups.append(group)
+      }
+      references.set(sample, entries)
+      filterReference(sample)
+    }
+
+    function syncReference(sample, values) {
+      const entries = references.get(sample)
+      const computed = getComputedStyle(sample)
+      const resolvedValues = Object.keys(values).map(key => [key, computed.getPropertyValue(key).trim()])
+      for (const [key, value] of resolvedValues) {
+        const { entered, resolved } = entries.get(key)
+        const expression = values[key]
+        if (entered.textContent !== expression) entered.textContent = expression
+        const changed = Boolean(value && value !== expression)
+        if (changed && resolved.dataset.value !== value) {
+          resolved.dataset.value = value
+          resolved.textContent = `Resolves to ${value}`
+        }
+        resolved.hidden = !changed
+      }
+    }
+
+    function filterReference(sample) {
+      const query = sample.querySelector("[data-reference-filter]").value.trim().toLowerCase()
+      const groups = sample.querySelectorAll(".reference-groups > section")
+      let found = false
+      for (const group of groups) {
+        const items = group.querySelectorAll("[data-reference-token]")
+        for (const item of items) item.hidden = !item.dataset.referenceToken.includes(query)
+        group.hidden = [...items].every(item => item.hidden)
+        found ||= !group.hidden
+      }
+      sample.querySelector("[data-reference-empty]").hidden = found
+    }
+
+    function toggleChecked(toggle, checked) {
+      toggle.setAttribute("aria-checked", String(checked))
+      toggle.toggleAttribute("data-checked", checked)
+      toggle.toggleAttribute("data-unchecked", !checked)
+      const indicator = toggle.firstElementChild
+      if (toggle.getAttribute("role") === "switch") {
+        indicator.toggleAttribute("data-checked", checked)
+        indicator.toggleAttribute("data-unchecked", !checked)
+      } else {
+        indicator.hidden = !checked
+      }
+    }
+
+    function bindWorkspace(sample) {
+      const sidebarLinks = [...sample.querySelectorAll("[data-jump]")]
+      for (const button of sidebarLinks) {
+        button.addEventListener("click", () => {
+          for (const link of sidebarLinks) link.setAttribute("aria-current", String(button === link))
+          sample.querySelector(`[data-jump-target="${button.dataset.jump}"]`).focus()
+        })
+      }
+
+      const tabs = [...sample.querySelectorAll("[data-report-filter]")]
+      const reportList = sample.querySelector('[role="tabpanel"]')
+      const reports = reportList.querySelectorAll("tbody tr")
+      function selectTab(selected) {
+        for (const tab of tabs) {
+          const current = tab === selected
+          tab.toggleAttribute("data-active", current)
+          tab.setAttribute("aria-selected", String(current))
+          tab.tabIndex = current ? 0 : -1
+        }
+        reportList.setAttribute("aria-labelledby", selected.id)
+        for (const row of reports) row.hidden = selected.dataset.reportFilter === "scheduled" && !row.hasAttribute("data-scheduled")
+      }
+      selectTab(tabs[0])
+      tabs.forEach((tab, index) => {
+        tab.addEventListener("click", () => selectTab(tab))
+        tab.addEventListener("keydown", event => {
+          const positions = { Home: 0, End: tabs.length - 1, ArrowLeft: (index + tabs.length - 1) % tabs.length, ArrowRight: (index + 1) % tabs.length }
+          const next = positions[event.key]
+          if (next === undefined) return
+          event.preventDefault()
+          selectTab(tabs[next])
+          tabs[next].focus()
+        })
+      })
+      const title = sample.querySelector("[data-notice-title]")
+      const message = sample.querySelector("[data-notice-message]")
+      const explain = (heading, detail) => {
+        title.textContent = heading
+        message.textContent = detail
+      }
+      sample.querySelector("[data-create-report]").addEventListener("click", () => {
+        explain("Report draft created", "You can now review your new report.")
+      })
+
+      const settings = sample.querySelector('[data-jump-target="settings"]')
+      const email = settings.querySelector("input")
+      const toggle = settings.querySelector('[role="switch"]')
+      const save = settings.querySelector("[data-save-settings]")
+      let savedEmail = email.value
+      let savedDigest = true
+      function hasChanges() {
+        save.disabled = !email.validity.valid || (email.value === savedEmail && (toggle.getAttribute("aria-checked") === "true") === savedDigest)
+      }
+      email.addEventListener("input", hasChanges)
+      toggle.addEventListener("click", hasChanges)
+      settings.querySelector("[data-reset-settings]").addEventListener("click", () => {
+        email.value = savedEmail
+        toggleChecked(toggle, savedDigest)
+        hasChanges()
+      })
+      save.addEventListener("click", () => {
+        savedEmail = email.value
+        savedDigest = toggle.getAttribute("aria-checked") === "true"
+        hasChanges()
+        explain("Notification settings saved", savedDigest ? "The weekly digest is on." : "The weekly digest is off.")
+      })
+    }
+
+    function bindPreview(name, sample) {
+      sample.append(byId("sample-template").content.cloneNode(true))
+      for (const item of sample.querySelectorAll("[data-local-id]")) item.id = `${name}-${item.dataset.localId}`
+      for (const [selector, field, attribute] of [
+        ["[data-local-panel]", "localPanel", "aria-controls"],
+        ["[data-local-description]", "localDescription", "aria-describedby"],
+        ["[data-popover-target]", "popoverTarget", "popovertarget"],
+      ]) {
+        for (const item of sample.querySelectorAll(selector)) item.setAttribute(attribute, `${name}-${item.dataset[field]}`)
+      }
+      for (const control of sample.querySelectorAll('[role="switch"], [role="checkbox"]')) {
+        control.addEventListener("click", () => toggleChecked(control, control.getAttribute("aria-checked") !== "true"))
+      }
+      for (const action of sample.querySelectorAll("[data-close-popover]")) {
+        action.addEventListener("click", () => byId(`${name}-${action.dataset.closePopover}`).hidePopover())
+      }
+      sample.querySelector("[data-reference-filter]").addEventListener("input", event => {
+        for (const pane of Object.values(samples)) {
+          pane.querySelector("[data-reference-filter]").value = event.target.value
+          filterReference(pane)
+        }
+      })
+      bindWorkspace(sample)
+      byId(`${name}-mode`).addEventListener("click", () => {
+        mode = name
+        for (const [key, pane] of Object.entries(samples)) {
+          pane.hidden = key !== mode
+          byId(`${key}-mode`).setAttribute("aria-pressed", String(key === mode))
+        }
+      })
+    }
+
+    function show(result, id, rebuild = false) {
+      shown = result
+      const { scopes, types } = shown.model
+      byId("preview-empty").hidden = true
+      byId("preview-frame").hidden = false
+      sectionPicker.hidden = false
+      for (const [name, element] of Object.entries(samples)) {
+        const values = { ...scopes["@theme"], ...scopes[":root"], ...(name === "dark" ? scopes[".dark"] : {}) }
+        element.removeAttribute("style")
+        for (const [key, value] of Object.entries(values)) element.style.setProperty(key, value)
+        if (rebuild) buildReference(element, values, types)
+        syncReference(element, values)
+      }
+      if (rebuild) buildFields(shown.model)
+      syncFields(shown.model, id)
+      updateAvailability()
+    }
+
+    for (const [name, sample] of Object.entries(samples)) bindPreview(name, sample)
+    const sectionButtons = [...sectionPicker.querySelectorAll("button")]
+    for (const button of sectionButtons) {
+      button.addEventListener("click", () => {
+        if (previewSection === button.dataset.openSection) return
+        previewSection = button.dataset.openSection
+        for (const choice of sectionButtons) choice.setAttribute("aria-pressed", String(choice === button))
+        for (const sample of Object.values(samples)) {
+          for (const panel of sample.querySelectorAll("[data-preview-section]")) panel.hidden = panel.dataset.previewSection !== previewSection
+        }
+        if (narrow.matches && previewPane.getBoundingClientRect().top < 0) previewPane.scrollIntoView()
+        else previewPane.scrollTop = 0
+      })
+    }
+
+    function submitEdit(changes) {
+      const id = submit("edit", changes)
+      for (const { scope, key } of changes) {
+        const field = fieldMap.get(keyOf(scope, key))
+        field.submitted = id
+        field.control?.removeAttribute("aria-invalid")
+      }
+    }
+
+    function submit(kind, input) {
+      const id = ++latest
+      if (kind === "import") {
+        importing = true
+        updateAvailability()
+        setStatus("pending", "Importing…")
+      } else {
+        setStatus("validating", "Checking…")
+      }
+      validationQueue = validationQueue.then(async () => {
+        try {
+          let body
+          if (kind === "edit") {
+            const model = structuredClone(shown.model)
+            for (const { scope, key, value } of input) model.scopes[scope][key] = value
+            body = { kind, css: cssFor(model), changes: input }
+          } else {
+            const { css, error } = await input
+            if (error) throw Error("Could not read the uploaded CSS file.")
+            body = { kind, css }
+          }
+          const draft = await request("/api/validate", body)
+          if (kind === "edit") show(draft, id)
+          if (id === latest && kind === "edit") setStatus("pending", "Saving…")
+          saveQueue = saveQueue.then(() => save(kind, draft, id))
+          if (kind === "import") await saveQueue
+        } catch (error) {
+          if (kind === "edit") {
+            for (const { scope, key } of input) {
+              const field = fieldMap.get(keyOf(scope, key))
+              if (field.submitted === id && !field.dirty) field.control?.setAttribute("aria-invalid", "true")
+            }
+          } else {
+            importing = false
+            updateAvailability()
+          }
+          if (error.code === "conflict") setConflict()
+          if (id === latest) setStatus(conflicted ? "conflict" : "invalid", kind === "edit" ? "Invalid edit" : "Import failed", error.message)
+        }
+      })
+      return id
+    }
+
+    function setConflict() {
+      conflicted = true
+      reload.hidden = false
+      updateAvailability()
+    }
+
+    async function save(kind, draft, id) {
+      try {
+        if (conflicted) throw Object.assign(Error("The theme changed on disk. Reload to continue editing."), { code: "conflict" })
+        const saved = await request("/api/save", { kind, css: draft.css, view, revision })
+        revision = saved.revision
+        if (kind === "import") show(draft, id, true)
+        if (id === latest) setStatus("saved", saved.outcome === "already matched" ? "Already matches" : "Saved")
+      } catch (error) {
+        if (error.code === "conflict") setConflict()
+        const label = kind === "import" ? "Import failed" : "Unsaved"
+        if (id === latest) setStatus(conflicted ? "conflict" : "unsaved", label, error.message)
+      } finally {
+        if (kind === "import") {
+          importing = false
+          updateAvailability()
+        }
+      }
+    }
+
+    upload.addEventListener("click", () => fileInput.click())
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files[0]
+      fileInput.value = ""
+      if (!file || upload.disabled) return
+      const read = Promise.resolve().then(() => file.text()).then(css => ({ css }), error => ({ error }))
+      submit("import", read)
+    })
+    byId("download-theme").addEventListener("click", () => {
+      if (!shown) {
+        setStatus("unavailable", "Theme unavailable", "No theme is loaded to download.")
+        return
+      }
+      const href = URL.createObjectURL(new Blob([shown.css], { type: "text/css;charset=utf-8" }))
+      const link = document.createElement("a")
+      link.href = href
+      link.download = "theme.css"
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(href), 1000)
+    })
+    reload.addEventListener("click", () => location.reload())
+
+    const workspace = byId("editor-workspace")
+    const divider = byId("pane-divider")
+    const narrow = matchMedia("(max-width: 47rem)")
+    let desktopSize = 352
+    let mobileSize = 352
+    function resize(size) {
+      const mobile = narrow.matches
+      const min = mobile ? 144 : 224
+      const max = mobile ? Math.max(min, innerHeight - 160) : Math.max(min, workspace.clientWidth - 320)
+      const next = Math.min(max, Math.max(min, size))
+      if (mobile) mobileSize = next
+      else desktopSize = next
+      workspace.style.setProperty(mobile ? "--mobile-control-height" : "--editor-width", `${next}px`)
+      divider.setAttribute("aria-orientation", mobile ? "horizontal" : "vertical")
+      divider.setAttribute("aria-valuemin", String(min))
+      divider.setAttribute("aria-valuemax", String(max))
+      divider.setAttribute("aria-valuenow", String(next))
+    }
+    addEventListener("resize", () => resize(narrow.matches ? mobileSize : desktopSize))
+    resize(desktopSize)
+    divider.addEventListener("pointerdown", event => {
+      if (event.button !== 0) return
+      event.preventDefault()
+      divider.focus()
+      divider.setPointerCapture(event.pointerId)
+      divider.classList.add("dragging")
+    })
+    divider.addEventListener("pointermove", event => {
+      if (!divider.hasPointerCapture(event.pointerId)) return
+      const frame = workspace.getBoundingClientRect()
+      resize(narrow.matches ? event.clientY - frame.top : event.clientX - frame.left)
+    })
+    divider.addEventListener("lostpointercapture", () => divider.classList.remove("dragging"))
+    divider.addEventListener("keydown", event => {
+      const directions = narrow.matches ? ["ArrowUp", "ArrowDown"] : ["ArrowLeft", "ArrowRight"]
+      const position = narrow.matches ? mobileSize : desktopSize
+      const points = { [directions[0]]: position - 16, [directions[1]]: position + 16, Home: 0, End: Infinity }
+      if (!Object.hasOwn(points, event.key)) return
+      event.preventDefault()
+      resize(points[event.key])
+    })
+
+    request("/api/theme").then(result => {
+      view = result.view
+      revision = result.revision
+      show(result, 0, true)
+      setStatus("saved", "Saved")
+    }).catch(error => {
+      byId("preview-empty").textContent = "The active theme could not be loaded."
+      setStatus("unavailable", "Theme unavailable", error.message)
+    })
+  </script>
+</body>
+</html>

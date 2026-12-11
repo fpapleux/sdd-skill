@@ -1,0 +1,49 @@
+{
+  "id": "ecommerce/orders/sales-order-detail",
+  "area": "Ecommerce",
+  "purpose": "Orders",
+  "name": "Sales order detail",
+  "bestFor": "Review the order lines, payment terms and support notes in context.",
+  "template": "DetailPage",
+  "blockIds": [
+    "ecommerce/orders/order-detail-summary",
+    "ecommerce/orders/order-line-summary",
+    "ecommerce/orders/order-context-panel",
+    "shared/notes-and-comments",
+    "shared/record-detail-header",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu",
+    "shared/event-timeline"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ecommerce/orders/sales-order-detail",
+  "contract": {
+    "regions": [
+      "summary",
+      "lines with secondary context",
+      "terms beside notes"
+    ],
+    "cards": [
+      "Order summary precedes line items and related records; terms and notes follow."
+    ],
+    "fields": [
+      "Quantity and currency amounts share a line; terms and timestamps remain labelled."
+    ],
+    "actions": [
+      "Post an internal note and follow the related customer or shipment."
+    ],
+    "variants": ["Project-specific values and labels in the named regions."],
+    "slots": ["summary", "lines", "context", "terms", "notes"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Post an internal note and follow the related customer or shipment."
+    ],
+    "keyboard": [
+      "Tab follows region order; buttons and menu items support keyboard activation."
+    ],
+    "responsive": [
+      "Side-by-side regions stack in reading order on narrow screens."
+    ]
+  }
+}

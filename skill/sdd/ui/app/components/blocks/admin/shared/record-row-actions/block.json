@@ -1,0 +1,9 @@
+{
+  "id": "shared/record-row-actions",
+  "entry": "index.tsx",
+  "placement": "Trailing edge of a record.",
+  "areas": ["Admin screens"],
+  "name": "Record row actions",
+  "contains": "Named menu trigger and actions for that row",
+  "bestFor": "Exposing local commands at the trailing edge of a record"
+}

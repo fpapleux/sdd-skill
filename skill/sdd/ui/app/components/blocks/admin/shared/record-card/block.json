@@ -1,0 +1,9 @@
+{
+  "id": "shared/record-card",
+  "entry": "index.tsx",
+  "placement": "One card per collection item; local actions in the heading.",
+  "areas": ["Admin screens"],
+  "name": "Record card",
+  "contains": "Media or identity group, status, key facts, and scoped actions",
+  "bestFor": "Browsing products, teams, customers, or integrations visually"
+}

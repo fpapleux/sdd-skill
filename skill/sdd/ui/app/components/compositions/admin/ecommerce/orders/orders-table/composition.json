@@ -1,0 +1,43 @@
+{
+  "id": "ecommerce/orders/orders-table",
+  "area": "Ecommerce",
+  "purpose": "Orders",
+  "name": "Orders table",
+  "bestFor": "Compare order totals and filter the queue by status, date and source.",
+  "template": "ListPage",
+  "blockIds": [
+    "ecommerce/orders/order-list-controls",
+    "shared/results-table",
+    "shared/record-row-actions",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu",
+    "shared/list-toolbar"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ecommerce/orders/orders-table",
+  "contract": {
+    "regions": ["controls", "results"],
+    "cards": [
+      "Ungrouped collection and filter controls precede the comparison table."
+    ],
+    "fields": [
+      "Linked ID, customer, stage badge, sortable currency total and local menu."
+    ],
+    "actions": [
+      "Filter the queue, sort totals and open fulfillment through row actions."
+    ],
+    "variants": ["Project-specific values and labels in the named regions."],
+    "slots": ["controls", "results"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Filter the queue, sort totals and open fulfillment through row actions."
+    ],
+    "keyboard": [
+      "Tab follows region order; buttons and menu items support keyboard activation."
+    ],
+    "responsive": [
+      "Side-by-side regions stack in reading order on narrow screens."
+    ]
+  }
+}

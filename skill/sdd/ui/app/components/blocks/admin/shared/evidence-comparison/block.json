@@ -1,0 +1,9 @@
+{
+  "name": "Evidence comparison",
+  "contains": "Claims or questions, labelled source columns, reference affordances",
+  "bestFor": "Reviewing differences between sources",
+  "id": "shared/evidence-comparison",
+  "entry": "index.tsx",
+  "placement": "Put claims in rows, source findings in columns and citation detail below.",
+  "areas": ["AI Chat App"]
+}

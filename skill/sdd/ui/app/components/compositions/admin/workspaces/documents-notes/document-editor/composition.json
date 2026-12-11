@@ -1,0 +1,47 @@
+{
+  "id": "workspaces/documents-notes/document-editor",
+  "area": "Workspaces",
+  "purpose": "Documents Notes",
+  "name": "Document editor",
+  "bestFor": "Write a document with its editing ribbon and section outline.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/workspace-toolbar-or-ribbon",
+    "shared/page-layer-or-object-navigator",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/workspaces/documents-notes/document-editor",
+  "contract": {
+    "regions": ["tools", "outline", "document"],
+    "cards": [
+      "Ribbon groups: Insert (Add paragraph, Add heading), Edit (Uppercase text)",
+      "Collapsible Editorial guide tree with active item selection",
+      "Page title and editable document body"
+    ],
+    "fields": [
+      "Ribbon groups: Insert (Add paragraph, Add heading), Edit (Uppercase text)",
+      "Collapsible Editorial guide tree with active item selection",
+      "Page title and editable document body"
+    ],
+    "actions": [
+      "Select a section, edit the text, or insert a paragraph from the ribbon."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["tools", "outline", "document"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Select a section, edit the text, or insert a paragraph from the ribbon."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

@@ -79,7 +79,7 @@ export function DataState({
   }
   if (status === "empty") {
     return (
-      <Empty data-slot="data-state" data-status="empty" className="border">
+      <Empty data-slot="data-state" data-status="empty" className="border-(length:--border-width)">
         <EmptyHeader>
           <EmptyMedia variant="icon">{empty.icon ?? <InboxIcon />}</EmptyMedia>
           <EmptyTitle>{empty.title}</EmptyTitle>

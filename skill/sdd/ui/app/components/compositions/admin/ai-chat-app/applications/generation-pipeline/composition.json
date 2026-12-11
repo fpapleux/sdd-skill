@@ -1,0 +1,48 @@
+{
+  "id": "ai-chat-app/applications/generation-pipeline",
+  "area": "AI Chat App",
+  "purpose": "Applications",
+  "name": "Generation pipeline",
+  "bestFor": "Review generation input, execution stages and selectable output drafts.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/composer",
+    "shared/run-and-approval-status",
+    "shared/asset-library-and-preview",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ai-chat-app/applications/generation-pipeline",
+  "contract": {
+    "regions": ["prompt", "stages", "outputs"],
+    "cards": [
+      "Prompt followed by model, context and submit controls",
+      "Stage sequence with selected result and approval action",
+      "Search and select output drafts beside the active preview"
+    ],
+    "fields": [
+      "Prompt followed by model, context and submit controls",
+      "Stage sequence with selected result and approval action",
+      "Search and select output drafts beside the active preview"
+    ],
+    "actions": [
+      "Submit a local prompt, approve the run and select an output draft."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["prompt", "stages", "outputs"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Submit a local prompt, approve the run and select an output draft."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

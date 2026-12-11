@@ -1,0 +1,44 @@
+{
+  "id": "workspaces/documents-notes/notebook-and-knowledge-workspace",
+  "area": "Workspaces",
+  "purpose": "Documents Notes",
+  "name": "Notebook and knowledge workspace",
+  "bestFor": "Navigate a notebook beside its writing surface and linked pages.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/page-layer-or-object-navigator",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/workspaces/documents-notes/notebook-and-knowledge-workspace",
+  "contract": {
+    "regions": ["pages", "document", "links"],
+    "cards": [
+      "Collapsible Studio knowledge tree with active item selection",
+      "Page title and editable document body",
+      "Contextual link below the selected page"
+    ],
+    "fields": [
+      "Collapsible Studio knowledge tree with active item selection",
+      "Page title and editable document body",
+      "Contextual link below the selected page"
+    ],
+    "actions": ["Select a notebook page and follow its contextual page link."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["pages", "document", "links"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Select a notebook page and follow its contextual page link."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

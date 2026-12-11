@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/dashboard/category-breakdown",
+  "entry": "index.tsx",
+  "placement": "category distribution",
+  "areas": ["Ecommerce"],
+  "name": "Category breakdown",
+  "contains": "Card, proportional chart, legend, and category shares",
+  "bestFor": "Showing how revenue, products, or orders split across categories"
+}

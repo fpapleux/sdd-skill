@@ -1,0 +1,35 @@
+{
+  "id": "ecommerce/product-list/filter-sidebar-with-compact-rows",
+  "area": "Ecommerce",
+  "purpose": "Product list",
+  "name": "Filter sidebar with compact rows",
+  "bestFor": "Merchandising tasks that depend on several filters at once.",
+  "template": "ListPage",
+  "blockIds": [
+    "ecommerce/products/product-filter-panel",
+    "shared/record-identity-cell",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ecommerce/product-list/filter-sidebar-with-compact-rows",
+  "contract": {
+    "regions": [
+      "Persistent filter panel beside compact product rows. Place result count above the rows and group product identity and attributes within each row."
+    ],
+    "cards": ["Filter panel beside compact separated rows"],
+    "fields": ["Linked identity before attributes and stock"],
+    "actions": ["Page header, filter reset and row links"],
+    "variants": ["Filter sidebar with compact rows"],
+    "slots": ["filters", "count", "rows"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Combine filters and price limit, reset filters, follow a compact row"
+    ],
+    "keyboard": [
+      "Tab through controls in reading order; Enter or Space activates actions."
+    ],
+    "responsive": ["Grid regions stack in source order on narrow screens."]
+  }
+}

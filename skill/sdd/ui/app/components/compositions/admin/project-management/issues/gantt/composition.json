@@ -1,0 +1,41 @@
+{
+  "id": "project-management/issues/gantt",
+  "area": "Project Management",
+  "purpose": "Issues",
+  "name": "Gantt",
+  "bestFor": "Compare issue schedules and inspect their dependencies.",
+  "template": "ListPage",
+  "blockIds": [
+    "shared/calendar-or-timeline-workspace",
+    "shared/dependency-map",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/project-management/issues/gantt",
+  "contract": {
+    "regions": ["schedule", "dependencies"],
+    "fields": [
+      "Issue lanes with week navigation, issue labels and scheduled bars",
+      "Connected issue nodes with critical-path and zoom controls"
+    ],
+    "cards": [
+      "Issue lanes with week navigation, issue labels and scheduled bars",
+      "Connected issue nodes with critical-path and zoom controls"
+    ],
+    "actions": ["Choose a scheduled bar or inspect graph prerequisites."],
+    "variants": [
+      "Bind project records and permitted actions to the schedule, dependencies slots."
+    ],
+    "slots": ["schedule", "dependencies"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Choose a scheduled bar or inspect graph prerequisites."],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

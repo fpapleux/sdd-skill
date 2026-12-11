@@ -1,0 +1,34 @@
+{
+  "id": "ecommerce/product-detail/product-information-and-stock",
+  "area": "Ecommerce",
+  "purpose": "Product detail",
+  "name": "Product information and stock",
+  "bestFor": "Reviewing one product's attributes and current stock by location.",
+  "template": "DetailPage",
+  "blockIds": [
+    "ecommerce/products/product-detail-tabs",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ecommerce/product-detail/product-information-and-stock",
+  "contract": {
+    "regions": [
+      "Identity and status in the header with actions on the right, then tabs. The general-information view places media and titled information cards in the main column, with a stock card beside them. Inside the stock card, the quantity summary sits above location rows."
+    ],
+    "cards": ["Distinct quantity summary card nested in stock card"],
+    "fields": [
+      "Read-only identity and status, location quantities beneath stock total"
+    ],
+    "actions": ["Product header and section tabs"],
+    "variants": ["Product information and stock"],
+    "slots": ["media", "information", "stockSummary", "locations", "activity"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Switch detail tabs and inspect location quantities"],
+    "keyboard": [
+      "Tab through controls in reading order; Enter or Space activates actions."
+    ],
+    "responsive": ["Grid regions stack in source order on narrow screens."]
+  }
+}

@@ -47,6 +47,12 @@ import time
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
+if __package__:
+    from . import ui_theme, ui_theme_editor
+else:
+    import ui_theme
+    import ui_theme_editor
+
 SKILL_DIR = Path(__file__).resolve().parent.parent
 TEMPLATES = SKILL_DIR / "templates"
 UI_DIR = SKILL_DIR / "ui"  # the shipped UI standard: manifest.json, app/, profile/
@@ -1082,7 +1088,7 @@ class Project:
         return {"text": text, "fm": fm, "current": current, "reference": reference,
                 "changed": changed, "approved_level": approved_level}
 
-    def ui_state(self) -> dict:
+    def ui_state(self, *, read_active_theme=False) -> dict:
         """The design against its newest design approval row (REQ-UIK-002, REQ-UIK-003)."""
         record_path, approvals = ui_record_path(self), design_approvals_path(self)
         state = {"has_ui": record_path.exists(), "rows": [], "problem": None, "record": None,
@@ -1115,7 +1121,9 @@ class Project:
         theme = f"{record['folder']}/design/theme.css"
         if not (self.root / theme).is_file():
             state["problem"] = f"the design profile is missing ({theme})"
-        state["fingerprint"] = design_fingerprint(design_entries(self, record))
+        if read_active_theme and not state["problem"]:
+            state["theme_bytes"] = read_theme_file(self.root / theme, theme)
+        state["fingerprint"] = design_fingerprint(design_entries(self, record, state.get("theme_bytes")))
         state["drift"] = state["fingerprint"] != state["reference"]
         if state["drift"]:
             state["items"] = drift_items(self, record, state["reference"])
@@ -3393,7 +3401,7 @@ def component_command(template: str, prefix: str) -> str:
 JUNIT_OUTCOMES = {"failure": "failed", "error": "error", "skipped": "skipped"}
 
 
-def write_atomic(path: Path, text: str | bytes):
+def write_atomic(path: Path, text: str | bytes, *, before_replace=None):
     """Write the whole file or nothing: a temporary file in the same folder, then os.replace.
     Bytes are written as given (binary mode)."""
     fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
@@ -3411,7 +3419,12 @@ def write_atomic(path: Path, text: str | bytes):
             os.umask(umask)
             mode = 0o666 & ~umask
         os.chmod(tmp, mode)
+        replacement = None
+        if before_replace is not None:
+            replacement = os.stat(tmp)
+            before_replace()
         os.replace(tmp, path)
+        return replacement
     except BaseException:
         with contextlib.suppress(OSError):
             os.unlink(tmp)
@@ -3898,6 +3911,50 @@ def cmd_defect_close(project: Project, args) -> int:
 
 # ---------------------------------------------------------------- ui (REQ-UIK)
 
+THEME_PATH = "design/theme.css"
+
+
+def read_theme_file(path: Path, label: str) -> bytes:
+    try:
+        return path.read_bytes()
+    except OSError as exc:
+        raise SddError(f"cannot read {label}: {exc.strerror or exc}") from exc
+
+
+def parse_theme_file(data: bytes, label: str, defaults=None, *, migrate=False):
+    try:
+        css = data.decode("utf-8")
+        return ui_theme.starter(css) if defaults is None else ui_theme.read(css, defaults, migrate=migrate)
+    except (UnicodeDecodeError, ui_theme.ThemeError, RecursionError) as exc:
+        raise SddError(f"incompatible theme {label}: {exc}") from exc
+
+
+def read_theme_starter():
+    label = "profile/theme.css"
+    data = read_theme_file(UI_DIR / label, label)
+    return data, parse_theme_file(data, label)
+
+
+@contextlib.contextmanager
+def ui_write_lock(project: Project):
+    """Serialize SDD UI writers using a stable filesystem object per project."""
+    if os.name == "nt":
+        import msvcrt
+        # The constitution is not replaced by UI writes. Lock a byte in it
+        # without modifying the file or leaving a lock artifact behind.
+        with project.constitution.open("r+b") as handle:
+            msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+            yield
+    else:
+        import fcntl
+        fd = os.open(project.specs, os.O_RDONLY)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            yield
+        finally:
+            os.close(fd)
+
+
 def ui_record_path(project: Project) -> Path:
     return project.specs / "ui.json"
 
@@ -3996,7 +4053,7 @@ def never_counts(rel: str, shipped: dict) -> bool:
             or bool(UI_JUNK.fullmatch(name)))
 
 
-def design_entries(project: Project, record: dict) -> dict:
+def design_entries(project: Project, record: dict, theme_bytes=None) -> dict:
     """What the design fingerprint covers: {project path: bytes, or None for a removed shipped file}."""
     folder = record["folder"]
     web = project.root / folder
@@ -4007,7 +4064,8 @@ def design_entries(project: Project, record: dict) -> dict:
         rel = path.relative_to(web).as_posix()
         if rel not in shipped and rel != "design/approved.json" \
                 and (rel in kept or not never_counts(rel, record["bases"])):
-            entries[f"{folder}/{rel}"] = path.read_bytes()
+            entries[f"{folder}/{rel}"] = (theme_bytes if rel == THEME_PATH and theme_bytes is not None
+                                          else path.read_bytes())
     for rel in shipped_changes(project, record):
         path = web / rel
         entries[f"{folder}/{rel}"] = path.read_bytes() if path.is_file() else None
@@ -4102,7 +4160,11 @@ def clear_staging(project: Project):
 
 def cmd_ui_setup(project: Project, args) -> int:
     project.require_init()  # set-up's first refusal: not initialized
-    folder = args.folder
+    with ui_write_lock(project):
+        return setup_ui_locked(project, args.folder)
+
+
+def setup_ui_locked(project: Project, folder: str) -> int:
     if not folder:
         raise SddError("a folder is required: sdd.py ui setup <folder>")
     if ui_record_path(project).exists():
@@ -4121,7 +4183,7 @@ def cmd_ui_setup(project: Project, args) -> int:
     app = staging / "app"
     shown = Path(folder).as_posix()
     sources = [(UI_DIR / "app" / rel, rel) for rel in sorted(files)]
-    sources.append((UI_DIR / "profile" / "theme.css", "design/theme.css"))
+    theme_bytes, _ = read_theme_starter()
     written, was_empty, moved, current = [], target.is_dir(), False, ""
     try:
         current = "specs/.sdd/ui-staging"
@@ -4132,6 +4194,10 @@ def cmd_ui_setup(project: Project, args) -> int:
             current = f"{shown}/{rel}"
             copy_file(source, app / rel)
             written.append(rel)
+        current = f"{shown}/{THEME_PATH}"
+        (app / THEME_PATH).parent.mkdir(parents=True, exist_ok=True)
+        (app / THEME_PATH).write_bytes(theme_bytes)
+        written.append(THEME_PATH)
         current = shown
         if was_empty:
             target.rmdir()  # an empty folder: the staged app takes its place
@@ -4202,6 +4268,8 @@ def undo_staging(project: Project):
         journal = json.loads(journal_path.read_text(encoding="utf-8"))
         record = ui_record_path(project)
         done = record.is_file() and record.read_text(encoding="utf-8") == journal["record"]
+        if done and "previous_record_inode" in journal:
+            done = record.stat().st_ino != journal["previous_record_inode"]
         for entry in [] if done else reversed(journal["entries"]):
             target, backup = project.root / entry["path"], staging / "backup" / entry["path"]
             if backup.exists():
@@ -4212,7 +4280,7 @@ def undo_staging(project: Project):
     clear_staging(project)
 
 
-def apply_update(project: Project, folder: str, writes: list, record: dict):
+def apply_update(project: Project, folder: str, writes: list, record: dict, theme_bytes=None):
     """Stage each new file, then swap: each replaced file goes to backup/ first, listed in journal.json;
     specs/ui.json is written last. An OSError undoes the swap: the project is unchanged."""
     web, staging = project.root / folder, ui_staging(project)
@@ -4223,7 +4291,16 @@ def apply_update(project: Project, folder: str, writes: list, record: dict):
         for rel in writes:
             current = f"{folder}/{rel}"
             copy_file(UI_DIR / "app" / rel, staging / "new" / rel)
+        if theme_bytes is not None:
+            current = f"{folder}/{THEME_PATH}"
+            staged_theme = staging / "new" / THEME_PATH
+            staged_theme.parent.mkdir(parents=True, exist_ok=True)
+            write_atomic(staged_theme, theme_bytes)
+            staged_theme.chmod((web / THEME_PATH).stat().st_mode & 0o7777)
+            writes = [*writes, THEME_PATH]
         journal = {"record": json.dumps(record, indent=2, sort_keys=True) + "\n", "entries": []}
+        if ui_record_path(project).read_text(encoding="utf-8") == journal["record"]:
+            journal["previous_record_inode"] = ui_record_path(project).stat().st_ino
         for rel in writes:
             current = f"{folder}/{rel}"
             target, backup = web / rel, staging / "backup" / f"{folder}/{rel}"
@@ -4245,10 +4322,86 @@ def apply_update(project: Project, folder: str, writes: list, record: dict):
         clear_staging(project)
 
 
+THEME_EDITOR_PATH = "design/theme-editor.html"
+
+
+def theme_editor_server(project):
+    """Preflight the active profile and bind the local service without reading stock hashes."""
+    project.require_init()
+    error = ui_theme_editor.EditorError
+    record_path = ui_record_path(project)
+
+    def folder_from_record():
+        try:
+            data, _ = files.read(record_path)
+            record = json.loads(data)
+            if not ui_record_shaped(record):
+                raise ValueError("not a UI record")
+            return record["folder"]
+        except (ValueError, RecursionError) as exc:
+            raise error(500, "read", "cannot read specs/ui.json: invalid UI record") from exc
+
+    def verify_record():
+        if folder_from_record() != folder:
+            raise ui_theme_editor.changed_path("configured UI folder")
+
+    @contextlib.contextmanager
+    def transaction():
+        try:
+            files.verify_directories()
+            transaction_guard = ui_write_lock(project)
+            with transaction_guard:
+                files.verify_directories()
+                recovering = (ui_staging(project) / "journal.json").is_file()
+                undo_staging(project)
+                yield recovering
+        except OSError as exc:
+            raise error(500, "write", f"could not access the UI files: {exc.strerror or exc}") from exc
+
+    try:
+        files = ui_theme_editor.ProjectFiles(project.root)
+        with transaction():
+            if not record_path.exists():
+                raise SddError("no UI is set up: sdd.py ui setup <folder>")
+            folder = folder_from_record()
+            files.configure(folder, THEME_PATH, THEME_EDITOR_PATH)
+            _, defaults = read_theme_starter()
+
+            def parse(css, label):
+                try:
+                    data = css.encode("utf-8") if isinstance(css, str) else css
+                    return parse_theme_file(data, label, defaults)
+                except (SddError, UnicodeEncodeError) as exc:
+                    raise error(422, "invalid", str(exc)) from exc
+
+            session = ui_theme_editor.ThemeSession(files, transaction, parse,
+                                                      lambda *args, **kwargs: write_atomic(*args, **kwargs),
+                                                      verify_record)
+        return ui_theme_editor.ThemeServer(session)
+    except (OSError, ui_theme_editor.EditorError) as exc:
+        raise SddError(str(exc)) from exc
+
+
+def cmd_ui_theme(project: Project, args) -> int:
+    with theme_editor_server(project) as server:
+        print(f"Theme editor: {server.origin}/#{server.secret}", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+    return 0
+
+
 def cmd_ui_update(project: Project, args) -> int:
     project.require_init()
+    lock = ui_write_lock(project)
+    with lock:
+        return update_ui_locked(project)
+
+
+def update_ui_locked(project: Project) -> int:
     undo_staging(project)  # a leftover of a killed run, before anything is read
-    state = project.ui_state()
+    state = project.ui_state(read_active_theme=True)
     if not state["has_ui"] and not state["rows"]:  # REQ-UIK-005.N3, before the drift check
         raise SddError("no UI is set up: sdd.py ui setup <folder>")
     if state["drift"]:  # REQ-UIK-005: the drift check runs first, even at the current version
@@ -4257,13 +4410,20 @@ def cmd_ui_update(project: Project, args) -> int:
     version, files = load_standard()
     if version_key(version) < version_key(record["version"]):
         raise SddError(f"installed standard {version} is older than {record['version']}: update SDD first")
-    if version == record["version"] and files == record["bases"]:  # both, or it is an update
+    folder = record["folder"]
+    _, defaults = read_theme_starter()
+    original_theme = state["theme_bytes"]
+    theme = parse_theme_file(original_theme, f"{folder}/{THEME_PATH}", defaults, migrate=True)
+    migrated = theme.source.encode("utf-8")
+    theme_changed = migrated != original_theme
+    if version == record["version"] and files == record["bases"] and not theme_changed:
         print(f"ui update: already up to date (standard {version})")
         return 0
-    folder = record["folder"]
     writes, review, kept, lines = update_outcomes(record, project.root / folder, files)
+    if theme_changed:
+        lines.append(("merged", THEME_PATH, "added missing theme defaults"))
     new_record = dict(record, version=version, bases=files, kept=kept, review=review)
-    apply_update(project, folder, writes, new_record)
+    apply_update(project, folder, writes, new_record, migrated if theme_changed else None)
     print(f"ui update: standard {record['version']} -> {version} in {folder}")
     for outcome, rel, note in lines:
         print(f"  {outcome} {folder}/{rel}" + (f" ({note})" if note else ""))
@@ -4696,6 +4856,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_ui_setup)
     p = ui.add_parser("update", help="bring the shipped files to the installed standard, keeping the project's edits")
     p.set_defaults(func=cmd_ui_update)
+    p = ui.add_parser("theme", help="open the local theme editor for the configured UI")
+    p.set_defaults(func=cmd_ui_theme)
 
     p = sub.add_parser("defect", help="record a defect in specs/defects.md")
     defect = p.add_subparsers(dest="defect_command", required=True)

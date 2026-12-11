@@ -1,0 +1,9 @@
+{
+  "name": "Selection inspector",
+  "contains": "Titled property groups and fields for the current selection",
+  "bestFor": "Editing properties beside the selected item",
+  "id": "shared/selection-inspector",
+  "entry": "index.tsx",
+  "placement": "Place the selected item’s property fields beside its working surface.",
+  "areas": ["Workspaces"]
+}

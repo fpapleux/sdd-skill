@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/products/product-variant-editor",
+  "name": "Product variant editor",
+  "contains": "Repeating option and value controls, price and quantity fields, and row actions",
+  "bestFor": "Managing SKU variants with different attributes, prices, or quantities",
+  "placement": "Repeating editable records below media or in the variants step.",
+  "areas": ["Ecommerce"],
+  "entry": "index.tsx"
+}

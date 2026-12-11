@@ -1,0 +1,44 @@
+{
+  "id": "payment-processor/developers/payment-workflow",
+  "area": "Payment Processor",
+  "purpose": "Developers",
+  "name": "Payment workflow",
+  "bestFor": "Inspect a test payment as it passes through authorization and settlement.",
+  "template": "DashboardPage",
+  "blockIds": [
+    "shared/run-and-approval-status",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/payment-processor/developers/payment-workflow",
+  "contract": {
+    "regions": ["workflow", "context"],
+    "fields": [
+      "Ordered stages with a simulated approval action",
+      "Selected event identity, status, result and payment reference"
+    ],
+    "cards": [
+      "Ordered stages with a simulated approval action",
+      "Selected event identity, status, result and payment reference"
+    ],
+    "actions": [
+      "Select a stage or approve the pending test authorization to update its event and settlement status."
+    ],
+    "variants": [
+      "Bind project records and permitted actions to the workflow, context slots."
+    ],
+    "slots": ["workflow", "context"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Select a stage or approve the pending test authorization to update its event and settlement status."
+    ],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

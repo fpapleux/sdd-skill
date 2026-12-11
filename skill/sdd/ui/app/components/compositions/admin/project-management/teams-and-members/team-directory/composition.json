@@ -1,0 +1,44 @@
+{
+  "id": "project-management/teams-and-members/team-directory",
+  "area": "Project Management",
+  "purpose": "Teams And Members",
+  "name": "Team directory",
+  "bestFor": "Select a team to read its roster and each member’s assignment.",
+  "template": "ListPage",
+  "blockIds": [
+    "shared/selection-and-detail-panes",
+    "shared/list-toolbar",
+    "shared/record-card",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/project-management/teams-and-members/team-directory",
+  "contract": {
+    "regions": ["directory"],
+    "fields": [
+      "Team selection beside member identities, roles and assigned counts"
+    ],
+    "cards": [
+      "Team selection beside member identities, roles and assigned counts"
+    ],
+    "actions": [
+      "Select Studio tools to replace the roster beside the team list."
+    ],
+    "variants": [
+      "Bind project records and permitted actions to the directory slots."
+    ],
+    "slots": ["directory"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Select Studio tools to replace the roster beside the team list."
+    ],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

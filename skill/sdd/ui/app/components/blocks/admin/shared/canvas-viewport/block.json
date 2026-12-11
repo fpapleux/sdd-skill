@@ -1,0 +1,9 @@
+{
+  "name": "Canvas viewport",
+  "contains": "Primary working surface, selection and navigation affordances, zoom",
+  "bestFor": "Editing visual, media, and 3D work",
+  "id": "shared/canvas-viewport",
+  "entry": "index.tsx",
+  "placement": "Keep selectable project content and viewport zoom together.",
+  "areas": ["Workspaces"]
+}

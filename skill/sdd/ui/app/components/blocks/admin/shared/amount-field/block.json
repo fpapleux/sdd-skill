@@ -1,0 +1,9 @@
+{
+  "id": "shared/amount-field",
+  "name": "Amount field",
+  "contains": "Label, currency indicator, input, and optional help",
+  "bestFor": "Pricing, billing, and other currency entry",
+  "placement": "Inside the pricing card, next to related amounts.",
+  "areas": ["Admin"],
+  "entry": "index.tsx"
+}

@@ -1,0 +1,46 @@
+{
+  "id": "payment-processor/dashboard/account-overview",
+  "area": "Payment Processor",
+  "purpose": "Dashboard",
+  "name": "Account overview",
+  "bestFor": "Monitor available funds, processing volume and payment-method mix.",
+  "template": "DashboardPage",
+  "blockIds": [
+    "shared/kpi-strip",
+    "shared/comparison-chart-card",
+    "shared/breakdown-card",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/payment-processor/dashboard/account-overview",
+  "contract": {
+    "regions": ["balances", "volume", "methods"],
+    "fields": [
+      "Metric cards for Available balance, In transit, Pending fees",
+      "Processing volume with period control and current/prior series",
+      "Payment methods by Card, Bank transfer, Wallet"
+    ],
+    "cards": [
+      "Metric cards for Available balance, In transit, Pending fees",
+      "Processing volume with period control and current/prior series",
+      "Payment methods by Card, Bank transfer, Wallet"
+    ],
+    "actions": ["Select a volume comparison period to update chart totals."],
+    "variants": [
+      "Bind project records and permitted actions to the balances, volume, methods slots."
+    ],
+    "slots": ["balances", "volume", "methods"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Select a volume comparison period to update chart totals."
+    ],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

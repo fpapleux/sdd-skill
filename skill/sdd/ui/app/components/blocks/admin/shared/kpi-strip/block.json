@@ -1,0 +1,9 @@
+{
+  "id": "shared/kpi-strip",
+  "entry": "index.tsx",
+  "placement": "First row under the dashboard header.",
+  "areas": ["Admin screens"],
+  "name": "KPI strip",
+  "contains": "Metric labels and values, comparison period and delta",
+  "bestFor": "Showing headline measures before charts or a list"
+}

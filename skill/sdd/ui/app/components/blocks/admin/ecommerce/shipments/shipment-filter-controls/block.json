@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/shipments/shipment-filter-controls",
+  "entry": "index.tsx",
+  "placement": "Collection choices above the queue toolbar.",
+  "areas": ["Ecommerce"],
+  "name": "Shipment filter controls",
+  "contains": "Status tabs, search, date and service filters, and advanced filter controls",
+  "bestFor": "Narrowing a shipment queue by service or delivery state"
+}

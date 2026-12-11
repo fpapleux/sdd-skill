@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/products/inventory-card",
+  "name": "Inventory card",
+  "contains": "Product image, SKU, status and channel badges, prices, stock, and actions",
+  "bestFor": "Comparing inventory at a glance in a grid",
+  "placement": "Grid card with media first and local actions last.",
+  "areas": ["Ecommerce"],
+  "entry": "index.tsx"
+}

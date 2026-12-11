@@ -1,0 +1,9 @@
+{
+  "name": "Artifact pane",
+  "contains": "Document, preview, code or terminal, with tabs, copy or expand controls",
+  "bestFor": "Working with artifacts alongside a conversation",
+  "id": "shared/artifact-pane",
+  "entry": "index.tsx",
+  "placement": "Keep representation controls above the active preview.",
+  "areas": ["AI Chat App"]
+}

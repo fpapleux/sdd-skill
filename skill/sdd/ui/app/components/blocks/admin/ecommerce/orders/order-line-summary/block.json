@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/orders/order-line-summary",
+  "entry": "index.tsx",
+  "placement": "Persistent total card beside the order editor or above payment terms.",
+  "areas": ["Ecommerce"],
+  "name": "Order line summary",
+  "contains": "Line-item rows, quantities, prices, and a totals section",
+  "bestFor": "Reviewing a draft order or explaining a finalized total"
+}

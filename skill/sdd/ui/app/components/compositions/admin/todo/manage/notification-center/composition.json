@@ -1,0 +1,33 @@
+{
+  "id": "todo/manage/notification-center",
+  "area": "Todo",
+  "purpose": "Manage",
+  "name": "notification center",
+  "bestFor": "Filter task notifications and clear unread messages.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/todo/manage/notification-center",
+  "contract": {
+    "regions": ["messages"],
+    "cards": ["Message identity, context, read status and local action"],
+    "fields": ["Message identity, context, read status and local action"],
+    "actions": ["Mark a notification read and inspect the unread filter."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["messages"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Mark a notification read and inspect the unread filter."],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "id": "payment-processor/subscriptions/plan-detail",
+  "area": "Payment Processor",
+  "purpose": "Subscriptions",
+  "name": "Plan detail",
+  "bestFor": "Review Studio monthly subscribers, transactions, discounts and activity.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/detail-navigation",
+    "shared/list-toolbar",
+    "shared/results-table",
+    "shared/event-timeline",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/payment-processor/subscriptions/plan-detail",
+  "contract": {
+    "regions": ["summary", "details"],
+    "fields": [
+      "Studio monthly with Price, Status, Billing",
+      "Tabs for Transactions, Subscribers, Discounts, Activity"
+    ],
+    "cards": [
+      "Studio monthly with Price, Status, Billing",
+      "Tabs for Transactions, Subscribers, Discounts, Activity"
+    ],
+    "actions": ["Change detail tabs to inspect plan-specific records."],
+    "variants": [
+      "Bind project records and permitted actions to the summary, details slots."
+    ],
+    "slots": ["summary", "details"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Change detail tabs to inspect plan-specific records."],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

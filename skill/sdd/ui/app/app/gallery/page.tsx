@@ -12,6 +12,7 @@ import { FeedbackDemos, NavigationDemos, OverlayDemos } from "./_demos/overlays"
 import { LayoutDemos, PatternDemos } from "./_demos/patterns"
 
 const templates = [
+  { title: "Admin compositions", href: "/gallery/admin" },
   { title: "List", href: "/gallery/templates/list" },
   { title: "Detail", href: "/gallery/templates/detail" },
   { title: "Form", href: "/gallery/templates/form" },

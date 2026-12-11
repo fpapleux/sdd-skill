@@ -1,0 +1,48 @@
+{
+  "id": "ai-chat-app/documents-and-research/authoring-workspace",
+  "area": "AI Chat App",
+  "purpose": "Documents And Research",
+  "name": "Authoring workspace",
+  "bestFor": "Write with conversation context and review draft versions.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/version-and-change-review",
+    "shared/message-thread",
+    "shared/composer",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ai-chat-app/documents-and-research/authoring-workspace",
+  "contract": {
+    "regions": ["editor", "revisions", "transcript", "prompt"],
+    "cards": [
+      "Editable document body",
+      "Revision picker, previous and current text, restore action",
+      "Chronological author, timestamp and message transcript",
+      "Prompt followed by model, context and submit controls"
+    ],
+    "fields": [
+      "Editable document body",
+      "Revision picker, previous and current text, restore action",
+      "Chronological author, timestamp and message transcript",
+      "Prompt followed by model, context and submit controls"
+    ],
+    "actions": ["Edit the document, restore a revision or ask a follow-up."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["editor", "revisions", "transcript", "prompt"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Edit the document, restore a revision or ask a follow-up."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

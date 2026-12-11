@@ -1,0 +1,40 @@
+{
+  "id": "project-management/dashboard/program-overview",
+  "area": "Project Management",
+  "purpose": "Dashboard",
+  "name": "Program overview",
+  "bestFor": "See how dated work aligns with the current project milestone.",
+  "template": "DashboardPage",
+  "blockIds": [
+    "shared/calendar-or-timeline-workspace",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/project-management/dashboard/program-overview",
+  "contract": {
+    "regions": ["issueMap", "project"],
+    "fields": [
+      "Program schedule with week navigation, issue labels and scheduled bars",
+      "Field atlas with Status, Contributors, Target, Current milestone"
+    ],
+    "cards": [
+      "Program schedule with week navigation, issue labels and scheduled bars",
+      "Field atlas with Status, Contributors, Target, Current milestone"
+    ],
+    "actions": ["Select a scheduled issue or move between weeks."],
+    "variants": [
+      "Bind project records and permitted actions to the issueMap, project slots."
+    ],
+    "slots": ["issueMap", "project"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Select a scheduled issue or move between weeks."],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

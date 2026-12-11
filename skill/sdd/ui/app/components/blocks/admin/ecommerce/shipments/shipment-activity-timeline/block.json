@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/shipments/shipment-activity-timeline",
+  "entry": "index.tsx",
+  "placement": "Activity region below operational summaries.",
+  "areas": ["Ecommerce"],
+  "name": "Shipment activity timeline",
+  "contains": "Timestamped updates, location labels, and event descriptions",
+  "bestFor": "Reviewing handoffs, scans, and delivery exceptions"
+}

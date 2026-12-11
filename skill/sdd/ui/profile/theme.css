@@ -9,6 +9,199 @@
  * Starter values: shadcn base color "mist", style "base-nova".
  */
 
+/* Value types apply to each declaration of the key. */
+/* @sdd-type --font-sans font-family */
+/* @sdd-type --font-heading font-family */
+/* @sdd-type --font-mono font-family */
+/* @sdd-type --radius length */
+/* @sdd-type --page-narrow length */
+/* @sdd-type --page-default length */
+/* @sdd-type --page-wide length */
+/* @sdd-type --page-gutter length */
+/* @sdd-type --page-gutter-wide length */
+/* @sdd-type --page-block length */
+/* @sdd-type --gap-sm length */
+/* @sdd-type --gap-md length */
+/* @sdd-type --gap-lg length */
+/* @sdd-type --section-gap length */
+/* @sdd-type --type-display length */
+/* @sdd-type --type-title length */
+/* @sdd-type --type-heading length */
+/* @sdd-type --type-subheading length */
+/* @sdd-type --type-lg length */
+/* @sdd-type --type-md length */
+/* @sdd-type --type-sm length */
+/* @sdd-type --heading-weight number */
+/* @sdd-type --background color */
+/* @sdd-type --foreground color */
+/* @sdd-type --card color */
+/* @sdd-type --card-foreground color */
+/* @sdd-type --popover color */
+/* @sdd-type --popover-foreground color */
+/* @sdd-type --primary color */
+/* @sdd-type --primary-foreground color */
+/* @sdd-type --secondary color */
+/* @sdd-type --secondary-foreground color */
+/* @sdd-type --muted color */
+/* @sdd-type --muted-foreground color */
+/* @sdd-type --accent color */
+/* @sdd-type --accent-foreground color */
+/* @sdd-type --destructive color */
+/* @sdd-type --border color */
+/* @sdd-type --input color */
+/* @sdd-type --ring color */
+/* @sdd-type --chart-1 color */
+/* @sdd-type --chart-2 color */
+/* @sdd-type --chart-3 color */
+/* @sdd-type --chart-4 color */
+/* @sdd-type --chart-5 color */
+/* @sdd-type --sidebar color */
+/* @sdd-type --sidebar-foreground color */
+/* @sdd-type --sidebar-primary color */
+/* @sdd-type --sidebar-primary-foreground color */
+/* @sdd-type --sidebar-accent color */
+/* @sdd-type --sidebar-accent-foreground color */
+/* @sdd-type --sidebar-border color */
+/* @sdd-type --sidebar-ring color */
+/* @sdd-type --shadow-xs shadow */
+/* @sdd-type --shadow-sm shadow */
+/* @sdd-type --shadow-md shadow */
+/* @sdd-type --shadow-lg shadow */
+/* @sdd-type --space-unit length */
+/* @sdd-type --body-size length */
+/* @sdd-type --border-width length */
+/* @sdd-type --border-strong length */
+/* @sdd-type --border-heavy length */
+/* @sdd-type --outline-width length */
+/* @sdd-type --focus-width length */
+/* @sdd-type --ring-width length */
+/* @sdd-type --ring-width-strong length */
+/* @sdd-type --outline-offset length */
+/* @sdd-type --corner-xs length */
+/* @sdd-type --corner-compact length */
+/* @sdd-type --corner-sm length */
+/* @sdd-type --corner-md length */
+/* @sdd-type --corner-lg length */
+/* @sdd-type --corner-xl length */
+/* @sdd-type --corner-2xl length */
+/* @sdd-type --corner-3xl length */
+/* @sdd-type --corner-4xl length */
+/* @sdd-type --button-corner-xs length */
+/* @sdd-type --button-corner-sm length */
+/* @sdd-type --corner-slider length */
+/* @sdd-type --card-inset length */
+/* @sdd-type --card-inset-small length */
+/* @sdd-type --border-fine length */
+/* @sdd-type --popout-gutter length */
+/* @sdd-type --workspace-placeholder-width length */
+/* @sdd-type --workspace-placeholder-height length */
+/* @sdd-type --spacing-fine length */
+/* @sdd-type --line-decoration-offset-3 length */
+/* @sdd-type --line-decoration-offset-4 length */
+/* @sdd-type --backdrop-blur length */
+/* @sdd-type --chart-line-width length */
+/* @sdd-type --drawing-outline-width length */
+/* @sdd-type --drawing-heavy-width length */
+/* @sdd-type --action-focus-width length */
+/* @sdd-type --card-ring-width length */
+/* @sdd-type --size-xs length */
+/* @sdd-type --size-sm length */
+/* @sdd-type --size-base length */
+/* @sdd-type --size-lg length */
+/* @sdd-type --size-xl length */
+/* @sdd-type --size-2xl length */
+/* @sdd-type --size-3xl length */
+/* @sdd-type --size-4xl length */
+/* @sdd-type --size-5xl length */
+/* @sdd-type --size-6xl length */
+/* @sdd-type --size-7xl length */
+/* @sdd-type --size-8xl length */
+/* @sdd-type --size-9xl length */
+/* @sdd-type --button-text-small length */
+/* @sdd-type --size-caption length */
+/* @sdd-type --size-relative-small length */
+/* @sdd-type --letterspace-tighter length */
+/* @sdd-type --letterspace-tight length */
+/* @sdd-type --letterspace-normal length */
+/* @sdd-type --letterspace-wide length */
+/* @sdd-type --letterspace-wider length */
+/* @sdd-type --letterspace-widest length */
+/* @sdd-type --body-weight number */
+/* @sdd-type --weight-thin number */
+/* @sdd-type --weight-extralight number */
+/* @sdd-type --weight-light number */
+/* @sdd-type --weight-normal number */
+/* @sdd-type --weight-medium number */
+/* @sdd-type --weight-semibold number */
+/* @sdd-type --weight-bold number */
+/* @sdd-type --weight-extrabold number */
+/* @sdd-type --weight-black number */
+/* @sdd-type --line-none number */
+/* @sdd-type --line-tight number */
+/* @sdd-type --line-snug number */
+/* @sdd-type --line-normal number */
+/* @sdd-type --line-relaxed number */
+/* @sdd-type --line-loose number */
+/* @sdd-type --size-line-xs number */
+/* @sdd-type --size-line-sm number */
+/* @sdd-type --size-line-base number */
+/* @sdd-type --size-line-lg number */
+/* @sdd-type --size-line-xl number */
+/* @sdd-type --size-line-2xl number */
+/* @sdd-type --size-line-3xl number */
+/* @sdd-type --size-line-4xl number */
+/* @sdd-type --body-alignment alignment */
+/* @sdd-type --heading-alignment alignment */
+/* @sdd-type --action-background color */
+/* @sdd-type --action-foreground color */
+/* @sdd-type --action-hover-background color */
+/* @sdd-type --action-focus-border color */
+/* @sdd-type --action-focus-ring color */
+/* @sdd-type --card-ring color */
+/* @sdd-type --overlay color */
+/* @sdd-type --slider-thumb color */
+/* @sdd-type --opacity-5 number */
+/* @sdd-type --opacity-10 number */
+/* @sdd-type --opacity-20 number */
+/* @sdd-type --opacity-30 number */
+/* @sdd-type --opacity-40 number */
+/* @sdd-type --opacity-50 number */
+/* @sdd-type --opacity-60 number */
+/* @sdd-type --opacity-70 number */
+/* @sdd-type --opacity-80 number */
+/* @sdd-type --opacity-90 number */
+/* @sdd-type --action-disabled-opacity number */
+/* @sdd-type --shadow-2xs shadow */
+/* @sdd-type --shadow-xl shadow */
+/* @sdd-type --shadow-2xl shadow */
+/* @sdd-type --shadow-sidebar shadow */
+
+/* @sdd-type --measure-3xs length */
+/* @sdd-type --measure-2xs length */
+/* @sdd-type --measure-xs length */
+/* @sdd-type --measure-sm length */
+/* @sdd-type --measure-md length */
+/* @sdd-type --measure-lg length */
+/* @sdd-type --measure-xl length */
+/* @sdd-type --measure-2xl length */
+/* @sdd-type --measure-3xl length */
+/* @sdd-type --measure-4xl length */
+/* @sdd-type --measure-5xl length */
+/* @sdd-type --measure-6xl length */
+/* @sdd-type --measure-7xl length */
+/* @sdd-type --sidebar-size length */
+/* @sdd-type --sidebar-size-mobile length */
+/* @sdd-type --sidebar-size-icon length */
+/* @sdd-type --switch-height length */
+/* @sdd-type --switch-height-small length */
+/* @sdd-type --switch-width length */
+/* @sdd-type --switch-width-small length */
+/* @sdd-type --input-addon-corner length */
+/* @sdd-type --input-addon-overlap length */
+/* @sdd-type --input-key-overlap length */
+/* @sdd-type --bubble-tint color */
+/* @sdd-type --bubble-hover-tint color */
+
 :root {
   /* Fonts. Self-host or load a web font and name it first in the list. */
   --font-sans:
@@ -84,6 +277,8 @@
 
 .dark {
   /* Colors: dark mode (mist). */
+  --bubble-tint: oklch(from var(--primary) 0.3 calc(c * 0.4) h);
+  --bubble-hover-tint: oklch(from var(--primary) 0.35 calc(c * 0.5) h);
   --background: oklch(0.148 0.004 228.8);
   --foreground: oklch(0.987 0.002 197.1);
   --card: oklch(0.218 0.008 223.9);
@@ -124,4 +319,147 @@
   --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
   --shadow-lg:
     0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+
+  /* Spacing and surface geometry. */
+  --space-unit: .25rem;
+  --body-size: 1rem;
+  --border-width: 1px;
+  --border-strong: 2px;
+  --border-heavy: 4px;
+  --outline-width: 1px;
+  --focus-width: 3px;
+  --ring-width: 1px;
+  --ring-width-strong: 2px;
+  --outline-offset: 0px;
+  --corner-xs: 2px;
+  --corner-compact: 4px;
+  --corner-sm: calc(var(--radius) * 0.6);
+  --corner-md: calc(var(--radius) * 0.8);
+  --corner-lg: var(--radius);
+  --corner-xl: calc(var(--radius) * 1.4);
+  --corner-2xl: calc(var(--radius) * 1.8);
+  --corner-3xl: calc(var(--radius) * 2.2);
+  --corner-4xl: calc(var(--radius) * 2.6);
+  --button-corner-xs: min(var(--corner-md), 10px);
+  --button-corner-sm: min(var(--corner-md), 12px);
+  --corner-slider: calc(var(--radius) - 3px);
+  --card-inset: calc(var(--space-unit) * 4);
+  --card-inset-small: calc(var(--space-unit) * 3);
+  --border-fine: 1.5px;
+  --popout-gutter: calc(var(--space-unit) * 8);
+  --workspace-placeholder-width: 12rem;
+  --workspace-placeholder-height: .6rem;
+  --spacing-fine: 1px;
+  --line-decoration-offset-3: 3px;
+  --line-decoration-offset-4: 4px;
+  --backdrop-blur: 4px;
+  --chart-line-width: 2px;
+  --drawing-outline-width: 1.5px;
+  --drawing-heavy-width: 5px;
+  --action-focus-width: var(--focus-width);
+  --card-ring-width: var(--ring-width);
+
+  /* Typography. */
+  --size-xs: .75rem;
+  --size-sm: .875rem;
+  --size-base: 1rem;
+  --size-lg: 1.125rem;
+  --size-xl: 1.25rem;
+  --size-2xl: 1.5rem;
+  --size-3xl: 1.875rem;
+  --size-4xl: 2.25rem;
+  --size-5xl: 3rem;
+  --size-6xl: 3.75rem;
+  --size-7xl: 4.5rem;
+  --size-8xl: 6rem;
+  --size-9xl: 8rem;
+  --button-text-small: .8rem;
+  --size-caption: .625rem;
+  --size-relative-small: .8em;
+  --letterspace-tighter: -.05em;
+  --letterspace-tight: -.025em;
+  --letterspace-normal: 0em;
+  --letterspace-wide: .025em;
+  --letterspace-wider: .05em;
+  --letterspace-widest: .1em;
+  --body-weight: var(--weight-normal);
+  --weight-thin: 100;
+  --weight-extralight: 200;
+  --weight-light: 300;
+  --weight-normal: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-extrabold: 800;
+  --weight-black: 900;
+  --line-none: 1;
+  --line-tight: 1.25;
+  --line-snug: 1.375;
+  --line-normal: 1.5;
+  --line-relaxed: 1.625;
+  --line-loose: 2;
+  --size-line-xs: calc(1 / .75);
+  --size-line-sm: calc(1.25 / .875);
+  --size-line-base: 1.5;
+  --size-line-lg: calc(1.75 / 1.125);
+  --size-line-xl: calc(1.75 / 1.25);
+  --size-line-2xl: calc(2 / 1.5);
+  --size-line-3xl: calc(2.25 / 1.875);
+  --size-line-4xl: calc(2.5 / 2.25);
+  --body-alignment: start;
+  --heading-alignment: start;
+
+  /* Button, card and overlay roles. */
+  --action-background: var(--primary);
+  --action-foreground: var(--primary-foreground);
+  --action-hover-background: color-mix(in oklab, var(--action-background) 80%, transparent);
+  --action-focus-border: var(--ring);
+  --action-focus-ring: color-mix(in oklab, var(--ring) 50%, transparent);
+  --card-ring: color-mix(in oklab, var(--foreground) 10%, transparent);
+  --overlay: black;
+  --slider-thumb: white;
+  --opacity-5: .05;
+  --opacity-10: .1;
+  --opacity-20: .2;
+  --opacity-30: .3;
+  --opacity-40: .4;
+  --opacity-50: .5;
+  --opacity-60: .6;
+  --opacity-70: .7;
+  --opacity-80: .8;
+  --opacity-90: .9;
+  --action-disabled-opacity: var(--opacity-50);
+
+  /* Shadows. */
+  --shadow-2xs: 0 1px rgb(0 0 0 / 0.05);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+  --shadow-sidebar: 0 0 0 var(--border-width) var(--sidebar-border);
+
+  /* Container and control dimensions. */
+  --measure-3xs: 16rem;
+  --measure-2xs: 18rem;
+  --measure-xs: 20rem;
+  --measure-sm: 24rem;
+  --measure-md: 28rem;
+  --measure-lg: 32rem;
+  --measure-xl: 36rem;
+  --measure-2xl: 42rem;
+  --measure-3xl: 48rem;
+  --measure-4xl: 56rem;
+  --measure-5xl: 64rem;
+  --measure-6xl: 72rem;
+  --measure-7xl: 80rem;
+  --sidebar-size: var(--measure-3xs);
+  --sidebar-size-mobile: var(--measure-2xs);
+  --sidebar-size-icon: 3rem;
+  --switch-height: 18.4px;
+  --switch-height-small: 14px;
+  --switch-width: 32px;
+  --switch-width-small: 24px;
+  --input-addon-corner: calc(var(--radius) - 5px);
+  --input-addon-overlap: 0.3rem;
+  --input-key-overlap: 0.15rem;
+  --bubble-tint: oklch(from var(--primary) 0.93 calc(c * 0.4) h);
+  --bubble-hover-tint: oklch(from var(--primary) 0.88 calc(c * 0.5) h);
 }

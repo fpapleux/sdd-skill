@@ -1,0 +1,51 @@
+{
+  "id": "workspaces/3d-materials/terrain-editing",
+  "area": "Workspaces",
+  "purpose": "3D Materials",
+  "name": "Terrain editing",
+  "bestFor": "Choose a terrain layer and apply terrain tools beside the viewport.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/workspace-toolbar-or-ribbon",
+    "shared/page-layer-or-object-navigator",
+    "shared/canvas-viewport",
+    "shared/selection-inspector",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/workspaces/3d-materials/terrain-editing",
+  "contract": {
+    "regions": ["tools", "navigation", "viewport", "properties"],
+    "cards": [
+      "Ribbon groups: Terrain layers (Raise, Flatten, Smooth)",
+      "Collapsible Terrain layers tree with active item selection",
+      "Zoomable viewport with selectable objects",
+      "Selected identity and editable terrain brush"
+    ],
+    "fields": [
+      "Ribbon groups: Terrain layers (Raise, Flatten, Smooth)",
+      "Collapsible Terrain layers tree with active item selection",
+      "Zoomable viewport with selectable objects",
+      "Selected identity and editable terrain brush"
+    ],
+    "actions": [
+      "Select a terrain layers item and edit its terrain brush in the inspector."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["tools", "navigation", "viewport", "properties"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Select a terrain layers item and edit its terrain brush in the inspector."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

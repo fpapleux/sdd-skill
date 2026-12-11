@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/customers/customer-saved-payment-methods",
+  "entry": "index.tsx",
+  "placement": "Payment methods card below address sections.",
+  "areas": ["Ecommerce"],
+  "name": "Customer saved payment methods",
+  "contains": "Masked card summaries and method actions",
+  "bestFor": "Reviewing payment methods associated with an account"
+}

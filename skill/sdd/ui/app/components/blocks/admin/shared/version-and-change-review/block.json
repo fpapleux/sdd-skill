@@ -1,0 +1,9 @@
+{
+  "name": "Version and change review",
+  "contains": "Version selection, preview or diff, review actions",
+  "bestFor": "Reviewing revisions or handing off changes",
+  "id": "shared/version-and-change-review",
+  "entry": "index.tsx",
+  "placement": "Place revision selection and the change before the review action.",
+  "areas": ["AI Chat App", "Workspaces"]
+}

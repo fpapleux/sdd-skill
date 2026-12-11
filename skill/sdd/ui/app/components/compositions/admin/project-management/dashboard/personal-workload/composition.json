@@ -1,0 +1,52 @@
+{
+  "id": "project-management/dashboard/personal-workload",
+  "area": "Project Management",
+  "purpose": "Dashboard",
+  "name": "Personal workload",
+  "bestFor": "Review assigned issues and track time against your current work.",
+  "template": "DashboardPage",
+  "blockIds": [
+    "shared/breakdown-card",
+    "shared/metric-card",
+    "shared/form-section-card",
+    "shared/list-toolbar",
+    "shared/results-table",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/project-management/dashboard/personal-workload",
+  "contract": {
+    "regions": ["status", "hours", "tracker", "issues"],
+    "fields": [
+      "Issue status by Planned, In progress, Review",
+      "Logged time with value and trend over this week",
+      "Issue picker and elapsed-time control",
+      "Assigned issues with Issue, Owner, Due, Priority, status"
+    ],
+    "cards": [
+      "Issue status by Planned, In progress, Review",
+      "Logged time with value and trend over this week",
+      "Issue picker and elapsed-time control",
+      "Assigned issues with Issue, Owner, Due, Priority, status"
+    ],
+    "actions": [
+      "Start and stop the tracker to record elapsed time for the issue."
+    ],
+    "variants": [
+      "Bind project records and permitted actions to the status, hours, tracker, issues slots."
+    ],
+    "slots": ["status", "hours", "tracker", "issues"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Start and stop the tracker to record elapsed time for the issue."
+    ],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

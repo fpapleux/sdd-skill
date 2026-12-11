@@ -1,0 +1,49 @@
+{
+  "id": "ecommerce/dashboard/revenue-analysis",
+  "area": "Ecommerce",
+  "purpose": "Dashboard",
+  "name": "Revenue analysis",
+  "bestFor": "Compare sales across periods, channels and categories.",
+  "template": "DashboardPage",
+  "blockIds": [
+    "ecommerce/dashboard/kpi-summary",
+    "ecommerce/dashboard/comparison-chart",
+    "ecommerce/dashboard/channel-performance",
+    "ecommerce/dashboard/metric-sparkline-card",
+    "ecommerce/dashboard/category-breakdown",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu",
+    "shared/kpi-strip",
+    "shared/comparison-chart-card",
+    "shared/ranked-comparison",
+    "shared/metric-card",
+    "shared/breakdown-card"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ecommerce/dashboard/revenue-analysis",
+  "contract": {
+    "regions": [
+      "metrics",
+      "comparison beside channels",
+      "trend beside categories"
+    ],
+    "cards": [
+      "Headline metric cards precede the comparison and ranked channel cards; compact trend and mix cards close the view."
+    ],
+    "fields": [
+      "Compare current and prior values in grouped bars; quantities follow ranked channel names."
+    ],
+    "actions": ["Select a comparison period to update bars and total."],
+    "variants": ["Project-specific values and labels in the named regions."],
+    "slots": ["metrics", "comparison", "channels", "trend", "categories"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Select a comparison period to update bars and total."],
+    "keyboard": [
+      "Tab follows region order; buttons and menu items support keyboard activation."
+    ],
+    "responsive": [
+      "Side-by-side regions stack in reading order on narrow screens."
+    ]
+  }
+}

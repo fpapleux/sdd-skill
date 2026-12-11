@@ -1,0 +1,45 @@
+{
+  "id": "ecommerce/dashboard/performance-and-activity",
+  "area": "Ecommerce",
+  "purpose": "Dashboard",
+  "name": "Performance and activity",
+  "bestFor": "Monitor changes in order flow alongside transactions and store events.",
+  "template": "DashboardPage",
+  "blockIds": [
+    "ecommerce/dashboard/metric-sparkline-card",
+    "ecommerce/dashboard/fulfillment-breakdown",
+    "ecommerce/dashboard/recent-orders",
+    "ecommerce/dashboard/activity-feed",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu",
+    "shared/metric-card",
+    "shared/breakdown-card",
+    "shared/list-toolbar",
+    "shared/results-table",
+    "shared/event-timeline"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ecommerce/dashboard/performance-and-activity",
+  "contract": {
+    "regions": [
+      "trend beside pipeline",
+      "transactions with secondary activity"
+    ],
+    "cards": ["Trend and pipeline cards above transaction and activity cards."],
+    "fields": [
+      "Transaction amounts stay at row end and timestamp precedes event context."
+    ],
+    "actions": ["Search transactions and open the linked sales record."],
+    "variants": ["Project-specific values and labels in the named regions."],
+    "slots": ["trend", "pipeline", "transactions", "activity"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Search transactions and open the linked sales record."],
+    "keyboard": [
+      "Tab follows region order; buttons and menu items support keyboard activation."
+    ],
+    "responsive": [
+      "Side-by-side regions stack in reading order on narrow screens."
+    ]
+  }
+}

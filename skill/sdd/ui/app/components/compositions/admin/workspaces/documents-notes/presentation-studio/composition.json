@@ -1,0 +1,43 @@
+{
+  "id": "workspaces/documents-notes/presentation-studio",
+  "area": "Workspaces",
+  "purpose": "Documents Notes",
+  "name": "Presentation studio",
+  "bestFor": "Format slides above thumbnails, stage and editable speaker notes.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/workspace-toolbar-or-ribbon",
+    "shared/slide-navigator-and-stage",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/workspaces/documents-notes/presentation-studio",
+  "contract": {
+    "regions": ["formatting", "slides"],
+    "cards": [
+      "Ribbon groups: Paragraph (Align left, Align center)",
+      "Slide thumbnails beside selected stage, speaker notes below"
+    ],
+    "fields": [
+      "Ribbon groups: Paragraph (Align left, Align center)",
+      "Slide thumbnails beside selected stage, speaker notes below"
+    ],
+    "actions": ["Select a slide, align its content and edit speaker notes."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["formatting", "slides"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Select a slide, align its content and edit speaker notes."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

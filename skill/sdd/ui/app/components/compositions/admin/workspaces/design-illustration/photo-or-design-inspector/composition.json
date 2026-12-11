@@ -1,0 +1,44 @@
+{
+  "id": "workspaces/design-illustration/photo-or-design-inspector",
+  "area": "Workspaces",
+  "purpose": "Design Illustration",
+  "name": "Photo or design inspector",
+  "bestFor": "Apply tonal presets and exposure adjustments beside the visible preview.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/canvas-viewport",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/workspaces/design-illustration/photo-or-design-inspector",
+  "contract": {
+    "regions": ["preview", "edits", "presets"],
+    "cards": [
+      "Landscape preview with active exposure and saturation",
+      "Exposure adjustment",
+      "Preset controls"
+    ],
+    "fields": [
+      "Landscape preview with active exposure and saturation",
+      "Exposure adjustment",
+      "Preset controls"
+    ],
+    "actions": ["Adjust exposure or select a preset to change the preview."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["preview", "edits", "presets"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Adjust exposure or select a preset to change the preview."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

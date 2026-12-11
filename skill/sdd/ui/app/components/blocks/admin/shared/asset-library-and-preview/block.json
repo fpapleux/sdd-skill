@@ -1,0 +1,9 @@
+{
+  "name": "Asset library and preview",
+  "contains": "Search or grouped assets, selected item, preview or insertion action",
+  "bestFor": "Reusing media, files, tools, or skills in a workspace",
+  "id": "shared/asset-library-and-preview",
+  "entry": "index.tsx",
+  "placement": "Keep the searchable library to the left of the selected preview.",
+  "areas": ["AI Chat App", "Workspaces"]
+}

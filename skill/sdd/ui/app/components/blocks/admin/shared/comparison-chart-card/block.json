@@ -1,0 +1,9 @@
+{
+  "id": "shared/comparison-chart-card",
+  "entry": "index.tsx",
+  "placement": "Wide comparison card beside ranked or summary data.",
+  "areas": ["Admin screens"],
+  "name": "Comparison chart card",
+  "contains": "Chart, unit, period or series controls, legend, and summary",
+  "bestFor": "Comparing periods, channels, regions, or performance categories"
+}

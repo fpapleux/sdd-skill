@@ -1,0 +1,46 @@
+{
+  "id": "workspaces/design-illustration/interface-or-layout-editor",
+  "area": "Workspaces",
+  "purpose": "Design Illustration",
+  "name": "Interface or layout editor",
+  "bestFor": "Select an artboard element and edit its layout properties beside the stage.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/page-layer-or-object-navigator",
+    "shared/canvas-viewport",
+    "shared/selection-inspector",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/workspaces/design-illustration/interface-or-layout-editor",
+  "contract": {
+    "regions": ["navigation", "viewport", "properties"],
+    "cards": [
+      "Collapsible Artboard tree with active item selection",
+      "Zoomable viewport with selectable objects",
+      "Selected identity and editable layout"
+    ],
+    "fields": [
+      "Collapsible Artboard tree with active item selection",
+      "Zoomable viewport with selectable objects",
+      "Selected identity and editable layout"
+    ],
+    "actions": ["Select a artboard item and edit its layout in the inspector."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["navigation", "viewport", "properties"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Select a artboard item and edit its layout in the inspector."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

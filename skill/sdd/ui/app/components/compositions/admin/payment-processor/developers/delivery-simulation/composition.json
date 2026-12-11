@@ -1,0 +1,46 @@
+{
+  "id": "payment-processor/developers/delivery-simulation",
+  "area": "Payment Processor",
+  "purpose": "Developers",
+  "name": "Delivery simulation",
+  "bestFor": "Configure a simulated webhook delivery and inspect the resulting attempts.",
+  "template": "DashboardPage",
+  "blockIds": [
+    "shared/form-section-card",
+    "shared/list-toolbar",
+    "shared/results-table",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/payment-processor/developers/delivery-simulation",
+  "contract": {
+    "regions": ["config", "results"],
+    "fields": [
+      "Test event, response selector and local run action",
+      "Run identifier with event, result and HTTP response"
+    ],
+    "cards": [
+      "Test event, response selector and local run action",
+      "Run identifier with event, result and HTTP response"
+    ],
+    "actions": [
+      "Choose an event and simulated response, then run to append a delivery result."
+    ],
+    "variants": [
+      "Bind project records and permitted actions to the config, results slots."
+    ],
+    "slots": ["config", "results"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Choose an event and simulated response, then run to append a delivery result."
+    ],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

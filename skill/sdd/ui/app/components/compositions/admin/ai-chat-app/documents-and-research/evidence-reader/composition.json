@@ -1,0 +1,45 @@
+{
+  "id": "ai-chat-app/documents-and-research/evidence-reader",
+  "area": "AI Chat App",
+  "purpose": "Documents And Research",
+  "name": "Evidence reader",
+  "bestFor": "Read source evidence alongside its conversation.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/message-thread",
+    "shared/composer",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ai-chat-app/documents-and-research/evidence-reader",
+  "contract": {
+    "regions": ["transcript", "prompt", "source"],
+    "cards": [
+      "Chronological author, timestamp and message transcript",
+      "Prompt followed by model, context and submit controls",
+      "Document selector, source passage and citation"
+    ],
+    "fields": [
+      "Chronological author, timestamp and message transcript",
+      "Prompt followed by model, context and submit controls",
+      "Document selector, source passage and citation"
+    ],
+    "actions": ["Choose a source and ask a question about its cited passage."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["transcript", "prompt", "source"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Choose a source and ask a question about its cited passage."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

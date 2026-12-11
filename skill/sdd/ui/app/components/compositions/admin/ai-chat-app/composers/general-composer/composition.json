@@ -1,0 +1,41 @@
+{
+  "id": "ai-chat-app/composers/general-composer",
+  "area": "AI Chat App",
+  "purpose": "Composers",
+  "name": "General composer",
+  "bestFor": "Start a conversation with a model and optional context.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/composer",
+    "shared/message-thread",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ai-chat-app/composers/general-composer",
+  "contract": {
+    "regions": ["prompt", "receipt"],
+    "cards": [
+      "Prompt followed by model, context and submit controls",
+      "Chronological author, timestamp and message transcript"
+    ],
+    "fields": [
+      "Prompt followed by model, context and submit controls",
+      "Chronological author, timestamp and message transcript"
+    ],
+    "actions": ["Send a prompt and read its local receipt."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["prompt", "receipt"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Send a prompt and read its local receipt."],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

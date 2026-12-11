@@ -1,0 +1,9 @@
+{
+  "name": "Integration card",
+  "contains": "Integration name and identity, connection status, details and connect/manage actions",
+  "bestFor": "Reviewing available or connected applications",
+  "id": "settings/integration-card",
+  "entry": "index.tsx",
+  "placement": "Use one card per integration in the settings content region.",
+  "areas": ["Original"]
+}

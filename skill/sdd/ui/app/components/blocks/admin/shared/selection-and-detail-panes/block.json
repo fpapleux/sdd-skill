@@ -1,0 +1,9 @@
+{
+  "name": "Selection and detail panes",
+  "contains": "Selectable collection, persistent selection, preview or detail region",
+  "bestFor": "Reading inbox items, invoices, logs, documents, and traces",
+  "id": "shared/selection-and-detail-panes",
+  "entry": "index.tsx",
+  "placement": "Keep the selection visible alongside the active detail.",
+  "areas": ["Admin screens"]
+}

@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/orders/order-context-panel",
+  "entry": "index.tsx",
+  "placement": "Side column next to order lines and progress.",
+  "areas": ["Ecommerce"],
+  "name": "Order context panel",
+  "contains": "Customer and shipment summaries with links to related records",
+  "bestFor": "Keeping related records close to the order detail"
+}

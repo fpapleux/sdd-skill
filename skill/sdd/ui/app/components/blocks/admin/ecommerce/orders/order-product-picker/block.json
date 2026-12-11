@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/orders/order-product-picker",
+  "entry": "index.tsx",
+  "placement": "Product selection column in the first order entry step.",
+  "areas": ["Ecommerce"],
+  "name": "Order product picker",
+  "contains": "Search by product or SKU, stock and price rows, and add actions",
+  "bestFor": "Selecting products while creating or editing an order"
+}

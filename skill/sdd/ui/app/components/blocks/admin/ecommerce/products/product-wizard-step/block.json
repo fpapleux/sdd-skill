@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/products/product-wizard-step",
+  "name": "Product wizard step",
+  "contains": "Shared step progress and navigation around a product form section",
+  "bestFor": "Splitting a long product form into focused steps",
+  "placement": "Step progress above active section, backward and forward actions below.",
+  "areas": ["Ecommerce"],
+  "entry": "index.tsx"
+}

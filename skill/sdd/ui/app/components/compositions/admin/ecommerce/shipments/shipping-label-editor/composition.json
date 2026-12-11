@@ -1,0 +1,46 @@
+{
+  "id": "ecommerce/shipments/shipping-label-editor",
+  "area": "Ecommerce",
+  "purpose": "Shipments",
+  "name": "Shipping label editor",
+  "bestFor": "Prepare a shipping label with route, package measurements and handling notes.",
+  "template": "FormPage",
+  "blockIds": [
+    "ecommerce/shipments/shipping-label-form-section",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu",
+    "shared/form-section-card"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ecommerce/shipments/shipping-label-editor",
+  "contract": {
+    "regions": ["route", "packageDetails", "notes"],
+    "cards": ["Routing, package and notes cards in submission order."],
+    "fields": [
+      "Origin and destination before weight with units and freeform instructions."
+    ],
+    "actions": [
+      "Edit package and address fields, validate required inputs and create the label."
+    ],
+    "variants": ["Project-specific values and labels in the named regions."],
+    "slots": [
+      "route",
+      "packageDetails",
+      "notes",
+      "action",
+      "submitLabel",
+      "receipt"
+    ],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Edit package and address fields, validate required inputs and create the label."
+    ],
+    "keyboard": [
+      "Tab follows region order; buttons and menu items support keyboard activation."
+    ],
+    "responsive": [
+      "Side-by-side regions stack in reading order on narrow screens."
+    ]
+  }
+}

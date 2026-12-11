@@ -1,0 +1,9 @@
+{
+  "id": "shared/ranked-comparison",
+  "entry": "index.tsx",
+  "placement": "Ranked rows inside the channel or region card.",
+  "areas": ["Admin screens"],
+  "name": "Ranked comparison",
+  "contains": "Ranked rows, metric values and supporting labels",
+  "bestFor": "Comparing regions, channels, models, or sources"
+}

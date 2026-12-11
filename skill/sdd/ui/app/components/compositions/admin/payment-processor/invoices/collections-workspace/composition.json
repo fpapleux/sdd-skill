@@ -1,0 +1,47 @@
+{
+  "id": "payment-processor/invoices/collections-workspace",
+  "area": "Payment Processor",
+  "purpose": "Invoices",
+  "name": "Collections workspace",
+  "bestFor": "Review an overdue invoice, apply a local adjustment and follow collection activity.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/form-section-card",
+    "shared/event-timeline",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/payment-processor/invoices/collections-workspace",
+  "contract": {
+    "regions": ["balance", "adjustment", "activity"],
+    "fields": [
+      "Original amount, current balance and collection status",
+      "Credit action scoped to the outstanding amount",
+      "Collection activity includes newly applied balance credits"
+    ],
+    "cards": [
+      "Original amount, current balance and collection status",
+      "Credit action scoped to the outstanding amount",
+      "Collection activity includes newly applied balance credits"
+    ],
+    "actions": [
+      "Enter an adjustment within the outstanding balance to update the balance and history."
+    ],
+    "variants": [
+      "Bind project records and permitted actions to the balance, adjustment, activity slots."
+    ],
+    "slots": ["balance", "adjustment", "activity"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Enter an adjustment within the outstanding balance to update the balance and history."
+    ],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

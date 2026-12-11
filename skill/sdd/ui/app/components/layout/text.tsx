@@ -64,7 +64,7 @@ export function TextLink({
     <NextLink
       href={href}
       data-slot="text-link"
-      className="font-medium text-primary underline underline-offset-4 hover:no-underline"
+      className="font-medium text-primary underline underline-offset-(--line-decoration-offset-4) hover:no-underline"
     >
       {children}
     </NextLink>

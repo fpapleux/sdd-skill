@@ -1,0 +1,35 @@
+{
+  "id": "todo/manage/settings",
+  "area": "Todo",
+  "purpose": "Manage",
+  "name": "settings",
+  "bestFor": "Choose reminder and task display preferences.",
+  "template": "DetailPage",
+  "blockIds": [
+    "settings/preference-group",
+    "shared/labelled-switch-field",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/todo/manage/settings",
+  "contract": {
+    "regions": ["preferences"],
+    "cards": ["Related task switches, help and save confirmation"],
+    "fields": ["Related task switches, help and save confirmation"],
+    "actions": ["Toggle a preference and save the group."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["preferences"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Toggle a preference and save the group."],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

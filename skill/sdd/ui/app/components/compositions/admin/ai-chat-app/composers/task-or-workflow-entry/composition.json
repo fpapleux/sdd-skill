@@ -1,0 +1,43 @@
+{
+  "id": "ai-chat-app/composers/task-or-workflow-entry",
+  "area": "AI Chat App",
+  "purpose": "Composers",
+  "name": "Task or workflow entry",
+  "bestFor": "Start from a task mode and editable starter prompt.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/composer",
+    "shared/message-thread",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ai-chat-app/composers/task-or-workflow-entry",
+  "contract": {
+    "regions": ["mode", "prompt", "transcript"],
+    "cards": [
+      "Task mode above its matching starter action",
+      "Prompt followed by model, context and submit controls",
+      "Chronological author, timestamp and message transcript"
+    ],
+    "fields": [
+      "Task mode above its matching starter action",
+      "Prompt followed by model, context and submit controls",
+      "Chronological author, timestamp and message transcript"
+    ],
+    "actions": ["Select a task, apply its starter and send the prompt."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["mode", "prompt", "transcript"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Select a task, apply its starter and send the prompt."],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

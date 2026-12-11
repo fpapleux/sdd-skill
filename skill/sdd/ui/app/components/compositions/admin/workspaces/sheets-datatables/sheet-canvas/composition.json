@@ -1,0 +1,48 @@
+{
+  "id": "workspaces/sheets-datatables/sheet-canvas",
+  "area": "Workspaces",
+  "purpose": "Sheets Datatables",
+  "name": "Sheet canvas",
+  "bestFor": "Explore workbook values alongside a linked chart and formatting tools.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/sheet-workspace",
+    "shared/breakdown-card",
+    "shared/workspace-toolbar-or-ribbon",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/workspaces/sheets-datatables/sheet-canvas",
+  "contract": {
+    "regions": ["sheet", "chart", "formatting"],
+    "cards": [
+      "Cell address and edit bar, grid, sheet tabs and zoom",
+      "Chart derived from budget rows",
+      "Ribbon groups: Text (Toggle bold)"
+    ],
+    "fields": [
+      "Cell address and edit bar, grid, sheet tabs and zoom",
+      "Chart derived from budget rows",
+      "Ribbon groups: Text (Toggle bold)"
+    ],
+    "actions": [
+      "Edit Budget quantities to update the chart or change grid formatting."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["sheet", "chart", "formatting"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Edit Budget quantities to update the chart or change grid formatting."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

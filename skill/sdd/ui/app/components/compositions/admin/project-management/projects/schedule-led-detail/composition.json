@@ -1,0 +1,44 @@
+{
+  "id": "project-management/projects/schedule-led-detail",
+  "area": "Project Management",
+  "purpose": "Projects",
+  "name": "Schedule-led detail",
+  "bestFor": "Plan the Field atlas schedule alongside status, contributors and notes.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/calendar-or-timeline-workspace",
+    "shared/notes-and-comments",
+    "shared/event-timeline",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/project-management/projects/schedule-led-detail",
+  "contract": {
+    "regions": ["schedule", "context", "notes"],
+    "fields": [
+      "Field atlas schedule with week navigation, issue labels and scheduled bars",
+      "Field atlas with Status, Contributors, Target, Current milestone",
+      "Internal notes with entry below the event history"
+    ],
+    "cards": [
+      "Field atlas schedule with week navigation, issue labels and scheduled bars",
+      "Field atlas with Status, Contributors, Target, Current milestone",
+      "Internal notes with entry below the event history"
+    ],
+    "actions": ["Select a scheduled work item and add a project note."],
+    "variants": [
+      "Bind project records and permitted actions to the schedule, context, notes slots."
+    ],
+    "slots": ["schedule", "context", "notes"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Select a scheduled work item and add a project note."],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

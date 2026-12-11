@@ -1,0 +1,9 @@
+{
+  "id": "shared/step-navigation",
+  "entry": "index.tsx",
+  "placement": "Progress before the active section and controls after it.",
+  "areas": ["Admin screens"],
+  "name": "Step navigation",
+  "contains": "Current step, progress, back and next, final action",
+  "bestFor": "Multi-step forms, setup, and onboarding"
+}

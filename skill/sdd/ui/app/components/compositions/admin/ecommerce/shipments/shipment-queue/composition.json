@@ -1,0 +1,42 @@
+{
+  "id": "ecommerce/shipments/shipment-queue",
+  "area": "Ecommerce",
+  "purpose": "Shipments",
+  "name": "Shipment queue",
+  "bestFor": "Find a shipment by delivery state, date, service and carrier.",
+  "template": "ListPage",
+  "blockIds": [
+    "ecommerce/shipments/shipment-filter-controls",
+    "ecommerce/shipments/shipment-status-row",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu",
+    "shared/list-toolbar"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ecommerce/shipments/shipment-queue",
+  "contract": {
+    "regions": ["controls", "shipments"],
+    "cards": [
+      "Filters above one dispatch card containing timestamped shipment rows."
+    ],
+    "fields": [
+      "Carrier and service under the linked ID; latest scan, date and status follow."
+    ],
+    "actions": [
+      "Combine service and carrier filters, search by shipment ID and open its timeline."
+    ],
+    "variants": ["Project-specific values and labels in the named regions."],
+    "slots": ["controls", "shipments"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Combine service and carrier filters, search by shipment ID and open its timeline."
+    ],
+    "keyboard": [
+      "Tab follows region order; buttons and menu items support keyboard activation."
+    ],
+    "responsive": [
+      "Side-by-side regions stack in reading order on narrow screens."
+    ]
+  }
+}

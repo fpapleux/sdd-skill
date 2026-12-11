@@ -1,0 +1,9 @@
+{
+  "name": "Page, layer, or object navigator",
+  "contains": "Hierarchical items, visible selection, relevant item controls",
+  "bestFor": "Choosing a document page, layer, object or scene asset",
+  "id": "shared/page-layer-or-object-navigator",
+  "entry": "index.tsx",
+  "placement": "Place grouped navigation before the active surface.",
+  "areas": ["Workspaces"]
+}

@@ -10,6 +10,20 @@ v1 increments 1–3 = 0.2–0.4).
 **Behavior** marks changes to what the skill or `sdd.py` does. Other entries
 are planning, specs and documentation.
 
+## 1.8.1 candidate — 2026-12-10
+
+**Behavior.** Change 0045 adds 142 admin screen compositions across nine
+areas and 86 reusable blocks to the bundled UI standard. Projects can
+browse the installed screen and block indexes, try the options in the
+gallery, and bind their own data and actions to the selected composition.
+UI setup and update deliver the files through the existing manifest,
+including clash review for approved project files at newly shipped paths.
+
+The catalog release check compares the implementation, generated indexes,
+gallery and manifest with the approved inventory. A fresh setup passed
+lint, formatting, type checking and the production build. Chromium
+rendered all 142 previews and observed all 86 blocks. All 984 Python tests passed.
+
 ## 1.8.0 — 2026-12-09
 
 The stakeholder interview works from what the app already does, by change

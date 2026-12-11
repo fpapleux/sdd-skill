@@ -1,0 +1,38 @@
+{
+  "id": "ecommerce/product-edit/product-setup-wizard",
+  "area": "Ecommerce",
+  "purpose": "Product edit",
+  "name": "Product setup wizard",
+  "bestFor": "Guiding the operator through a longer product setup or edit.",
+  "template": "FormPage",
+  "blockIds": [
+    "ecommerce/products/product-wizard-step",
+    "ecommerce/products/product-basics-form",
+    "ecommerce/products/product-pricing-form",
+    "ecommerce/products/product-variant-editor",
+    "shared/amount-field",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ecommerce/product-edit/product-setup-wizard",
+  "contract": {
+    "regions": [
+      "Step progress precedes the active form section. Each step groups related fields and uses shared step navigation."
+    ],
+    "cards": ["One field group at a time beneath progress"],
+    "fields": ["Labelled fields in each step, persistent values"],
+    "actions": ["Back and next below step; save on final step"],
+    "variants": ["Product setup wizard"],
+    "slots": ["steps", "step", "onStep", "onFinish", "children"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Edit fields, move backward or forward preserving values, save on the last step"
+    ],
+    "keyboard": [
+      "Tab through controls in reading order; Enter or Space activates actions."
+    ],
+    "responsive": ["Grid regions stack in source order on narrow screens."]
+  }
+}

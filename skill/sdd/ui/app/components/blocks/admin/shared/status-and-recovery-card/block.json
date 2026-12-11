@@ -1,0 +1,9 @@
+{
+  "name": "Status and recovery card",
+  "contains": "State, message and appropriate recovery action",
+  "bestFor": "Missing pages, access errors, and service interruptions",
+  "id": "shared/status-and-recovery-card",
+  "entry": "index.tsx",
+  "placement": "Center the status and explanation above its recovery or navigation action.",
+  "areas": ["Pages"]
+}

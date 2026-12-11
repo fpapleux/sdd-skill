@@ -1,0 +1,9 @@
+{
+  "id": "shared/detail-navigation",
+  "entry": "index.tsx",
+  "placement": "Above the related content, inside the primary detail column.",
+  "areas": ["Admin screens"],
+  "name": "Detail navigation",
+  "contains": "Tabs with selected state and labelled panel connection",
+  "bestFor": "Switching among overview, activity, inventory, and related views"
+}

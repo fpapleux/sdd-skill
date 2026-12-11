@@ -1,0 +1,9 @@
+{
+  "name": "Settings navigation",
+  "contains": "Section navigation, selected region, page title",
+  "bestFor": "Keeping settings pages consistent across product areas",
+  "id": "settings/settings-navigation",
+  "entry": "index.tsx",
+  "placement": "Beside the selected settings section.",
+  "areas": ["Original", "Todo"]
+}

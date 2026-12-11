@@ -1,0 +1,38 @@
+{
+  "id": "ecommerce/orders/fulfillment-tracking",
+  "area": "Ecommerce",
+  "purpose": "Orders",
+  "name": "Fulfillment tracking",
+  "bestFor": "Review the current order stage before following its shipment.",
+  "template": "DetailPage",
+  "blockIds": [
+    "ecommerce/orders/order-fulfillment-progress",
+    "ecommerce/orders/order-detail-summary",
+    "ecommerce/orders/order-context-panel",
+    "shared/record-detail-header",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu",
+    "shared/progress-milestones"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ecommerce/orders/fulfillment-tracking",
+  "contract": {
+    "regions": ["progress", "summary with secondary context"],
+    "cards": ["Progress card above order summary and linked record cards."],
+    "fields": [
+      "Current milestone, identifiers, settlement, related customer and ship-to address."
+    ],
+    "actions": ["Follow the customer or shipment from the context card."],
+    "variants": ["Project-specific values and labels in the named regions."],
+    "slots": ["progress", "summary", "context"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Follow the customer or shipment from the context card."],
+    "keyboard": [
+      "Tab follows region order; buttons and menu items support keyboard activation."
+    ],
+    "responsive": [
+      "Side-by-side regions stack in reading order on narrow screens."
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "id": "shared/repeating-field-group",
+  "entry": "index.tsx",
+  "placement": "Repeatable inputs inside their owning form card.",
+  "areas": ["Admin screens"],
+  "name": "Repeating field group",
+  "contains": "Repeated labelled inputs, add/remove actions, and local errors",
+  "bestFor": "Variants, addresses, recipients, line items, or subtasks"
+}

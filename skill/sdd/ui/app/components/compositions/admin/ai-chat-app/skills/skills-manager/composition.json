@@ -1,0 +1,40 @@
+{
+  "id": "ai-chat-app/skills/skills-manager",
+  "area": "AI Chat App",
+  "purpose": "Skills",
+  "name": "Skills manager",
+  "bestFor": "Manage installed skills and recent additions.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu",
+    "shared/labelled-switch-field"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ai-chat-app/skills/skills-manager",
+  "contract": {
+    "regions": ["installed", "recent"],
+    "cards": [
+      "Installed skill card with enablement switch",
+      "Recent skill card with enablement switch"
+    ],
+    "fields": [
+      "Installed skill card with enablement switch",
+      "Recent skill card with enablement switch"
+    ],
+    "actions": ["Toggle a skill using its labelled enablement switch."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["installed", "recent"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Toggle a skill using its labelled enablement switch."],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/dashboard/recent-orders",
+  "entry": "index.tsx",
+  "placement": "Searchable transaction card below operational summaries.",
+  "areas": ["Ecommerce"],
+  "name": "Recent orders",
+  "contains": "Card, list toolbar, DataTable, status badges, and pagination",
+  "bestFor": "Bringing a compact view of recent orders into an overview"
+}

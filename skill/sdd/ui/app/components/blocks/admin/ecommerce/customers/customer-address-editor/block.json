@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/customers/customer-address-editor",
+  "entry": "index.tsx",
+  "placement": "Billing card followed by repeatable shipping addresses.",
+  "areas": ["Ecommerce"],
+  "name": "Customer address editor",
+  "contains": "Billing fields and repeatable labeled shipping address sections",
+  "bestFor": "Managing several delivery destinations on one account"
+}

@@ -1,0 +1,46 @@
+{
+  "id": "original/settings/notification-preferences",
+  "area": "Original",
+  "purpose": "Settings",
+  "name": "Notification preferences",
+  "bestFor": "Manage workspace notification channels.",
+  "template": "DetailPage",
+  "blockIds": [
+    "settings/settings-navigation",
+    "settings/preference-group",
+    "shared/labelled-switch-field",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/original/settings/notification-preferences",
+  "contract": {
+    "regions": ["navigation", "channels"],
+    "cards": [
+      "Links to general, billing, connected apps and notifications with current page identified",
+      "Labelled channel switches, help, section save action and result"
+    ],
+    "fields": [
+      "Links to general, billing, connected apps and notifications with current page identified",
+      "Labelled channel switches, help, section save action and result"
+    ],
+    "actions": [
+      "Toggle email or in-app notifications with the keyboard and save."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["navigation", "channels"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Toggle email or in-app notifications with the keyboard and save."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

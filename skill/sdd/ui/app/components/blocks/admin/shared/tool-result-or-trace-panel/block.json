@@ -1,0 +1,9 @@
+{
+  "name": "Tool result or trace panel",
+  "contains": "Step identity, input/result summary, timing, expandable detail",
+  "bestFor": "Inspecting execution and troubleshooting",
+  "id": "shared/tool-result-or-trace-panel",
+  "entry": "index.tsx",
+  "placement": "Place the selected execution detail beside the stage list.",
+  "areas": ["AI Chat App"]
+}

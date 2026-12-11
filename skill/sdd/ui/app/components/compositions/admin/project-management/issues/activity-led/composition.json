@@ -1,0 +1,43 @@
+{
+  "id": "project-management/issues/activity-led",
+  "area": "Project Management",
+  "purpose": "Issues",
+  "name": "Activity-led",
+  "bestFor": "Follow changes to PM-41 in time order and add investigation notes.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/event-timeline",
+    "shared/notes-and-comments",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/project-management/issues/activity-led",
+  "contract": {
+    "regions": ["activity", "summary", "comments"],
+    "fields": [
+      "Timestamped issue events with author and change",
+      "PM-41 · Review field notes with Owner, Status, Priority, Due",
+      "Internal notes with entry below the event history"
+    ],
+    "cards": [
+      "Timestamped issue events with author and change",
+      "PM-41 · Review field notes with Owner, Status, Priority, Due",
+      "Internal notes with entry below the event history"
+    ],
+    "actions": ["Read the issue history and post a new note."],
+    "variants": [
+      "Bind project records and permitted actions to the activity, summary, comments slots."
+    ],
+    "slots": ["activity", "summary", "comments"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Read the issue history and post a new note."],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

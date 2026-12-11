@@ -1,0 +1,49 @@
+{
+  "id": "ai-chat-app/conversations/execution-conversation",
+  "area": "AI Chat App",
+  "purpose": "Conversations",
+  "name": "Execution conversation",
+  "bestFor": "Review tool results and approvals inline before queuing a follow-up.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/message-thread",
+    "shared/run-and-approval-status",
+    "shared/tool-result-or-trace-panel",
+    "shared/composer",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ai-chat-app/conversations/execution-conversation",
+  "contract": {
+    "regions": ["transcript", "stages", "result", "followUp"],
+    "cards": [
+      "Chronological author, timestamp and message transcript",
+      "Stage sequence with selected result and approval action",
+      "Selected stage input, result, duration and execution detail",
+      "Prompt followed by model, context and submit controls"
+    ],
+    "fields": [
+      "Chronological author, timestamp and message transcript",
+      "Stage sequence with selected result and approval action",
+      "Selected stage input, result, duration and execution detail",
+      "Prompt followed by model, context and submit controls"
+    ],
+    "actions": ["Inspect a stage, approve the draft or queue a follow-up."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["transcript", "stages", "result", "followUp"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Inspect a stage, approve the draft or queue a follow-up."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

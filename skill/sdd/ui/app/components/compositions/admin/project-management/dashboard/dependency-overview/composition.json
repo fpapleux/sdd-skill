@@ -1,0 +1,47 @@
+{
+  "id": "project-management/dashboard/dependency-overview",
+  "area": "Project Management",
+  "purpose": "Dashboard",
+  "name": "Dependency overview",
+  "bestFor": "Trace the critical path and inspect work that needs attention.",
+  "template": "DashboardPage",
+  "blockIds": [
+    "shared/dependency-map",
+    "shared/activity-and-health-panel",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/project-management/dashboard/dependency-overview",
+  "contract": {
+    "regions": ["canvas", "health", "path", "attention"],
+    "fields": [
+      "Connected issue nodes with critical-path and zoom controls",
+      "Sprint health with On track status and expandable events",
+      "Critical path with First, Then, Release gate",
+      "Needs attention with 1 blocker status and expandable events"
+    ],
+    "cards": [
+      "Connected issue nodes with critical-path and zoom controls",
+      "Sprint health with On track status and expandable events",
+      "Critical path with First, Then, Release gate",
+      "Needs attention with 1 blocker status and expandable events"
+    ],
+    "actions": ["Select a node, isolate the critical path or zoom the graph."],
+    "variants": [
+      "Bind project records and permitted actions to the canvas, health, path, attention slots."
+    ],
+    "slots": ["canvas", "health", "path", "attention"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Select a node, isolate the critical path or zoom the graph."
+    ],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

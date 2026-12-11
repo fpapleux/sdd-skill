@@ -1,0 +1,45 @@
+{
+  "id": "ai-chat-app/workflows-and-automations/configuration-form",
+  "area": "AI Chat App",
+  "purpose": "Workflows And Automations",
+  "name": "configuration form",
+  "bestFor": "Set the trigger and action for an automation.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ai-chat-app/workflows-and-automations/configuration-form",
+  "contract": {
+    "regions": ["trigger", "action", "save"],
+    "cards": [
+      "Trigger event",
+      "Action performed after the trigger",
+      "Save action and saved trigger/action summary"
+    ],
+    "fields": [
+      "Trigger event",
+      "Action performed after the trigger",
+      "Save action and saved trigger/action summary"
+    ],
+    "actions": [
+      "Select a trigger and an action, then save the local configuration."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["trigger", "action", "save"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Select a trigger and an action, then save the local configuration."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

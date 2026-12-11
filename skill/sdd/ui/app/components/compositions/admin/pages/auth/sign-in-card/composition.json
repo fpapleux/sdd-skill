@@ -1,0 +1,42 @@
+{
+  "id": "pages/auth/sign-in-card",
+  "area": "Pages",
+  "purpose": "Auth",
+  "name": "Sign-in card",
+  "bestFor": "Enter your email and password to access the workspace.",
+  "template": "AuthPage",
+  "blockIds": [
+    "shared/account-access-card",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/pages/auth/sign-in-card",
+  "contract": {
+    "regions": ["access"],
+    "cards": [
+      "Labelled account fields, primary submit, validation and related navigation"
+    ],
+    "fields": [
+      "Labelled account fields, primary submit, validation and related navigation"
+    ],
+    "actions": [
+      "Submit the labelled account fields or follow the related account link."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["access"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Submit the labelled account fields or follow the related account link."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

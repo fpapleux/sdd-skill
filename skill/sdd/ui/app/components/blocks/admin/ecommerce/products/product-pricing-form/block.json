@@ -1,0 +1,9 @@
+{
+  "id": "ecommerce/products/product-pricing-form",
+  "name": "Product pricing form",
+  "contains": "Base price, discounted price, and currency fields",
+  "bestFor": "Keeping core pricing inputs together in an edit screen",
+  "placement": "Secondary editor column or pricing step.",
+  "areas": ["Ecommerce"],
+  "entry": "index.tsx"
+}

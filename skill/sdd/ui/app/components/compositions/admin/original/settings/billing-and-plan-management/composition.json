@@ -1,0 +1,43 @@
+{
+  "id": "original/settings/billing-and-plan-management",
+  "area": "Original",
+  "purpose": "Settings",
+  "name": "Billing and plan management",
+  "bestFor": "Review billing details, change plans and inspect included features.",
+  "template": "DetailPage",
+  "blockIds": [
+    "settings/settings-navigation",
+    "shared/form-section-card",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/original/settings/billing-and-plan-management",
+  "contract": {
+    "regions": ["navigation", "payment", "plan"],
+    "cards": [
+      "Links to general, billing, connected apps and notifications with current page identified",
+      "Payment details with Method, Invoice email, Billing cycle",
+      "Current plan and features above the local plan control"
+    ],
+    "fields": [
+      "Links to general, billing, connected apps and notifications with current page identified",
+      "Payment details with Method, Invoice email, Billing cycle",
+      "Current plan and features above the local plan control"
+    ],
+    "actions": ["Choose a plan to update its price and included seats."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["navigation", "payment", "plan"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Choose a plan to update its price and included seats."],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

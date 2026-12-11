@@ -1,0 +1,39 @@
+{
+  "id": "payment-processor/invoices/invoice-table",
+  "area": "Payment Processor",
+  "purpose": "Invoices",
+  "name": "Invoice table",
+  "bestFor": "Scan invoice numbers, customer balances, due dates and payment status.",
+  "template": "ListPage",
+  "blockIds": [
+    "shared/list-toolbar",
+    "shared/results-table",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu",
+    "shared/record-row-actions"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/payment-processor/invoices/invoice-table",
+  "contract": {
+    "regions": ["invoices"],
+    "fields": ["Invoices with Invoice, Client, Amount, Due, status"],
+    "cards": ["Invoices with Invoice, Client, Amount, Due, status"],
+    "actions": [
+      "Sort invoices by amount or search for a client.",
+      "Open the row action menu and choose View invoice details."
+    ],
+    "variants": [
+      "Bind project records and permitted actions to the invoices slots."
+    ],
+    "slots": ["invoices"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Sort invoices by amount or search for a client."],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

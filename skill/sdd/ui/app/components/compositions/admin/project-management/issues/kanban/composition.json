@@ -1,0 +1,46 @@
+{
+  "id": "project-management/issues/kanban",
+  "area": "Project Management",
+  "purpose": "Issues",
+  "name": "Kanban",
+  "bestFor": "Move issues through delivery stages and monitor board health.",
+  "template": "ListPage",
+  "blockIds": [
+    "shared/form-section-card",
+    "shared/stage-board",
+    "shared/activity-and-health-panel",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/project-management/issues/kanban",
+  "contract": {
+    "regions": ["board", "health"],
+    "fields": [
+      "Stage columns with individually movable issue cards",
+      "Sprint health with On track status and expandable events"
+    ],
+    "cards": [
+      "Stage columns with individually movable issue cards",
+      "Sprint health with On track status and expandable events"
+    ],
+    "actions": [
+      "Move an issue to a new stage and watch the lane count update."
+    ],
+    "variants": [
+      "Bind project records and permitted actions to the board, health slots."
+    ],
+    "slots": ["board", "health"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Move an issue to a new stage and watch the lane count update."
+    ],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

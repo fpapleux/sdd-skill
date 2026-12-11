@@ -1,0 +1,41 @@
+{
+  "id": "developers/dev-tools/credential-management",
+  "area": "Developers",
+  "purpose": "Dev Tools",
+  "name": "Credential management",
+  "bestFor": "Manage API versions and masked keys for an environment.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/form-section-card",
+    "shared/credential-summary",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/developers/dev-tools/credential-management",
+  "contract": {
+    "regions": ["environment", "credential"],
+    "cards": [
+      "Environment and API version controls above keys",
+      "Masked key suffix, active version, environment, state and revoke action"
+    ],
+    "fields": [
+      "Environment and API version controls above keys",
+      "Masked key suffix, active version, environment, state and revoke action"
+    ],
+    "actions": ["Switch environment or revoke its gallery credential."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["environment", "credential"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Switch environment or revoke its gallery credential."],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

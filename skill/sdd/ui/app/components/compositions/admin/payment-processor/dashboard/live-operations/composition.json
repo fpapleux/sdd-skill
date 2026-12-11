@@ -1,0 +1,46 @@
+{
+  "id": "payment-processor/dashboard/live-operations",
+  "area": "Payment Processor",
+  "purpose": "Dashboard",
+  "name": "Live operations",
+  "bestFor": "Follow payment events beside processor health, risk exceptions and routing.",
+  "template": "DashboardPage",
+  "blockIds": [
+    "shared/form-section-card",
+    "shared/event-timeline",
+    "shared/activity-and-health-panel",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/payment-processor/dashboard/live-operations",
+  "contract": {
+    "regions": ["events", "health", "risk", "routing"],
+    "fields": [
+      "Payment events in timestamp order",
+      "Processor health with Operational status and expandable events",
+      "Risk exceptions with 1 review status and expandable events",
+      "Routing context with Cards, Bank transfers, Fallback"
+    ],
+    "cards": [
+      "Payment events in timestamp order",
+      "Processor health with Operational status and expandable events",
+      "Risk exceptions with 1 review status and expandable events",
+      "Routing context with Cards, Bank transfers, Fallback"
+    ],
+    "actions": ["Expand a processor or risk event for routing details."],
+    "variants": [
+      "Bind project records and permitted actions to the events, health, risk, routing slots."
+    ],
+    "slots": ["events", "health", "risk", "routing"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Expand a processor or risk event for routing details."],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

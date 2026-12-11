@@ -1,0 +1,39 @@
+{
+  "id": "ai-chat-app/documents-and-research/research-brief",
+  "area": "AI Chat App",
+  "purpose": "Documents And Research",
+  "name": "Research brief",
+  "bestFor": "Write a research brief beside its ordered plan.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ai-chat-app/documents-and-research/research-brief",
+  "contract": {
+    "regions": ["brief", "plan"],
+    "cards": [
+      "Editable research question",
+      "Ordered research steps and add-step control"
+    ],
+    "fields": [
+      "Editable research question",
+      "Ordered research steps and add-step control"
+    ],
+    "actions": ["Edit the brief and add a question to the ordered plan."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["brief", "plan"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Edit the brief and add a question to the ordered plan."],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

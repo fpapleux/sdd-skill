@@ -1,0 +1,47 @@
+{
+  "id": "original/settings/connected-apps",
+  "area": "Original",
+  "purpose": "Settings",
+  "name": "Connected apps",
+  "bestFor": "Review linked applications and change their connections.",
+  "template": "DetailPage",
+  "blockIds": [
+    "settings/settings-navigation",
+    "settings/integration-card",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/original/settings/connected-apps",
+  "contract": {
+    "regions": ["navigation", "calendar", "storage"],
+    "cards": [
+      "Links to general, billing, connected apps and notifications with current page identified",
+      "Integration identity, description, connection state and action for Studio calendar",
+      "Integration identity, description, connection state and action for Archive drive"
+    ],
+    "fields": [
+      "Links to general, billing, connected apps and notifications with current page identified",
+      "Integration identity, description, connection state and action for Studio calendar",
+      "Integration identity, description, connection state and action for Archive drive"
+    ],
+    "actions": [
+      "Connect or disconnect an application and inspect its updated state."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["navigation", "calendar", "storage"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Connect or disconnect an application and inspect its updated state."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

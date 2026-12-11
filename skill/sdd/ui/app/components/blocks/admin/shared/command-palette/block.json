@@ -1,0 +1,9 @@
+{
+  "id": "shared/command-palette",
+  "entry": "index.tsx",
+  "placement": "Header search trigger; keyboard shortcut opens grouped commands.",
+  "areas": ["Admin screens"],
+  "name": "Command palette",
+  "contains": "Keyboard shortcut, search, grouped destinations and commands",
+  "bestFor": "Finding a page or action across an admin app"
+}

@@ -1,0 +1,51 @@
+{
+  "id": "workspaces/media-motion/timeline-editor",
+  "area": "Workspaces",
+  "purpose": "Media Motion",
+  "name": "Timeline editor",
+  "bestFor": "Edit media selections above the timeline with nearby clip properties.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/page-layer-or-object-navigator",
+    "shared/canvas-viewport",
+    "shared/selection-inspector",
+    "shared/track-timeline",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/workspaces/media-motion/timeline-editor",
+  "contract": {
+    "regions": ["media", "preview", "properties", "timeline"],
+    "cards": [
+      "Collapsible Source clips tree with active item selection",
+      "Zoomable frame preview with selectable objects",
+      "Selected identity and editable clip properties",
+      "Transport and time ruler over sequence and cue lanes"
+    ],
+    "fields": [
+      "Collapsible Source clips tree with active item selection",
+      "Zoomable frame preview with selectable objects",
+      "Selected identity and editable clip properties",
+      "Transport and time ruler over sequence and cue lanes"
+    ],
+    "actions": [
+      "Select a clip, adjust its label, then scrub or play the timed sequence."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["media", "preview", "properties", "timeline"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Select a clip, adjust its label, then scrub or play the timed sequence."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

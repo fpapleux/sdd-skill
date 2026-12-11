@@ -1,0 +1,9 @@
+{
+  "name": "Sheet workspace",
+  "contains": "Grid, formula bar, sheet tabs, selection and zoom",
+  "bestFor": "Spreadsheet and tabular analysis work",
+  "id": "shared/sheet-workspace",
+  "entry": "index.tsx",
+  "placement": "Above the grid show the address and editable value. Put sheet tabs and zoom beneath it.",
+  "areas": ["Workspaces"]
+}

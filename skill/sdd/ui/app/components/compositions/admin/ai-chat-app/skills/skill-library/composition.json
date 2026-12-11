@@ -1,0 +1,36 @@
+{
+  "id": "ai-chat-app/skills/skill-library",
+  "area": "AI Chat App",
+  "purpose": "Skills",
+  "name": "Skill library",
+  "bestFor": "Find a skill and read its metadata and instructions.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/asset-library-and-preview",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ai-chat-app/skills/skill-library",
+  "contract": {
+    "regions": ["skills"],
+    "cards": ["Search and select skills beside the active preview"],
+    "fields": ["Search and select skills beside the active preview"],
+    "actions": ["Filter skills and select one to inspect its instructions."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["skills"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Filter skills and select one to inspect its instructions."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

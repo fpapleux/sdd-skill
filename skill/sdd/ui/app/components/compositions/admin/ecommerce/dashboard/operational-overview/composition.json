@@ -1,0 +1,42 @@
+{
+  "id": "ecommerce/dashboard/operational-overview",
+  "area": "Ecommerce",
+  "purpose": "Dashboard",
+  "name": "Operational overview",
+  "bestFor": "Review period performance, fulfillment queues and the latest orders.",
+  "template": "DashboardPage",
+  "blockIds": [
+    "ecommerce/dashboard/kpi-summary",
+    "ecommerce/dashboard/fulfillment-breakdown",
+    "ecommerce/dashboard/recent-orders",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu",
+    "shared/kpi-strip",
+    "shared/breakdown-card",
+    "shared/list-toolbar",
+    "shared/results-table"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ecommerce/dashboard/operational-overview",
+  "contract": {
+    "regions": ["summary", "fulfillment beside orders"],
+    "cards": [
+      "Period summary above sibling fulfillment and recent-order cards."
+    ],
+    "fields": [
+      "Stage counts pair with progress and orders show linked ID before customer and amount."
+    ],
+    "actions": ["Search, page through recent orders and open an order."],
+    "variants": ["Project-specific values and labels in the named regions."],
+    "slots": ["summary", "fulfillment", "orders"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Search, page through recent orders and open an order."],
+    "keyboard": [
+      "Tab follows region order; buttons and menu items support keyboard activation."
+    ],
+    "responsive": [
+      "Side-by-side regions stack in reading order on narrow screens."
+    ]
+  }
+}

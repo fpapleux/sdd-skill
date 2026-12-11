@@ -1,0 +1,40 @@
+{
+  "id": "ecommerce/orders/sales-pipeline-list",
+  "area": "Ecommerce",
+  "purpose": "Orders",
+  "name": "Sales pipeline list",
+  "bestFor": "Work through dense order rows with the filter panel kept in view.",
+  "template": "ListPage",
+  "blockIds": [
+    "shared/filter-sidebar",
+    "ecommerce/orders/order-list-controls",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu",
+    "shared/list-toolbar"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ecommerce/orders/sales-pipeline-list",
+  "contract": {
+    "regions": ["filters alongside records"],
+    "cards": ["Filter card beside one results card with compact divided rows."],
+    "fields": [
+      "Order number over customer and source; stage and total on its trailing edge."
+    ],
+    "actions": [
+      "Combine the filters, reset the queue and open a matching order."
+    ],
+    "variants": ["Project-specific values and labels in the named regions."],
+    "slots": ["filters", "records"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Combine the filters, reset the queue and open a matching order."
+    ],
+    "keyboard": [
+      "Tab follows region order; buttons and menu items support keyboard activation."
+    ],
+    "responsive": [
+      "Side-by-side regions stack in reading order on narrow screens."
+    ]
+  }
+}

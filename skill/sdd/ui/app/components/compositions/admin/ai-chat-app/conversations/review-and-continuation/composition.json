@@ -1,0 +1,51 @@
+{
+  "id": "ai-chat-app/conversations/review-and-continuation",
+  "area": "AI Chat App",
+  "purpose": "Conversations",
+  "name": "Review and continuation",
+  "bestFor": "Review versions at the affected draft and continue from the selected text.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/artifact-pane",
+    "shared/version-and-change-review",
+    "shared/composer",
+    "shared/message-thread",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ai-chat-app/conversations/review-and-continuation",
+  "contract": {
+    "regions": ["draft", "revisions", "followUp", "transcript"],
+    "cards": [
+      "Current draft with Document representations",
+      "Revision picker, previous and current text, restore action",
+      "Prompt followed by model, context and submit controls",
+      "Chronological author, timestamp and message transcript"
+    ],
+    "fields": [
+      "Current draft with Document representations",
+      "Revision picker, previous and current text, restore action",
+      "Prompt followed by model, context and submit controls",
+      "Chronological author, timestamp and message transcript"
+    ],
+    "actions": [
+      "Restore a revision and continue the conversation with it as context."
+    ],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["draft", "revisions", "followUp", "transcript"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Restore a revision and continue the conversation with it as context."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

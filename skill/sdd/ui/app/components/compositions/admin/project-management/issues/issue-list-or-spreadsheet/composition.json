@@ -1,0 +1,39 @@
+{
+  "id": "project-management/issues/issue-list-or-spreadsheet",
+  "area": "Project Management",
+  "purpose": "Issues",
+  "name": "Issue list or spreadsheet",
+  "bestFor": "Scan issue fields, sort by due date and inspect ownership.",
+  "template": "ListPage",
+  "blockIds": [
+    "shared/list-toolbar",
+    "shared/results-table",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/project-management/issues/issue-list-or-spreadsheet",
+  "contract": {
+    "regions": ["issues"],
+    "fields": ["Issue register with Issue, Owner, Due, Priority, status"],
+    "cards": ["Issue register with Issue, Owner, Due, Priority, status"],
+    "actions": [
+      "Sort a column, narrow the list by status and open an issue summary."
+    ],
+    "variants": [
+      "Bind project records and permitted actions to the issues slots."
+    ],
+    "slots": ["issues"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Sort a column, narrow the list by status and open an issue summary."
+    ],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

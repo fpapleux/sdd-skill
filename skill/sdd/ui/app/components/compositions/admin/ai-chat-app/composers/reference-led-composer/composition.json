@@ -1,0 +1,45 @@
+{
+  "id": "ai-chat-app/composers/reference-led-composer",
+  "area": "AI Chat App",
+  "purpose": "Composers",
+  "name": "Reference-led composer",
+  "bestFor": "Draft a prompt alongside selected research material.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/composer",
+    "shared/message-thread",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/ai-chat-app/composers/reference-led-composer",
+  "contract": {
+    "regions": ["reference", "prompt", "receipt"],
+    "cards": [
+      "Reference selector and source excerpt",
+      "Prompt followed by model, context and submit controls",
+      "Chronological author, timestamp and message transcript"
+    ],
+    "fields": [
+      "Reference selector and source excerpt",
+      "Prompt followed by model, context and submit controls",
+      "Chronological author, timestamp and message transcript"
+    ],
+    "actions": ["Switch source and submit a prompt with the chosen context."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["reference", "prompt", "receipt"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Switch source and submit a prompt with the chosen context."
+    ],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

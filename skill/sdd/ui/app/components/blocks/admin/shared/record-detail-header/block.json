@@ -1,0 +1,9 @@
+{
+  "id": "shared/record-detail-header",
+  "entry": "index.tsx",
+  "placement": "In the detail page header, above the main card regions.",
+  "areas": ["Admin screens"],
+  "name": "Record detail header",
+  "contains": "Breadcrumb or back control, title, status, metadata, primary and secondary actions",
+  "bestFor": "Orienting the operator before a record's detail regions"
+}

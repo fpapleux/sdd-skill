@@ -1,0 +1,50 @@
+{
+  "id": "payment-processor/transactions/transfer-trace",
+  "area": "Payment Processor",
+  "purpose": "Transactions",
+  "name": "Transfer trace",
+  "bestFor": "Trace a bank transfer between accounts and inspect payload checks.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/activity-and-health-panel",
+    "shared/form-section-card",
+    "shared/event-timeline",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/payment-processor/transactions/transfer-trace",
+  "contract": {
+    "regions": ["sender", "recipient", "checks", "trace"],
+    "fields": [
+      "Sender with Account, Account ending, Amount",
+      "Recipient with Account, Account ending, Reference",
+      "Payload checks with Validated status and expandable events",
+      "Transfer events in timestamp order"
+    ],
+    "cards": [
+      "Sender with Account, Account ending, Amount",
+      "Recipient with Account, Account ending, Reference",
+      "Payload checks with Validated status and expandable events",
+      "Transfer events in timestamp order"
+    ],
+    "actions": [
+      "Expand the transfer validation results to inspect each check."
+    ],
+    "variants": [
+      "Bind project records and permitted actions to the sender, recipient, checks, trace slots."
+    ],
+    "slots": ["sender", "recipient", "checks", "trace"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": [
+      "Expand the transfer validation results to inspect each check."
+    ],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

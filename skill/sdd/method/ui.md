@@ -51,22 +51,31 @@ until the first design approval (below). `SDD new` and
 
 ## The theme
 
-The project's look lives in one file, `<folder>/design/theme.css`: colors
-(light and `.dark`), fonts, radius, borders, shadows, and the values behind
-the named steps (page widths, gaps, type sizes).
+The project's look lives in one file, `<folder>/design/theme.css`: light
+and dark colors, shared fonts, spacing, type, borders, corners, shadows and
+component states. Run `SDD ui theme` from the project and open the printed
+local URL. Use the controls and Light or Dark preview to review the design.
+The editor saves each valid change automatically. Upload replaces the active
+values with compatible complete CSS. Download captures the complete valid
+theme currently in the preview, including a draft with an unsaved change.
+If the file changes separately, use Reload to pick up the current values.
+Each saved change is subject to the existing design approval flow.
 
 Turn the operator's design inputs into that file:
 - **Colors:** map brand colors to the semantic tokens (`--primary`,
   `--accent`, `--destructive` and the rest), with enough contrast for text
   on each. Set the dark values too.
-- **Fonts:** name the font first in `--font-sans` or `--font-heading`, and
-  load it in `app/layout.tsx` (the only place `next/font` is allowed).
+- **Fonts:** select the family with `--font-sans`, `--font-heading` or
+  `--font-mono`. An approved provider in `app/layout.tsx` can load the
+  resource with `next/font`. The editor uses installed browser fonts.
 - **Logo:** put the file in `<folder>/public/`. It is part of the design.
 - **Screenshots:** read radius, density, borders and shadows from them, and
   set the matching values and steps. Don't copy their layout: screens still
   come from the templates.
 
-Change only values in `theme.css`. If an input can't be expressed there
+Components, reused blocks and feature code take visual values from theme
+keys. Wire components to the shared roles and named scales, and set their
+values in `theme.css`. If an input can't be expressed there
 (a new variant, a component the catalog lacks), say so to the operator and
 propose it as a project component.
 
@@ -150,3 +159,17 @@ outcome:
 drift. Go through each listed file with the operator: keep the project's
 version, take the new one, or merge them. Then show the gallery and
 `SDD approve design`, which clears the list.
+
+## Admin screen choices
+
+Open the installed `ADMIN-CATALOG.md` and present the choices for the screen
+purpose with their preview links. Record the operator's choice and the project
+data, actions and labels for its named slots in the page spec. The page owns
+the named template. Verify the resulting page against the selected preview in
+both ready and exceptional states. When no option fits, record the missing
+purpose or slot and propose a design change.
+
+For an existing SDD app, capture the page's fields, links and interactions
+before UI update. Review kept files and clashes with the operator, bind the
+same project data and handlers to the selected slots, and compare the migrated
+page with the captured behavior before requesting design approval.

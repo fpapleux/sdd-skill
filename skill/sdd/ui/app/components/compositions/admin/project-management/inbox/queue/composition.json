@@ -1,0 +1,35 @@
+{
+  "id": "project-management/inbox/queue",
+  "area": "Project Management",
+  "purpose": "Inbox",
+  "name": "Queue",
+  "bestFor": "Triage incoming project notifications by sender and unread state.",
+  "template": "ListPage",
+  "blockIds": [
+    "shared/list-toolbar",
+    "shared/results-table",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/project-management/inbox/queue",
+  "contract": {
+    "regions": ["queue"],
+    "fields": ["Inbox queue with Notification, From, Time, status"],
+    "cards": ["Inbox queue with Notification, From, Time, status"],
+    "actions": ["Filter unread notifications and open a summary."],
+    "variants": [
+      "Bind project records and permitted actions to the queue slots."
+    ],
+    "slots": ["queue"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Filter unread notifications and open a summary."],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}

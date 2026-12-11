@@ -1,0 +1,40 @@
+{
+  "id": "workspaces/documents-notes/document-review",
+  "area": "Workspaces",
+  "purpose": "Documents Notes",
+  "name": "Document review",
+  "bestFor": "Review a document passage and record a decision beside it.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/document-review-panel",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/workspaces/documents-notes/document-review",
+  "contract": {
+    "regions": ["document", "review"],
+    "cards": [
+      "Document section selector and passage",
+      "Comments and approval for the selected content"
+    ],
+    "fields": [
+      "Document section selector and passage",
+      "Comments and approval for the selected content"
+    ],
+    "actions": ["Read a selected section, add a comment and approve it."],
+    "variants": [
+      "Supply project values, labels and handlers through the named slots."
+    ],
+    "slots": ["document", "review"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Read a selected section, add a comment and approve it."],
+    "keyboard": [
+      "Tab between controls and activate buttons with Enter or Space."
+    ],
+    "responsive": [
+      "Panels follow the documented region order in one column on narrow screens."
+    ]
+  }
+}

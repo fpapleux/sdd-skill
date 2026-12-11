@@ -1,0 +1,43 @@
+{
+  "id": "payment-processor/customers/account-billing",
+  "area": "Payment Processor",
+  "purpose": "Customers",
+  "name": "Account billing",
+  "bestFor": "Review a customer’s payment method alongside invoices and account balance.",
+  "template": "DetailPage",
+  "blockIds": [
+    "shared/list-toolbar",
+    "shared/results-table",
+    "shared/admin-shell",
+    "shared/command-palette",
+    "shared/notification-menu"
+  ],
+  "entry": "index.tsx",
+  "gallery": "/gallery/admin/payment-processor/customers/account-billing",
+  "contract": {
+    "regions": ["account", "methods", "invoices"],
+    "fields": [
+      "Lantern Studio with Billing contact, Open balance, Plan",
+      "Default payment method with Type, Number, Expiry",
+      "Lantern invoices with Invoice, Client, Amount, Due, status"
+    ],
+    "cards": [
+      "Lantern Studio with Billing contact, Open balance, Plan",
+      "Default payment method with Type, Number, Expiry",
+      "Lantern invoices with Invoice, Client, Amount, Due, status"
+    ],
+    "actions": ["Open an invoice to review its line-item summary."],
+    "variants": [
+      "Bind project records and permitted actions to the account, methods, invoices slots."
+    ],
+    "slots": ["account", "methods", "invoices"],
+    "states": ["ready", "loading", "empty", "error"],
+    "interactions": ["Open an invoice to review its line-item summary."],
+    "keyboard": [
+      "Tab through controls in region order. Use Enter or Space on focused actions."
+    ],
+    "responsive": [
+      "Side-by-side regions stack at narrow widths. Tables retain their column order in a scrolling viewport."
+    ]
+  }
+}
