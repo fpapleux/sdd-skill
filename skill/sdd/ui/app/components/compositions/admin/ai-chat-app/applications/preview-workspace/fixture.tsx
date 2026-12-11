@@ -10,7 +10,7 @@ export default function Fixture() {
       preview={{
         title: "Mobile preview",
         children: (
-          <div className="mx-auto grid min-h-64 w-48 content-start gap-4 rounded-2xl border-4 p-4">
+          <div className="mx-auto grid min-h-64 w-48 content-start gap-4 rounded-2xl border-(length:--border-heavy) p-4">
             <small>Studio reader</small>
             <strong>{heading}</strong>
             <p>Three observations from the latest handoff.</p>

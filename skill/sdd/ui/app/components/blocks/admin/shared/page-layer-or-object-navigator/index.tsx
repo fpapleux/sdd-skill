@@ -21,7 +21,7 @@ export function ObjectNavigator({
         <summary className="cursor-pointer text-sm font-medium">
           {group}
         </summary>
-        <div className="mt-2 grid gap-1 border-l pl-2">
+        <div className="mt-2 grid gap-1 border-l-(length:--border-width) pl-2">
           {items.map((s) => (
             <Button
               key={s}

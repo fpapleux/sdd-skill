@@ -68,7 +68,7 @@ export function ScheduleWorkspace({
       {mode === "calendar" ? (
         <div className="grid grid-cols-2 gap-1 lg:grid-cols-7">
           {days.map((d) => (
-            <div key={d} className="min-h-24 rounded-md border p-2">
+            <div key={d} className="min-h-24 rounded-md border-(length:--border-width) p-2">
               <strong className="text-xs">{label(d)}</strong>
               {visible
                 .filter((i) => date(i.start) <= d && date(i.end) >= d)
@@ -97,12 +97,12 @@ export function ScheduleWorkspace({
           {visible.map((i) => (
             <div
               key={i.id}
-              className="grid grid-cols-7 rounded-md bg-muted/50 py-1"
+              className="grid grid-cols-7 rounded-md bg-muted/(--opacity-50) py-1"
             >
               <Button
                 variant="secondary"
                 size="sm"
-                className="h-auto min-w-0 justify-start border-l-2 border-primary text-left whitespace-normal"
+                className="h-auto min-w-0 justify-start border-l-(length:--border-strong) border-primary text-left whitespace-normal"
                 style={{
                   gridColumn:
                     Math.max(0, (date(i.start) - start) / day) +

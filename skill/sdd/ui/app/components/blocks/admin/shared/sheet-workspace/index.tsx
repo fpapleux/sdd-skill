@@ -72,7 +72,7 @@ export function SheetWorkspace({
                       {i + 1}
                     </th>
                     {r.map((v, k) => (
-                      <td key={k} className="border">
+                      <td key={k} className="border-(length:--border-width)">
                         <button
                           className={
                             (emphasize ? "font-bold " : "") +

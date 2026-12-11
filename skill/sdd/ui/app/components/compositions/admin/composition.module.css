@@ -30,7 +30,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  border: 1px solid var(--border);
+  border: var(--border-width) solid var(--border);
   border-radius: var(--radius);
 }
 
@@ -44,6 +44,6 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(var(--muted), var(--muted)) no-repeat 1rem 1rem /
-    min(45%, 12rem) 0.6rem;
+  background: linear-gradient(var(--muted), var(--muted)) no-repeat var(--gap-md) var(--gap-md) /
+    min(45%, var(--workspace-placeholder-width)) var(--workspace-placeholder-height);
 }

@@ -27,7 +27,7 @@ export function SelectionInspector({
             {f.choices ? (
               <select
                 aria-label={f.name}
-                className="rounded border bg-background p-2"
+                className="rounded border-(length:--border-width) bg-background p-2"
                 value={f.value}
                 onChange={(e) => onEdit(f.name, e.target.value)}
               >

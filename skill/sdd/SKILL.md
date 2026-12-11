@@ -3,7 +3,7 @@ name: sdd
 description: Spec-driven development. Turns the operator's intent into a reviewed spec (EARS requirements with Given/When/Then scenarios and IDs), then derives test-first tasks, code and verification from it, and keeps a living spec in specs/. Use when the user invokes sdd (/sdd in Claude Code, $sdd in Codex) with a phase such as init, quick, propose, specify, clarify, design, tasks, analyze, approve, implement, amend, bug, verify, archive, status or next, or asks to work spec-first in a repository that has a specs/ folder.
 license: MIT
 metadata:
-  version: "1.8.1"
+  version: "1.8.2"
 ---
 
 # SDD — spec-driven development
@@ -78,8 +78,11 @@ return is in, and every point reconciled with the operator, who decides each
 conflict.
 
 **UI.** Every screen is built from the UI standard shipped with the skill:
-`SDD ui setup <folder>` once, `SDD ui update` after a new SDD version, and
-`SDD approve design` after the operator has seen the gallery. A change that
+`SDD ui setup <folder>` once, `SDD ui theme` to preview and edit the active
+profile with automatic saving and CSS upload or download, `SDD ui update`
+after a new SDD version, and `SDD approve design` after the operator has
+seen the gallery. Components and reused blocks take visual values from
+the active theme keys. A change that
 adds or changes a screen sets the standard up first, unless the
 constitution's `## UI` section reads `declined`, which only the operator
 decides. A project with no screens is never asked about a UI. Before

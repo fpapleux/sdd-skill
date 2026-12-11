@@ -30,7 +30,7 @@ export function ProductPicker({
       {matches.map((p) => (
         <div
           key={p.sku}
-          className="flex items-center justify-between gap-3 border-b py-2"
+          className="flex items-center justify-between gap-3 border-b-(length:--border-width) py-2"
         >
           <div>
             <strong>{p.name}</strong>

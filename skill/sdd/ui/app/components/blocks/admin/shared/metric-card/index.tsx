@@ -28,7 +28,7 @@ export function MetricCard({
             dataKey="value"
             stroke="var(--color-value)"
             dot={false}
-            strokeWidth={2}
+            strokeWidth="var(--chart-line-width)"
           />
         </LineChart>
       </ChartContainer>

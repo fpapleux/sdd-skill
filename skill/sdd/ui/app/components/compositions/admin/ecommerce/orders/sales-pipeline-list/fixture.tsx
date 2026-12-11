@@ -59,7 +59,7 @@ export default function Fixture() {
             {rows.map((o) => (
               <div
                 key={o.id}
-                className="flex flex-wrap justify-between gap-2 border-b py-2"
+                className="flex flex-wrap justify-between gap-2 border-b-(length:--border-width) py-2"
               >
                 <div>
                   <Link href={o.href}>{o.id}</Link>

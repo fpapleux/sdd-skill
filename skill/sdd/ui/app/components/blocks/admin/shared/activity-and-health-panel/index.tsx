@@ -18,7 +18,7 @@ export function HealthPanel({
       action={<Badge variant="outline">{status}</Badge>}
     >
       {events.map((e) => (
-        <details key={e.title} className="rounded-md border p-3">
+        <details key={e.title} className="rounded-md border-(length:--border-width) p-3">
           <summary className="cursor-pointer text-sm font-medium">
             {e.title}
             <span className="ml-2 text-xs text-muted-foreground">{e.time}</span>

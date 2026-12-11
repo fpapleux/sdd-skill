@@ -17,7 +17,7 @@ export function LineSummary({
   return (
     <Panel id="ecommerce/orders/order-line-summary" title="Order lines">
       {lines.map((l) => (
-        <div key={l.sku} className="grid gap-2 border-b pb-3">
+        <div key={l.sku} className="grid gap-2 border-b-(length:--border-width) pb-3">
           <strong>{l.name}</strong>
           <div className="flex items-center justify-between text-sm">
             {onChange ? (

@@ -43,7 +43,7 @@ export function RunStatus({
         ))}
       </ol>
       {active && (
-        <div aria-live="polite" className="grid gap-3 border-t pt-3">
+        <div aria-live="polite" className="grid gap-3 border-t-(length:--border-width) pt-3">
           <p className="text-sm">{active.result}</p>
           {active.decision && onDecide && (
             <Button onClick={() => onDecide(active.id)}>

@@ -75,7 +75,7 @@ export function TrackTimeline({
               <button
                 type="button"
                 key={c.id}
-                className="absolute inset-y-1 truncate rounded border bg-background px-1 text-xs aria-pressed:border-primary aria-pressed:bg-accent"
+                className="absolute inset-y-1 truncate rounded border-(length:--border-width) bg-background px-1 text-xs aria-pressed:border-primary aria-pressed:bg-accent"
                 style={{
                   left: (100 * c.start) / duration + "%",
                   width: (100 * (c.end - c.start)) / duration + "%",
@@ -91,7 +91,7 @@ export function TrackTimeline({
             ))}
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 border-l border-primary"
+              className="pointer-events-none absolute inset-y-0 border-l-(length:--border-width) border-primary"
               style={{ left: (100 * position) / duration + "%" }}
             />
           </div>

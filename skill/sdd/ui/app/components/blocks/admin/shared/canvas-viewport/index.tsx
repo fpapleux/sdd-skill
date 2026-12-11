@@ -13,7 +13,7 @@ export function CanvasViewport({
   const [zoom, change] = useState(100)
   return (
     <Panel id="shared/canvas-viewport" title={title}>
-      <div className="overflow-auto rounded-lg border bg-muted/40">
+      <div className="overflow-auto rounded-lg border-(length:--border-width) bg-muted/(--opacity-40)">
         <div
           style={{
             width: zoom + "%",

@@ -23,7 +23,7 @@ export function ProductPricingForm({
         <label>
           Currency
           <select
-            className="ml-2 rounded-md border p-1"
+            className="ml-2 rounded-md border-(length:--border-width) p-1"
             value={value.currency}
             onChange={(e) => onChange({ ...value, currency: e.target.value })}
           >

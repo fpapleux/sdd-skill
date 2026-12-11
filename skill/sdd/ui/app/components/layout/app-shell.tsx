@@ -104,7 +104,7 @@ export function AppShell({
         data-slot="app-shell-content"
         className="relative flex w-full min-w-0 flex-1 flex-col bg-background"
       >
-        <header className="flex h-12 shrink-0 items-center gap-(--gap-sm) border-b px-(--page-gutter)">
+        <header className="flex h-12 shrink-0 items-center gap-(--gap-sm) border-b-(length:--border-width) px-(--page-gutter)">
           <SidebarTrigger />
           {utilities && (
             <div className="ml-auto flex items-center gap-2">{utilities}</div>

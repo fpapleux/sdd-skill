@@ -25,7 +25,7 @@ export function MessageThread({
   return (
     <Panel id="shared/message-thread" title={title}>
       {messages.map((m) => (
-        <article key={m.id} className="grid gap-2 rounded-md border p-4">
+        <article key={m.id} className="grid gap-2 rounded-md border-(length:--border-width) p-4">
           <header className="flex flex-wrap items-baseline justify-between gap-2">
             <strong>{m.author}</strong>
             <span className="text-xs text-muted-foreground">{m.time}</span>

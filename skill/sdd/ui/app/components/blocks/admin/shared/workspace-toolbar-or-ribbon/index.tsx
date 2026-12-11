@@ -19,7 +19,7 @@ export function WorkspaceRibbon({
   return (
     <Panel id="shared/workspace-toolbar-or-ribbon" title={title}>
       <div
-        className="flex flex-wrap gap-2 border-b pb-2"
+        className="flex flex-wrap gap-2 border-b-(length:--border-width) pb-2"
         role="group"
         aria-label="Ribbon groups"
       >

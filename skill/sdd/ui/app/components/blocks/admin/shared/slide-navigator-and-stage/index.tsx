@@ -37,7 +37,7 @@ export function SlideStudio({
         {slide && (
           <Panel title="Slide stage">
             <article
-              className="grid aspect-video content-center gap-3 rounded-lg border-l-4 border-primary bg-muted p-6"
+              className="grid aspect-video content-center gap-3 rounded-lg border-l-(length:--border-heavy) border-primary bg-muted p-6"
               style={{ textAlign: alignment }}
             >
               <h2 className="text-xl font-semibold">{slide.title}</h2>

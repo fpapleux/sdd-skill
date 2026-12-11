@@ -28,7 +28,7 @@ export function EvidenceComparison({
           </thead>
           <tbody>
             {claims.map((c) => (
-              <tr key={c.name} className="border-t">
+              <tr key={c.name} className="border-t-(length:--border-width)">
                 <th scope="row" className="p-2">
                   {c.name}
                 </th>

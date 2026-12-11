@@ -2,6 +2,7 @@
 import { defineConfig, globalIgnores } from "eslint/config"
 import nextVitals from "eslint-config-next/core-web-vitals"
 import nextTs from "eslint-config-next/typescript"
+import themeValues from "./lint/theme-values.mjs"
 
 // The standard's own folders, and the project's components in the design
 // profile: the only code that may set classes and styles.
@@ -97,24 +98,6 @@ const restrictedImports = {
   ],
 }
 
-// In the styled folders: semantic colors from the theme, gap not space-*.
-const classHygiene = [
-  {
-    selector:
-      "Literal[value=/(^|\\s)([a-z-]+:)*(bg|text|border|ring|fill|stroke|from|via|to|outline|decoration|divide|shadow|accent|caret|placeholder)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|black|white)(-\\d+)?(?=\\s|$|\\x2f)/]",
-    message:
-      "Use the theme's semantic colors (bg-primary, text-muted-foreground), not palette colors.",
-  },
-  {
-    selector: "Literal[value=/(^|\\s)space-[xy]-/]",
-    message: "Use flex or grid with gap-*, not space-x-* or space-y-*.",
-  },
-  {
-    selector: "Literal[value=/(^|\\s)(bg|text|border)-\\[#/]",
-    message: "No hex colors in classes: add a variable to design/theme.css.",
-  },
-]
-
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -161,13 +144,8 @@ export default defineConfig([
     rules: { "react-hooks/set-state-in-effect": "off" },
   },
   {
-    files: [
-      "components/layout/**",
-      "components/patterns/**",
-      "components/blocks/admin/**",
-      "components/compositions/admin/**",
-      "design/**",
-    ],
-    rules: { "no-restricted-syntax": ["error", ...classHygiene] },
+    files: ["**/*.{js,jsx,ts,tsx,mjs}"],
+    plugins: { sdd: { rules: { "theme-values": themeValues } } },
+    rules: { "sdd/theme-values": "error" },
   },
 ])

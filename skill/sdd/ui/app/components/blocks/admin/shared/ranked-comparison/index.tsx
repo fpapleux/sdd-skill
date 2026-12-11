@@ -18,7 +18,7 @@ export function Ranked({
           .map((v, i) => (
             <li
               key={v.label}
-              className="flex items-center justify-between border-b pb-2 text-sm"
+              className="flex items-center justify-between border-b-(length:--border-width) pb-2 text-sm"
             >
               <span>
                 {i + 1}. {v.label}
