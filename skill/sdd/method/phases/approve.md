@@ -22,7 +22,9 @@ it against the right gate.
      input is not reconciled: show the errors and finish the round with the
      operator first.
    - `mini`, `draft` → `plan`.
-   - `standard`, `draft` or `clarifying` → `spec`.
+   - `standard`, `draft` or `clarifying` → `spec`. For a baseline, it also
+     takes the operator's test decision and archives the baseline
+     (`method/phases/baseline.md`, step 8).
    - `standard`, `designed` with tasks → `plan`.
    - `standard`, `verifying` with a PASS verdict → `results`.
    - `mini` run in ultra (a `plan (ultra)` row), `verifying` with a PASS
@@ -38,13 +40,26 @@ it against the right gate.
    refuses it with "the stakeholder round needs the product owner's intent
    approval first"; the fix is the intent approval
    (`method/stakeholders.md`, step 5).
+   **Baseline.** A baseline's spec approval is
+   `SDD approve spec --evidence "<evidence>" --tests hold|proceed`, the
+   decision being the operator's; without `--tests` it refuses, and
+   `--tests` on any other gate or change refuses. It is never marked
+   `--ultra`.
+   **Hold.** While a baseline's hold is open, `approve plan` refuses a
+   feature change with "new work is on hold until the tests catch up with
+   baseline <id>". Show the operator the hold line from `SDD status` and
+   the options: write the missing tests, named after the scenarios (a
+   defect or hardening change is not held), or lift the hold
+   (`SDD hold lift <id> --evidence "<their words>"`, on the operator's words
+   only).
    **Ultra.** In an ultra run (`method/ultra.md`), the agent records the
    spec and plan gates itself with `--ultra`, the intent row's evidence
    quoted. The intent, results, amend, constitution and design approvals are
    the operator's own: `SDD approve` refuses `--ultra` on them.
 4. Report the new status and the next step:
    - after `intent` → `sdd specify` (the status stays);
-   - after `spec` → `sdd design`;
+   - after `spec` → `sdd design` (a baseline is archived: `sdd quick
+     "<next idea>"`);
    - after `plan` → `sdd implement`;
    - after `results` → `sdd archive`.
 

@@ -90,12 +90,18 @@ verification is complete.
   with `SDD advance verified`.
 - **Intent, results, amend, constitution and design** approvals are the
   operator's own; `SDD approve` refuses `--ultra` on them.
+- **A baseline's spec approval** is the operator's own too: it carries the
+  test decision (`--tests hold|proceed`), and `SDD approve` refuses `--ultra`
+  on it (`method/phases/baseline.md`, step 8).
 
 ## Questions and decisions
 
 - **Critic questions.** Answer each with the option the Critic recommends,
   in the form `- Answer: <option> — assumption (ultra: the recommended option)`
-  (`method/phases/clarify.md`).
+  (`method/phases/clarify.md`). The exception is a baseline's question
+  on behavior that looks like a bug, a leftover or an unapproved change:
+  never answer it; it waits for the operator
+  (`method/phases/baseline.md`, step 3).
 - **Every decision is logged.** Each answer, and every other decision taken
   during the run (an assumption in specify, a design choice, a task tier
   raised), is an execution-log entry with the Action `decision: <what>` and
@@ -142,9 +148,14 @@ answer, in these cases only:
   failure-mode review and each of the 5 analyses; the run pauses until the operator has opened it and the
   work there is done.
 
+- **A plan gate refused by a hold** (`plan approval refused: new work is on
+  hold until the tests catch up with baseline …`). Show the operator the
+  hold line and the options (`method/phases/baseline.md`, step 9); only the
+  operator lifts a hold.
+
 Log each pause, and the operator's answer, as entries. Never run
 `SDD defect decide` in ultra: open defects stay undecided and go into the
-findings.
+findings. Never run `SDD hold lift` in ultra.
 
 ## Progress
 

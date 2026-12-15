@@ -100,6 +100,11 @@ MIGRATE_ROUTES = {"Requirements": "spec.md", "Known gaps": "spec.md", "Clarifica
                   "Design notes": "design.md", "Tasks": "tasks.md", "Mutations": "tasks.md",
                   "Verification": "verification.md"}
 EXECUTION_LOG = "execution-log.md"  # REQ-ORC-013: written by `new`, never read by a check
+FINDINGS = "findings.md"  # REQ-BSL-004: a baseline's findings report, written by `baseline`
+FINDINGS_ERROR = "a baseline needs its findings report: write findings.md for the developers"
+LINKS = "test-links.md"  # REQ-BSL-010: a baseline's links from its scenarios to existing tests
+HOLDS = "specs/holds.md"  # REQ-BSL-013: the hold record, written only by sdd.py
+HOLD_HEADER = ("Baseline", "Status", "Since", "Evidence", "Lifted", "Lift evidence")
 EXECUTION_LOG_TEXT = ("| Timestamp | Agent model | Effort level | Action | Result |\n"
                       "| --- | --- | --- | --- | --- |\n")
 TYPES = ["feature", "defect", "hardening"]
@@ -303,11 +308,12 @@ def set_front_matter(text: str, key: str, value: str) -> str:
     return f"---\n{block}\n---\n" + text[match.end():]
 
 
-def change_text(path: Path) -> str:
+def change_text(path: Path, main: str = None) -> str:
     """The whole change as one document (REQ-CHG-003): proposal.md plus its sibling files (content from
     their first '## ' heading on) in CHANGE_FILES order, spec.md or else the earlier spec-delta.md second
-    (REQ-CHG-004), a missing file read as empty. An earlier mini change is its spec.md alone."""
-    text = path.read_text()
+    (REQ-CHG-004), a missing file read as empty. An earlier mini change is its spec.md alone. `main`, when
+    given, stands for the main file's text (a text built in memory before it is written)."""
+    text = path.read_text() if main is None else main
     if path.name != "proposal.md":
         return text
     parts = [text.rstrip("\n")]
@@ -1237,6 +1243,8 @@ class Report:
         self.open_questions = 0
         self.critic = []  # what a gate still needs from the Spec Critic
         self.counts = {}
+        self.baseline = False  # REQ-BSL-003: the change's front matter holds baseline_from
+        self.test_files = None  # REQ-BSL-010: the project's test files, when an open baseline's links read them
         self.reqs = []  # the change's parsed requirements
         self.design_errors = []  # errors from the design rules (REQ-ANL-002 to REQ-ANL-005)
         self.round_errors = []  # errors about the Critic rounds (the Clarifications section)
@@ -1420,6 +1428,9 @@ def analyze(project: Project, path: Path, stage: str = "auto") -> Report:
     check_terms(project, main_secs, text, effective in UNLOCKED_STATUSES, err, warn)
     check_stakeholders(project, path, fm, main_secs, err)
 
+    if is_baseline(fm) and effective in UNLOCKED_STATUSES:  # REQ-BSL-004, REQ-BSL-010: while it is open
+        report.test_files = check_baseline(project, path, reqs, secs, err)
+
     # Known gaps: the prototype's honest substitute for failure cases.
     if level == "prototype" and not has_bullet(secs.get("Known gaps", "")):
         err("Known gaps list is required at prototype: one line per behavior not handled "
@@ -1435,7 +1446,7 @@ def analyze(project: Project, path: Path, stage: str = "auto") -> Report:
             problem = tier_problem(task["id"], value)
             if problem:
                 err(problem)
-    scenario_refs = [f"{r.id}.{s['id']}" for r in reqs if r.tag != "REMOVED" for s in r.scenarios]
+    scenario_refs = refs_of(reqs)
     if STAGES.index(stage) >= STAGES.index("plan"):
         check_plan(clean, tasks, scenario_refs, err, warn)
         check_component_command(design_text(path), err, warn)
@@ -1453,16 +1464,15 @@ def analyze(project: Project, path: Path, stage: str = "auto") -> Report:
         if LEVELS.index(level) >= LEVELS.index("production") and not " ".join((runner or "").lower().split()).startswith(INDEPENDENT_RUNNERS):
             warn(f"the Verifier should run in a fresh session or a strong subagent "
                  f"(latest Verifier line: {runner or 'none'})")
-        files = {rel: c for rel, c in project_text_files(project).items() if is_test_path(rel)}
+        found = tested(scenario_refs, test_files(project))
         for ref in scenario_refs:
-            pattern = scenario_pattern(ref)
-            if not any(pattern.search(content) for content in files.values()):
+            if ref not in found:
                 err(f"{ref}: no test names this scenario (e.g. test_{ref.replace('-', '_').replace('.', '_')})")
 
     # Size and open questions.
     lines = counted_lines(text)
     cap = SIZE_CAPS.get(fm.get("size", "mini"), 200)
-    if lines > cap:
+    if lines > cap and not is_baseline(fm):  # REQ-BSL-003: a baseline has no size cap
         warn(f"size cap: {lines} lines > {cap} for {fm.get('size', 'mini')}; "
              "trim, or split into smaller changes")
     check_mutations(parse_mutations(secs.get("Mutations", "")), set(scenario_refs), err)
@@ -1483,9 +1493,101 @@ def analyze(project: Project, path: Path, stage: str = "auto") -> Report:
         "lines": lines,
         "cap": cap,
     }
+    report.baseline = is_baseline(fm)
     if tasks:
         report.counts["tiers"] = tier_counts(tasks)
     return report
+
+
+def refs_of(reqs: list) -> list:
+    """The scenario references of the requirements, [REMOVED] blocks having none."""
+    return [f"{r.id}.{s['id']}" for r in reqs if r.tag != "REMOVED" for s in r.scenarios]
+
+
+def test_files(project: Project) -> dict:
+    """The project's test files outside specs/, keyed by relative path: where the verify stage looks."""
+    return {rel: c for rel, c in project_text_files(project).items() if is_test_path(rel)}
+
+
+def tested(refs, files: dict) -> set:
+    """The scenarios a test file names, as the verify stage finds a scenario's test (REQ-BSL-011)."""
+    return {ref for ref in refs if any(scenario_pattern(ref).search(content) for content in files.values())}
+
+
+def read_links(folder: Path, refs, files) -> tuple:
+    """({scenario: (path, name)} of the valid rows, [problems]) of folder/test-links.md (REQ-BSL-010).
+    The Test cell is <path>::<name>, split at the first '::'; a name holding '::' (a pytest ID such as
+    Class::method) is found when each of its parts is in the file. No file: no link, no problem."""
+    path = folder / LINKS
+    if not path.exists():
+        return {}, []
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return {}, [f"cannot read {LINKS}"]
+    rows = [table_cells(line) for line in strip_comments(text).splitlines() if line.strip().startswith("|")]
+    if not rows or rows[0] != ["Scenario", "Test"]:
+        return {}, [f"{LINKS}: the table needs the header | Scenario | Test |"]
+    refs, links, problems, seen, number = set(refs), {}, [], set(), 0
+    for cells in rows[1:]:
+        if is_separator(cells):
+            continue
+        number += 1
+        problem = None
+        if len(cells) != 2:
+            problem = "the row needs two cells, | Scenario | Test |"
+        else:
+            ref, test = cells
+            rel, sep, name = test.partition("::")
+            if not sep or not name.strip():
+                problem = "the Test cell needs <path>::<name>"
+            elif ref not in refs:
+                problem = f"{ref} is not a scenario of this baseline"
+            elif ref in seen:
+                problem = f"{ref} is linked twice"
+            elif rel not in files:
+                problem = f"{rel} is not a test file of the project"
+            elif not all(part in files[rel] for part in name.split("::")):
+                problem = f"{name} is not in {rel}"
+            if sep and name.strip() and ref in refs:
+                seen.add(ref)
+        if problem:
+            problems.append(f"{LINKS} row {number}: {problem}")
+        else:
+            links[ref] = (rel, name)
+    return links, problems
+
+
+def baseline_count(refs, tested_set: set, links: dict) -> tuple:
+    """(n, m, k) of REQ-BSL-011: the scenarios with a test or a valid link, all of them, linked and untested."""
+    linked = set(links) & set(refs)
+    return len((tested_set & set(refs)) | linked), len(refs), len(linked - tested_set)
+
+
+def check_baseline(project: Project, path: Path, reqs: list, secs: dict, err):
+    """An open baseline's own checks (REQ-BSL-004, REQ-BSL-010): its findings report, its Known gaps bullet
+    and its test-links.md. Returns the project's test files when the links needed them, else None."""
+    findings = path.parent / FINDINGS
+    lines = None
+    if not findings.exists():
+        err(FINDINGS_ERROR)
+    else:
+        try:
+            lines = strip_comments(findings.read_text(encoding="utf-8")).splitlines()
+        except (OSError, UnicodeDecodeError):
+            err(f"cannot read {FINDINGS}")
+    if lines is not None:
+        heading = next((i for i, line in enumerate(lines) if line.strip() == "# Findings"), None)
+        if heading is not None:
+            del lines[heading]
+        if not any(line.strip() for line in lines):
+            err(FINDINGS_ERROR)
+    if not has_bullet(secs.get("Known gaps", "")):
+        err('a baseline lists its gaps: add them under ## Known gaps, or "- None"')
+    files = test_files(project) if (path.parent / LINKS).exists() else None
+    for problem in read_links(path.parent, refs_of(reqs), files)[1]:
+        err(problem)
+    return files
 
 
 def check_defect(secs, reqs, registry, stage, err):
@@ -1791,7 +1893,11 @@ def render(template: str, **values) -> str:
 
 
 def append_approval(path: Path, gate: str, evidence: str):
-    text = path.read_text()
+    path.write_text(with_approval(path.read_text(), gate, evidence))
+
+
+def with_approval(text: str, gate: str, evidence: str) -> str:
+    """The main file's text with one more row in ## Approvals (the section is created when missing)."""
     row = f"| {gate} | {today()} | {evidence.replace('|', chr(92) + '|').replace(chr(10), ' ')} |"
     lines = text.rstrip("\n").splitlines()
     try:
@@ -1806,7 +1912,7 @@ def append_approval(path: Path, gate: str, evidence: str):
     while insert_at > start + 1 and not lines[insert_at - 1].strip():
         insert_at -= 1
     lines.insert(insert_at, row)
-    path.write_text("\n".join(lines) + "\n")
+    return "\n".join(lines) + "\n"
 
 
 def cmd_init(project: Project, args) -> int:
@@ -1896,13 +2002,7 @@ def cmd_new(project: Project, args) -> int:
         raise SddError(f"assurance '{level}' is lower than the project level '{base}': "
                        "lowering needs a recorded operator waiver (not available yet)")
     declared = parse_capabilities(", ".join(args.capability or []))
-    registry = project.registry()
-    for prefix, name in declared.items():
-        if prefix in registry and registry[prefix]["name"] != name:
-            raise SddError(f"prefix {prefix} is already used by capability '{registry[prefix]['name']}'")
-        for other_prefix, info in registry.items():
-            if info["name"] == name and other_prefix != prefix:
-                raise SddError(f"capability '{name}' already uses prefix {other_prefix}")
+    check_declared(project, declared)
     change_id = f"{project.next_number():04d}-{args.slug}"
     folder = project.changes / change_id
     folder.mkdir(parents=True)
@@ -1922,6 +2022,119 @@ def cmd_new(project: Project, args) -> int:
         status = read_front_matter(project.main_file(previous).read_text()).get("status")
         if status not in TERMINAL:
             print(f"note: {previous} is still '{status}'; switch back with `sdd.py use {previous}`")
+    return 0
+
+
+def check_declared(project: Project, declared: dict) -> None:
+    """`new`'s registry refusals, shared with `baseline`: a prefix or a capability used otherwise."""
+    registry = project.registry()
+    for prefix, name in declared.items():
+        if prefix in registry and registry[prefix]["name"] != name:
+            raise SddError(f"prefix {prefix} is already used by capability '{registry[prefix]['name']}'")
+        for other_prefix, info in registry.items():
+            if info["name"] == name and other_prefix != prefix:
+                raise SddError(f"capability '{name}' already uses prefix {other_prefix}")
+
+
+def is_baseline(fm: dict) -> bool:
+    """A baseline's front matter holds `baseline_from`, whatever its value (REQ-BSL-003)."""
+    return "baseline_from" in fm
+
+
+def archived_changes(project: Project) -> list:
+    """The `NNNN-` folders of specs/archive/, by number then name."""
+    if not project.archive.exists():
+        return []
+    return sorted((p.name for p in project.archive.iterdir() if p.is_dir() and re.match(r"^\d{4}-", p.name)),
+                  key=lambda name: (int(name[:4]), name))
+
+
+def open_adders(project: Project, skip: str = None) -> list:
+    """(id, status) of each change in specs/changes/, in sorted order, neither archived nor abandoned, whose
+    Requirements hold an untagged requirement (REQ-BSL-001): the test analyze uses for in-flight additions."""
+    result = []
+    for other in project.in_flight():
+        if other["id"] == skip or other["status"] in TERMINAL:
+            continue
+        text = strip_comments(change_text(project.change_path(other["id"])))
+        reqs, _ = parse_requirements(sections(text).get("Requirements", ""))
+        if any(r.tag is None for r in reqs):
+            result.append((other["id"], other["status"]))
+    return result
+
+
+def catch_up(project: Project, last: str) -> tuple:
+    """(the full hash of the most recent commit that added a file under specs/archive/<last>/, the sorted
+    files outside specs/ added, changed or deleted since, untracked included, ignored left out), run from
+    the project root (REQ-BSL-002). Any git failure, a shallow clone or output that is not UTF-8 gives
+    (None, [])."""
+    def run(*args) -> str:
+        done = subprocess.run(["git", *args], cwd=project.root, capture_output=True)
+        if done.returncode != 0:
+            raise ValueError(f"git {args[0]} failed")
+        return done.stdout.decode("utf-8")  # strict: a UnicodeDecodeError is a ValueError
+
+    try:
+        if run("rev-parse", "--is-shallow-repository").strip() == "true":
+            return None, []
+        commit = run("log", "-1", "--format=%H", "--diff-filter=A", "--", f"specs/archive/{last}/").strip()
+        if not commit:
+            return None, []
+        changed = run("diff", "--name-only", "--no-renames", "--relative", "-z", commit, "--").split("\0")
+        untracked = run("ls-files", "--others", "--exclude-standard", "-z").split("\0")
+    except (OSError, ValueError):
+        return None, []
+    paths = {p for p in changed + untracked if p and p.split("/", 1)[0] != "specs"}
+    return commit, sorted(paths)
+
+
+def cmd_baseline(project: Project, args) -> int:
+    """REQ-BSL-001, REQ-BSL-002: create an initial or a catch-up baseline and make it active."""
+    project.require_init()
+    if not SLUG.match(args.slug):
+        raise SddError(f"invalid slug '{args.slug}': use lowercase letters, digits and hyphens")
+    declared = parse_capabilities(", ".join(args.capability or []))
+    check_declared(project, declared)
+    for other in project.in_flight():  # one open baseline at a time (REQ-BSL-001.N4, REQ-BSL-002.N1)
+        if other["status"] not in TERMINAL and is_baseline(read_front_matter(
+                project.main_file(other["id"]).read_text())):
+            raise SddError(f"baseline {other['id']} is still open ({other['status']}): approve or abandon it first")
+    level = project.level()
+    archived = archived_changes(project)
+    last = archived[-1] if archived else None
+    taken = any(p.is_dir() and p.name.startswith("0000-")
+                for base in (project.changes, project.archive) if base.exists() for p in base.iterdir())
+    number = project.next_number() if last or taken else 0
+    change_id = f"{number:04d}-{args.slug}"
+    folder = project.changes / change_id
+    commit, paths = catch_up(project, last) if last else (None, [])
+    caps = ", ".join(f"{name}={prefix}" for prefix, name in declared.items())
+    values = dict(id=change_id, title=args.title, type="feature", size="standard", assurance=level,
+                  capabilities=caps, date=today(), defect="")
+    files = change_templates("standard", values)
+    files["proposal.md"] = set_front_matter(files["proposal.md"], "baseline_from", last or "none")
+    if last:
+        files["proposal.md"] = set_front_matter(files["proposal.md"], "baseline_commit", commit or "none")
+    files[EXECUTION_LOG] = EXECUTION_LOG_TEXT
+    files[FINDINGS] = (TEMPLATES / "change" / FINDINGS).read_text()
+    adders = open_adders(project, change_id)
+    folder.mkdir(parents=True)
+    for name, text in files.items():
+        (folder / name).write_text(text)
+    project.set_active(change_id)
+    kind = "catch-up baseline" if last else "initial baseline"
+    print(f"created specs/changes/{change_id}/ ({', '.join(files)}) "
+          f"({kind}, size: standard, assurance: {level})")
+    if last and commit:
+        print(f"catch-up baseline: covers what changed since {last} (commit {commit[:12]})")
+        print(f"changed since {last}: {len(paths)} file(s)")
+        for rel in paths:
+            print(f"  {rel}")
+    elif last:
+        print(f"no git history for {last}: the agent compares the whole code with the living spec")
+    for other, status in adders:
+        print(f"note: {other} is still '{status}' and adds requirements; "
+              "abandon it (sdd.py advance abandoned) if the baseline records them")
     return 0
 
 
@@ -2087,6 +2300,10 @@ def cmd_status(project: Project, args) -> int:
         data["next"] = "sdd quick \"<idea>\" (or sdd propose \"<idea>\")"
     log = read_defect_log(project)  # the log belongs to the project, not to a change
     data["defects"] = defect_counts(log)
+    holds = read_holds(project)  # REQ-BSL-007: the record belongs to the project, not to a change
+    data["holds"] = hold_states(project, holds)
+    if holds.problem:  # REQ-BSL-013: status reports an invalid record, never raises
+        data["notes"].append(f"holds: {holds.problem}")
     if design["has_ui"] or design["rows"] or design["problem"]:
         record = design["record"] or {}
         data["design_drift"] = design["drift"]
@@ -2121,7 +2338,15 @@ def cmd_status(project: Project, args) -> int:
               f" · status {change['status']}")
         print(f"  {change['requirements']} requirements · scenarios: {sc['happy']} happy, "
               f"{sc['negative']} negative, {sc['boundary']} boundary · tasks {tk['done']}/{tk['total']}"
-              f" · {change['known_gaps']} known gaps · {change['lines']}/{change['cap']} lines")
+              f" · {change['known_gaps']} known gaps · " + (f"{change['lines']} lines (baseline: no size cap)"
+                                                             if report.baseline else
+                                                             f"{change['lines']}/{change['cap']} lines"))
+        if report.baseline and change["status"] not in TERMINAL:  # REQ-BSL-011: while it is open
+            refs = refs_of(report.reqs)
+            files = report.test_files if report.test_files is not None else test_files(project)
+            found = tested(refs, files)
+            n, m, k = baseline_count(refs, found, read_links(path.parent, refs, files)[0])
+            print(f"  tests: {n} of {m} scenarios have a test ({k} by link)")
         if change.get("tiers"):
             print("  tiers: " + ", ".join(f"{n} {t}" for t, n in change["tiers"].items()))
         ck = change["check"]
@@ -2133,6 +2358,15 @@ def cmd_status(project: Project, args) -> int:
         print(f"defect log: {log.problem}")
     elif defect_line(data["defects"]):
         print(defect_line(data["defects"]))
+    if holds.problem:
+        print(f"holds: {holds.problem}")
+    for hold in data["holds"]:  # REQ-BSL-007; REQ-BSL-009: a closed hold has its own line
+        if hold["closed"]:
+            print(f"hold: closed for baseline {hold['baseline']}: every scenario has a test "
+                  f"(sdd.py hold lift {hold['baseline']} records it)")
+            continue
+        print(f"hold: new work waits for the tests to catch up with baseline {hold['baseline']} "
+              f"(since {hold['since']}; {hold['tested']} of {hold['scenarios']} scenarios have a test)")
     if data["capabilities"]:
         print("living spec: " + ", ".join(
             f"{c['name']} ({c['prefix']}, {c['requirements']} requirement{'' if c['requirements'] == 1 else 's'})"
@@ -2777,6 +3011,9 @@ def cmd_approve(project: Project, args) -> int:
     project.require_init()
     if args.ultra and args.gate in OPERATOR_GATES:  # before every status and evidence error (REQ-APR-006)
         raise SddError(f"the {args.gate} approval is the operator's own: it cannot be marked ultra")
+    tests_error = "--tests applies only to the spec approval of a baseline"  # REQ-BSL-005
+    if args.tests is not None and args.gate != "spec":
+        raise SddError(tests_error)
     evidence = args.evidence.strip()
     if not evidence:
         raise SddError("approval needs --evidence: the operator's words and where they were given")
@@ -2811,6 +3048,10 @@ def cmd_approve(project: Project, args) -> int:
         return approve_intent(project, path, evidence)
     fm = read_front_matter(path.read_text())
     status, size = fm.get("status"), fm.get("size", "mini")
+    if args.gate == "spec" and is_baseline(fm):
+        return approve_baseline(project, path, args, evidence)
+    if args.tests is not None:
+        raise SddError(tests_error)
     if args.gate == "spec":
         if size != "standard":
             raise SddError("mini changes have a single gate: sdd.py approve plan")
@@ -2858,6 +3099,8 @@ def cmd_approve(project: Project, args) -> int:
                                "not 'designed' (sdd.py advance designed)")
             raise SddError(f"change is '{status}': plan approval applies to a draft change")
         require_intent_for_ultra(args, path)
+        if fm.get("type", "feature") == "feature":  # REQ-BSL-006: a defect or hardening gate never reads it
+            hold_gate(project)
         if size != "standard":
             require_intent_for_round(path, "plan")
         report = full_analysis(project, path)
@@ -2897,6 +3140,226 @@ def cmd_approve(project: Project, args) -> int:
         raise SddError("amendment refused: fix the check errors first (nothing was recorded)")
     append_approval(path, "amend", evidence)
     print(f"{path.parent.name}: amendment approved; the spec is locked again (status stays '{status}')")
+    return 0
+
+
+class HoldRecord:
+    """specs/holds.md as read (REQ-BSL-013): whether it exists, its text, its rows and its first problem.
+    Each row is a dict with the six cells and `line`, its index in the text's lines."""
+    def __init__(self):
+        self.exists, self.text, self.rows, self.problem = False, None, [], None
+
+
+HOLD_KEYS = ("baseline", "status", "since", "evidence", "lifted", "lift_evidence")
+
+
+def read_holds(project: Project) -> HoldRecord:
+    """Read specs/holds.md as UTF-8, comments blanked with line numbers kept; rows numbered from 1 after the
+    header, separator rows skipped; the first problem only (REQ-BSL-013). No file: no hold."""
+    record, path = HoldRecord(), project.root / HOLDS
+    if not path.exists():
+        return record
+    record.exists = True
+    try:
+        record.text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        record.problem = f"cannot read {HOLDS}"
+        return record
+    blank = re.sub(r"<!--.*?-->", lambda m: "\n" * m.group(0).count("\n"), record.text, flags=re.S)
+    table = [(i, table_cells(line)) for i, line in enumerate(blank.splitlines()) if line.strip().startswith("|")]
+    if not table or tuple(table[0][1]) != HOLD_HEADER:
+        record.problem = f"{HOLDS}: the table needs the header {hold_row(HOLD_HEADER)}"
+        return record
+    number = 0
+    for i, cells in table[1:]:
+        if is_separator(cells):
+            continue
+        number += 1
+        if len(cells) != len(HOLD_HEADER):
+            record.problem = f"{HOLDS}: row {number} has {len(cells)} cells, not {len(HOLD_HEADER)}"
+            return record
+        if cells[1] not in ("open", "lifted"):
+            record.problem = f"{HOLDS}: row {number} has an unknown status '{cells[1]}' (open, lifted)"
+            return record
+        record.rows.append({**dict(zip(HOLD_KEYS, cells)), "line": i})
+    return record
+
+
+def hold_row(cells) -> str:
+    """One row of specs/holds.md: a '|' in a cell written '\\|', line breaks as spaces (REQ-BSL-013)."""
+    return "| " + " | ".join(" ".join(str(cell).replace("|", "\\|").splitlines()) for cell in cells) + " |"
+
+
+def holds_with(text, row: str) -> str:
+    """The hold record with `row` after its last row; a new record when `text` is None."""
+    if text is None:
+        return ("# Holds\n\n" + hold_row(HOLD_HEADER) + "\n" + hold_row(["---"] * len(HOLD_HEADER)) + "\n"
+                + row + "\n")
+    lines = text.splitlines()
+    last = max(i for i, line in enumerate(lines) if line.strip().startswith("|"))
+    lines.insert(last + 1, row)
+    return "\n".join(lines) + "\n"
+
+
+def hold_states(project: Project, record: HoldRecord, files=None) -> list:
+    """Per open row of the record, in record order, {"baseline", "since", "closed", "tested", "scenarios"}
+    (REQ-BSL-009, REQ-BSL-007): the current scenarios, in the living spec, of each requirement the archived
+    baseline added or modified; one counts when a test names it or a row of the archived test-links.md
+    names a test file still holding the linked name. Computed at each read, never written."""
+    rows = [row for row in record.rows if row["status"] == "open"]
+    if not rows:
+        return []
+    files = test_files(project) if files is None else files
+    living = living_scenarios(project)
+    states = []
+    for row in rows:
+        folder = project.archive / row["baseline"]
+        try:
+            text = strip_comments((folder / "spec.md").read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError):
+            text = None
+        refs = []
+        if text is not None:
+            reqs, _ = parse_requirements(sections(text).get("Requirements", ""))
+            refs = [f"{r.id}.{sid}" for r in reqs if r.tag in (None, "MODIFIED") and r.id in living
+                    for sid in living[r.id]]
+        links = read_links(folder, refs, files)[0] if text is not None else {}
+        n, m, _ = baseline_count(refs, tested(refs, files), links)
+        states.append({"baseline": row["baseline"], "since": row["since"],
+                       "closed": text is not None and n == m, "tested": n, "scenarios": m})
+    return states
+
+
+def hold_gate(project: Project) -> None:
+    """REQ-BSL-006: a feature change's plan gate refuses on an invalid record or an open hold not closed."""
+    record = read_holds(project)
+    if record.problem:  # REQ-BSL-006.N4: fail closed
+        raise SddError(record.problem)
+    waiting = [state["baseline"] for state in hold_states(project, record) if not state["closed"]]
+    if waiting:
+        raise SddError(f"plan approval refused: new work is on hold until the tests catch up with baseline "
+                       f"{', '.join(waiting)} (sdd.py hold lift {waiting[0]} lifts it)")
+
+
+def cmd_hold_lift(project: Project, args) -> int:
+    """REQ-BSL-008: the operator lifts a baseline's open hold; only that row changes."""
+    project.require_init()
+    evidence = (args.evidence or "").strip()
+    if not evidence:
+        raise SddError("hold lift needs --evidence: the operator's words and where they were given")
+    none = f"no open hold for {args.baseline}"
+    record = read_holds(project)
+    if record.problem:  # REQ-BSL-008.N6; no record has no row, so no open hold
+        raise SddError(record.problem)
+    row = next((r for r in record.rows if r["baseline"] == args.baseline and r["status"] == "open"), None)
+    if row is None:
+        raise SddError(none)
+    path = project.root / HOLDS
+    if not (writable(path) and writable(path.parent)):  # os.replace would succeed over a read-only file
+        raise SddError(f"cannot write {HOLDS}")
+    lines = path.read_bytes().decode("utf-8").splitlines(keepends=True)
+    old = lines[row["line"]]
+    ending = old[len(old.rstrip("\r\n")):]
+    lines[row["line"]] = hold_row([row["baseline"], "lifted", row["since"], row["evidence"], today(),
+                                   evidence]) + ending
+    try:
+        write_atomic(path, "".join(lines).encode("utf-8"))
+    except OSError:
+        raise SddError(f"cannot write {HOLDS}")
+    print(f"hold on {args.baseline} lifted: new work may pass the plan gate")
+    return 0
+
+
+def writable(path: Path) -> bool:
+    """os.access on the path, or on its nearest existing folder when it does not exist yet."""
+    while not path.exists() and path != path.parent:
+        path = path.parent
+    return os.access(path, os.W_OK)
+
+
+def approve_baseline(project: Project, path: Path, args, evidence: str) -> int:
+    """REQ-BSL-005: a baseline's spec approval records the operator's test decision and archives it: every
+    check first, then every text built in memory, then the writes, proposal.md last, then the move."""
+    if args.ultra:  # REQ-APR-005.N8: right after the change is read, before every other check
+        raise SddError("the spec approval of a baseline is the operator's own: it cannot be marked ultra")
+    fm = read_front_matter(path.read_text())
+    status, change_id, decision = fm.get("status"), path.parent.name, args.tests
+    if fm.get("size", "mini") != "standard":
+        raise SddError("mini changes have a single gate: sdd.py approve plan")
+    if status not in ("draft", "clarifying"):
+        raise SddError(f"change is '{status}': spec approval applies to a draft change")
+    if decision is None:
+        raise SddError("a baseline's spec approval needs the operator's test decision: "
+                       "--tests hold or --tests proceed")
+    if decision not in ("hold", "proceed"):
+        raise SddError(f"--tests takes hold or proceed, not '{decision}'")
+    require_intent_for_round(path, "spec")
+    report = analyze(project, path, "spec")
+    if not report.ok:
+        print(report.render())
+        raise SddError("spec approval refused: fix the check errors first")
+    if report.open_questions:
+        raise SddError(f"spec approval refused: {report.open_questions} open question(s) "
+                       "must be answered first")
+    if report.critic:
+        raise SddError("spec approval refused: " + "; ".join(report.critic))
+    destination = project.archive / change_id
+    if destination.exists():  # REQ-BSL-005.N5: before anything is built
+        raise SddError(f"specs/archive/{change_id} already exists; nothing was changed")
+    current = read_holds(project) if decision == "hold" else None  # REQ-BSL-005.B3: proceed never reads it
+    if current is not None and current.problem:
+        raise SddError(current.problem)
+
+    refs = refs_of(report.reqs)
+    files = report.test_files if report.test_files is not None else test_files(project)
+    found = tested(refs, files)
+    links = read_links(path.parent, refs, files)[0]
+
+    def coverage(prefixes):  # REQ-BSL-005: the capability's scenarios, counted as REQ-BSL-011 counts
+        n, m, _ = baseline_count([ref for ref in refs if ref.split("-")[1] in prefixes], found, links)
+        return [f"{m - n} of {m} scenarios have no test naming them; the operator chose to {decision}"] \
+            if n < m else []
+
+    pending, actions, gaps, lexicon, merged = merge_plan(project, path, "baseline: recorded as observed", coverage)
+    holds, record = project.root / HOLDS, None
+    if current is not None:
+        record = holds_with(current.text, hold_row([change_id, "open", today(), evidence, "", ""]))
+    main = with_approval(path.read_text(), "spec", f"{evidence} · tests: {decision}")
+    main = set_front_matter(main, "status", "archived")
+    main = set_front_matter(main, "spec_hash", spec_hash(change_text(path, main), main))
+
+    lexicon_text = merged[0] if merged and (merged[1] or merged[2]) else None
+    targets = [*pending, *([lexicon] if lexicon_text is not None else []), *([holds] if record is not None else []),
+               path, path.parent, project.changes, project.archive, project.root / "specs"]
+    blocked = next((target for target in targets if not writable(target)), None)
+    if blocked is not None:  # REQ-BSL-005.N10: checked before the first write
+        raise SddError(f"cannot write {blocked.relative_to(project.root)}")
+
+    target = None
+    try:
+        for target, new_text in pending.items():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(new_text)
+        if lexicon_text is not None:
+            target = lexicon
+            with open(lexicon, "w", encoding="utf-8", newline="") as handle:
+                handle.write(lexicon_text)
+        if record is not None:
+            target = holds
+            write_atomic(holds, record)
+        target = path
+        path.write_text(main)
+        target = destination
+        project.archive.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(path.parent), str(destination))
+    except OSError:
+        raise SddError(f"cannot write {target.relative_to(project.root)}")
+    if project.active() == change_id:
+        project.set_active(None)
+    print_merged(project, change_id, actions, gaps, merged)
+    n, m, k = baseline_count(refs, found, links)
+    print(f"tests: {n} of {m} scenarios have a test ({k} by link)")
+    print(f"{change_id}: spec approved → archived (baseline; tests: {decision})")
     return 0
 
 
@@ -2966,7 +3429,43 @@ def cmd_archive(project: Project, args) -> int:
     destination = project.archive / change_id
     if destination.exists():
         raise SddError(f"specs/archive/{change_id} already exists; nothing was changed")
+    pending, actions, gaps, lexicon, merged = merge_plan(project, path)
 
+    for cap_path, new_text in pending.items():
+        cap_path.parent.mkdir(parents=True, exist_ok=True)
+        cap_path.write_text(new_text)
+    if merged and (merged[1] or merged[2]):
+        with open(lexicon, "w", encoding="utf-8", newline="") as handle:
+            handle.write(merged[0])
+    path.write_text(set_front_matter(path.read_text(), "status", "archived"))
+    project.archive.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(path.parent), str(destination))
+    if project.active() == change_id:
+        project.set_active(None)
+    print_merged(project, change_id, actions, gaps, merged)
+    return 0
+
+
+def print_merged(project: Project, change_id: str, actions: dict, gaps: list, merged) -> None:
+    """archive's lines: each capability's actions, the lexicon, the carried gaps, the archive folder."""
+    for cap_path, done in actions.items():
+        print(f"{cap_path.relative_to(project.root)}: " + ", ".join(done))
+    if merged and (merged[1] or merged[2]):
+        print(f"{LEXICON}: " + "; ".join(f"{verb} {', '.join(names)}"
+                                        for verb, names in (("added", merged[1]), ("changed", merged[2])) if names))
+    if gaps:
+        print(f"carried {len(gaps)} known gap(s) into the living spec")
+    print(f"archived {change_id} → specs/archive/{change_id}")
+
+
+def merge_plan(project: Project, path: Path, history_note: str = None, extra_gaps=None) -> tuple:
+    """archive's merge, in memory: (pending {capability spec: new text}, actions {capability spec: [verbs]},
+    the change's gaps, the lexicon path, merge_lexicon's result or None). Nothing is written, so a failure
+    changes nothing. `history_note` follows the date in the history line; `extra_gaps(prefixes)` gives more
+    gap texts for the capability spec holding those prefixes (REQ-BSL-005)."""
+    text = change_text(path)
+    fm = read_front_matter(text)
+    change_id = path.parent.name
     # Build every capability's new text in memory first, so a failure changes nothing.
     declared = parse_capabilities(fm.get("capabilities", ""))
     registry = project.registry()
@@ -3002,9 +3501,11 @@ def cmd_archive(project: Project, args) -> int:
         prefixes = {prefix for prefix, (_, path) in touched.items() if path == cap_path}
         head, blocks = split_capability(pending[cap_path])
         head = insert_in_section(head, "Known gaps",
-                                 [f"- {text} ({change_id})" for text, to in routed if prefixes & to])
+                                 [f"- {text} ({change_id})" for text, to in routed if prefixes & to]
+                                 + [f"- {text} ({change_id})" for text in (extra_gaps(prefixes) if extra_gaps else [])])
+        note = f", {history_note}" if history_note else ""
         head = insert_in_section(head, "Change history",
-                                 [f"- {change_id} — {fm.get('title', '')} ({today()}): {', '.join(done)}"])
+                                 [f"- {change_id} — {fm.get('title', '')} ({today()}{note}): {', '.join(done)}"])
         pending[cap_path] = join_capability(head, blocks)
 
     # The change's terms go into the lexicon (REQ-LEX-003); the verify check has validated both.
@@ -3017,26 +3518,7 @@ def cmd_archive(project: Project, args) -> int:
                 current = handle.read()
         merged = merge_lexicon(current, terms)
 
-    for cap_path, new_text in pending.items():
-        cap_path.parent.mkdir(parents=True, exist_ok=True)
-        cap_path.write_text(new_text)
-    if merged and (merged[1] or merged[2]):
-        with open(lexicon, "w", encoding="utf-8", newline="") as handle:
-            handle.write(merged[0])
-    path.write_text(set_front_matter(path.read_text(), "status", "archived"))
-    project.archive.mkdir(parents=True, exist_ok=True)
-    shutil.move(str(path.parent), str(destination))
-    if project.active() == change_id:
-        project.set_active(None)
-    for cap_path, done in actions.items():
-        print(f"{cap_path.relative_to(project.root)}: " + ", ".join(done))
-    if merged and (merged[1] or merged[2]):
-        print(f"{LEXICON}: " + "; ".join(f"{verb} {', '.join(names)}"
-                                        for verb, names in (("added", merged[1]), ("changed", merged[2])) if names))
-    if gaps:
-        print(f"carried {len(gaps)} known gap(s) into the living spec")
-    print(f"archived {change_id} → specs/archive/{change_id}")
-    return 0
+    return pending, actions, gaps, lexicon, merged
 
 
 GAP_TAG = re.compile(r"^(.*\S) \(([a-z0-9-]+(?:, ?[a-z0-9-]+)*)\)(\.?)$")
@@ -4763,6 +5245,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--capability", action="append", metavar="name=PREFIX")
     p.set_defaults(func=cmd_new)
 
+    p = sub.add_parser("baseline", help="create a baseline: draft the spec of existing code, and make it active")
+    p.add_argument("slug")
+    p.add_argument("--title", required=True)
+    p.add_argument("--capability", action="append", metavar="name=PREFIX")
+    p.set_defaults(func=cmd_baseline)
+
     p = sub.add_parser("status", help="where things stand and the next step")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_status)
@@ -4786,6 +5274,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("gate", choices=["constitution", "intent", "spec", "plan", "results", "amend", "design"])
     p.add_argument("--evidence", default="")
     p.add_argument("--ultra", action="store_true", help="mark a spec or plan approval as run in ultra")
+    p.add_argument("--tests", help="a baseline's spec approval: the operator's test decision, hold or proceed")
     p.add_argument("--change")
     p.set_defaults(func=cmd_approve)
 
@@ -4858,6 +5347,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_ui_update)
     p = ui.add_parser("theme", help="open the local theme editor for the configured UI")
     p.set_defaults(func=cmd_ui_theme)
+
+    p = sub.add_parser("hold", help="the holds of specs/holds.md")
+    hold = p.add_subparsers(dest="hold_command", required=True)
+    p = hold.add_parser("lift", help="lift a baseline's open hold on the operator's words")
+    p.add_argument("baseline", help="the baseline's change ID")
+    p.add_argument("--evidence", default="", help="the operator's words and where they were given")
+    p.set_defaults(func=cmd_hold_lift)
 
     p = sub.add_parser("defect", help="record a defect in specs/defects.md")
     defect = p.add_subparsers(dest="defect_command", required=True)

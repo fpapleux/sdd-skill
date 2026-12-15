@@ -1,9 +1,9 @@
 ---
 name: sdd
-description: Spec-driven development. Turns the operator's intent into a reviewed spec (EARS requirements with Given/When/Then scenarios and IDs), then derives test-first tasks, code and verification from it, and keeps a living spec in specs/. Use when the user invokes sdd (/sdd in Claude Code, $sdd in Codex) with a phase such as init, quick, propose, specify, clarify, design, tasks, analyze, approve, implement, amend, bug, verify, archive, status or next, or asks to work spec-first in a repository that has a specs/ folder.
+description: Spec-driven development. Turns the operator's intent into a reviewed spec (EARS requirements with Given/When/Then scenarios and IDs), then derives test-first tasks, code and verification from it, and keeps a living spec in specs/. Use when the user invokes sdd (/sdd in Claude Code, $sdd in Codex) with a phase such as init, quick, propose, specify, clarify, design, tasks, analyze, approve, implement, amend, bug, baseline, verify, archive, status or next, or asks to work spec-first in a repository that has a specs/ folder.
 license: MIT
 metadata:
-  version: "1.8.2"
+  version: "1.8.3"
 ---
 
 # SDD — spec-driven development
@@ -48,6 +48,7 @@ the run and is not a phase: parse the rest as usual, then follow
 | `approve` | Record the operator's approval of the pending gate (constitution, intent, spec, plan, results, amendment) or of the UI design (`approve design`); in ultra, `spec` and `plan` take `--ultra` | `method/phases/approve.md` |
 | `implement [T-id\|T<a>-T<b>\|next\|all]` | Red → green → refactor, task by task, running each step with `SDD test`; a range runs to its end on one authorization | `method/phases/implement.md` |
 | `amend "<reason>"` | Change the approved spec mid-work, with the operator's approval | `method/phases/amend.md` |
+| `baseline <slug>` | Record what existing code does as a spec, touching no code: an initial baseline (0000) or a catch-up since the last archived change; its spec approval takes the operator's test decision (`--tests hold\|proceed`) and archives it | `method/phases/baseline.md` |
 | `bug "<symptom>"` | Defect change: reproduce, trace to the spec, regression test first | `method/phases/bug.md` |
 | `verify` | Check the work against the spec | `method/phases/verify.md` |
 | `archive` | Merge the change into the living spec | `method/phases/archive.md` |
@@ -88,7 +89,7 @@ constitution's `## UI` section reads `declined`, which only the operator
 decides. A project with no screens is never asked about a UI. Before
 building or changing any screen, theme or component, read `method/ui.md`.
 
-**Not built yet:** the `full` size, and the phases `baseline` and `harden`.
+**Not built yet:** the `full` size and the `harden` phase.
 If the operator asks for one, say so and offer the closest available path.
 For example, a large feature can be split into several `mini` changes.
 

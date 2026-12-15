@@ -22,6 +22,7 @@ Maintained by `sdd.py archive`. Do not edit by hand. -->
 - 0032-propose-interview — A formal proposal interview with a full topic set (2026-12-02): added REQ-APR-004
 - 0040-ultra-mode — Ultra mode runs every step after the interview without the operator, and every change keeps an execution log (2026-12-03): added REQ-APR-005, added REQ-APR-006, added REQ-APR-007, added REQ-APR-008, added REQ-APR-009
 - 0033-stakeholder-input — Stakeholders contribute to a change's intent through one interview file (2026-12-06): modified REQ-APR-008, modified REQ-APR-009
+- 0025-baseline — Draft specs from existing code (baseline) (2026-12-15): modified REQ-APR-005
 
 ## Requirements
 
@@ -169,15 +170,19 @@ exit code; status --json is unchanged.
 - N/A dependency: only the constitution is read; a missing one is the existing "not initialized" refusal
 - N/A access: sdd.py runs locally with no users or roles; who may approve is governed by the agent rules
 
-### REQ-APR-005 Spec and plan approvals can be marked ultra
-When the operator approves the spec or the plan with `--ultra`, the evidence
+### REQ-APR-005 Spec and plan approvals can be marked ultra, except a baseline's spec approval
+When the operator approves the spec of a change that is not a baseline, or
+the plan, with `--ultra`, the evidence
 quoting the operator's intent approval, sdd.py shall refuse it, right after the
 gate's size and status checks and before every later check, unless the change
 holds an "intent" row, then apply every check of the unmarked approval, record the approval row with the gate "spec (ultra)" or
 "plan (ultra)" and that evidence, and move and lock the change as the unmarked
 approval does; the marked row counts as that gate's approval wherever one is
 required, and only a Gate cell equal to "spec (ultra)" or "plan (ultra)" exactly
-is marked.
+is marked; the spec approval of a baseline given with `--ultra` shall be
+refused right after the change is read, with the error "the spec approval of
+a baseline is the operator's own: it cannot be marked ultra", changing no
+file.
 
 | ID | Category | Given | When | Then |
 | --- | --- | --- | --- | --- |
@@ -196,6 +201,7 @@ is marked.
 | B2 | boundary | a standard draft ready for spec approval, with no "intent" row | approve spec --evidence "ok (operator)" with no --ultra | exit 0 · one row with gate "spec" · no row marked ultra (unchanged behavior: the unmarked gate needs no intent row) |
 | B3 | boundary | a mini change at implementing whose only Approvals row was hand-edited to the gate "Plan (Ultra)" | check | exit 1 · error "status is 'implementing' but no plan approval is recorded in ## Approvals" · no file changed |
 | B4 | boundary | a standard draft ready for spec approval whose only Approvals row has the gate "Intent" | approve spec --ultra --evidence "/sdd ultra" | exit 1 · the "needs the operator's intent approval first" error · status stays draft · no spec row |
+| N8 | validation | the REQ-BSL-005.S1 baseline with an "intent" row | approve spec --ultra --evidence "/sdd ultra" --tests proceed | exit 1 · error "the spec approval of a baseline is the operator's own: it cannot be marked ultra" · status stays clarifying · no spec row · specs/capabilities/, specs/archive/ and specs/holds.md unchanged |
 
 - N/A access: sdd.py runs locally with no users or roles; that the evidence quotes the operator's own intent approval is governed by the agent rules
 

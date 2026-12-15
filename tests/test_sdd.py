@@ -14321,5 +14321,1591 @@ class MigrateTests(Base):
             self.assert_lines_kept(old, folder)
 
 
+# ---------------------------------------------------------------- baseline (0025)
+
+BASELINE_FILES = ["clarifications.md", "design.md", "execution-log.md", "findings.md", "proposal.md", "spec.md",
+                  "tasks.md", "verification.md"]
+CREATED_FILES = ("proposal.md, spec.md, clarifications.md, design.md, tasks.md, verification.md, "
+                 "execution-log.md, findings.md")
+
+SES_REQS = """\
+### REQ-SES-001 A saved session resumes where it stopped
+When a user resumes a saved session, the app shall open it at the step it was saved at.
+
+| ID | Category | Given | When | Then |
+| --- | --- | --- | --- | --- |
+| S1 | happy | a session saved at step 3 | the user resumes it | the app opens step 3 |
+| N1 | validation | a session id that does not exist | the user resumes it | error "no such session" · nothing opens |
+
+- N/A boundary: a session has no size limit to probe
+- N/A access: every user sees every saved session (F1)
+- N/A state: resuming keeps no state between runs
+- N/A dependency: sessions are read from local files only
+
+### REQ-SES-002 Saved sessions are listed
+When a user opens the session list, the app shall list every saved session.
+
+| ID | Category | Given | When | Then |
+| --- | --- | --- | --- | --- |
+| S1 | happy | two saved sessions | the user opens the list | both are listed |
+
+- N/A validation: the list takes no input
+- N/A boundary: the list has no size limit to probe
+- N/A access: every user sees every saved session (F1)
+- N/A state: listing keeps no state between runs
+- N/A dependency: sessions are read from local files only
+"""
+SES_GAP = "- F1 every user sees every saved session (REQ-SES-002)\n"
+SES_FINDINGS = "# Findings\n\n- F1 every user sees every saved session\n"
+SES_ROUND = """\
+### Round 1 — 2026-12-14 · Critic: fresh session
+
+| REQ | Verdict | Notes |
+| --- | --- | --- |
+| REQ-SES-001 | ok | |
+| REQ-SES-002 | ok | |
+"""
+
+FINDINGS_ERROR = "a baseline needs its findings report: write findings.md for the developers"
+FINDINGS_READ_ERROR = "cannot read findings.md"
+GAPS_ERROR = 'a baseline lists its gaps: add them under ## Known gaps, or "- None"'
+
+
+SA_OWNER = "| SA Owner | the user who saved a session | sessions code |\n"
+APPROVE_WORDS = "Approve the baseline (operator, chat)"
+CID = "0000-app-baseline"
+
+
+class BaselineBase(Base):
+    """A production project and the `baseline` command (REQ-BSL-001 to REQ-BSL-004)."""
+
+    def fresh(self):
+        """A new empty repository, for the next case of a multi-scenario test."""
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+
+    def prod(self):
+        self.init("production")
+
+    def baseline(self, slug="app-baseline", *caps, title="App baseline"):
+        """Run `baseline` with each `name=PREFIX` of caps; returns (exit code, output)."""
+        args = ["baseline", slug, "--title", title]
+        for cap in caps:
+            args += ["--capability", cap]
+        return self.repo.run(*args)
+
+    def changes(self):
+        base = self.repo.root / "specs" / "changes"
+        return sorted(p.name for p in base.iterdir() if p.is_dir()) if base.exists() else []
+
+    def active(self):
+        return (self.repo.root / "specs/.sdd/active").read_text().strip()
+
+    def fm(self, cid):
+        return sdd.read_front_matter(self.repo.main_file(cid).read_text())
+
+    def other_change(self, slug, prefix, status="draft", reqs=True):
+        """A standard feature change made by `new`, adding REQ-<prefix>-001 when reqs, at `status`."""
+        self.repo.ok("new", slug, "--title", slug.title(), "--size", "standard",
+                     "--capability", f"{slug.split('-')[-1]}={prefix}")
+        cid = self.changes()[-1]
+        if reqs:
+            self.repo.set_section(cid, "Requirements", VALID_REQS.replace("REQ-DUR-001", f"REQ-{prefix}-001"))
+        main = self.repo.main_file(cid)
+        main.write_text(sdd.set_front_matter(main.read_text(), "status", status))
+        return cid
+
+    def ready(self, cid="0000-app-baseline", reqs=SES_REQS, gaps=SES_GAP, findings=SES_FINDINGS,
+              round_=SES_ROUND, terms=None, caps=("sessions=SES",), init=True):
+        """The baseline draft 0000-app-baseline (sessions=SES) at production: covered topics, an Intent, a
+        Scope and an "intent" row, the requirements, Known gaps, findings.md and a complete Critic round;
+        `terms`, rows of a Terms table written after the Topics (before the intent is approved); with
+        init False, the project is already initialized."""
+        if init:
+            self.prod()
+        code, out = self.baseline(cid.split("-", 1)[1], *caps)
+        self.assertEqual(code, 0, out)
+        self.repo.set_topics(cid, COVERED_TOPICS)
+        main = self.repo.main_file(cid)
+        if terms:
+            text = main.read_text()
+            table = "| Term | Meaning | Source |\n| --- | --- | --- |\n" + terms
+            main.write_text(re.sub(r"(^## Topics\n.*?)(?=^## )", lambda m: m.group(1) + "## Terms\n" + table + "\n",
+                                   text, count=1, flags=re.S | re.M))
+        set_file_section(main, "Intent", "Bring the existing session code under SDD.\n")
+        set_file_section(main, "Scope", "- In: the session code\n- Out: nothing else\n")
+        self.repo.ok("approve", "intent", "--evidence", "intent ok (operator, chat)")
+        self.repo.set_section(cid, "Requirements", reqs)
+        self.repo.set_section(cid, "Known gaps", gaps)
+        self.repo.set_section(cid, "Clarifications", round_)
+        folder = self.repo.change_dir(cid)
+        if findings is not None:
+            (folder / "findings.md").write_text(findings)
+        return folder
+
+    def check(self):
+        return self.repo.run("check", "--stage", "spec")
+
+    def refused(self, error):
+        """check --stage spec exits 1 with `error` and changes no file."""
+        before = snapshot(self.repo.root)
+        try:
+            code, out = self.check()
+        except Exception as exc:  # a traceback is the wrong behavior, reported as a failure
+            self.fail(f"check raised {exc!r}")
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"  - {error}\n", out)
+        self.assertEqual(snapshot(self.repo.root), before)
+        return out
+
+    def write_test(self, rel, *names):
+        """A test file of the project at `rel` defining one test function per name; returns its path."""
+        path = self.repo.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("".join(f"def {name}():\n    pass\n\n" for name in names))
+        return path
+
+    def links(self, *rows, header="| Scenario | Test |", cid="0000-app-baseline"):
+        """The baseline's test-links.md: the header, a separator and one row per (scenario, test)."""
+        text = header + "\n| --- | --- |\n" + "".join(f"| {ref} | {test} |\n" for ref, test in rows)
+        path = self.repo.change_dir(cid) / "test-links.md"
+        path.write_text(text)
+        return path
+
+    def count_line(self):
+        """The `  tests:` line of status (asserted present), with no file changed by status."""
+        before = snapshot(self.repo.root)
+        out = self.repo.ok("status")
+        self.assertEqual(snapshot(self.repo.root), before)
+        line = next((line for line in out.splitlines() if line.startswith("  tests: ")), None)
+        self.assertIsNotNone(line, out)
+        return line
+
+    def approvable(self, names=("test_REQ_SES_001_S1", "test_REQ_SES_002_S1"), link=True, **ready):
+        """The S1 baseline at clarifying: tests/test_ses.py defining `names`, a link for REQ-SES-001.N1 to
+        test_unknown_session_is_refused when `link`, the gap F1, the Terms row SA Owner and findings.md."""
+        ready.setdefault("terms", SA_OWNER)
+        folder = self.ready(**ready)
+        self.write_test("tests/test_ses.py", *names, "test_unknown_session_is_refused")
+        if link:
+            self.links(("REQ-SES-001.N1", "tests/test_ses.py::test_unknown_session_is_refused"))
+        self.repo.ok("advance", "clarifying")
+        return folder
+
+    def approve(self, decision, evidence=APPROVE_WORDS, *extra):
+        """approve spec on 2026-12-14 with the evidence and `--tests decision` (none when decision is None)."""
+        args = ["approve", "spec", "--evidence", evidence, *extra]
+        if decision is not None:
+            args += ["--tests", decision]
+        with mock.patch.object(sdd, "today", return_value="2026-12-14"):
+            return self.repo.run(*args)
+
+    def archive_change(self, cid):
+        """Move the change to specs/archive/ as an approval that archives it does, status archived."""
+        source = self.repo.root / "specs/changes" / cid
+        target = self.repo.root / "specs/archive" / cid
+        self.assertTrue(source.is_dir(), f"no change folder {cid}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        main = source / "proposal.md"
+        main.write_text(sdd.set_front_matter(main.read_text(), "status", "archived"))
+        source.rename(target)
+        (self.repo.root / "specs/.sdd/active").write_text("\n")
+
+
+class BaselineNewTests(BaselineBase):
+    """REQ-BSL-001: a project with no archived change gets an initial baseline, numbered 0000."""
+
+    def test_REQ_BSL_001_S1_S2_S3_initial_baseline_numbered_0000(self):
+        cid = "0000-app-baseline"
+        with self.subTest("REQ-BSL-001.S1"):
+            self.prod()
+            code, out = self.baseline("app-baseline", "sessions=SES")
+            self.assertEqual(code, 0, out)
+            self.assertEqual(self.changes(), [cid])
+            folder = self.repo.root / "specs/changes" / cid
+            self.assertEqual(sorted(p.name for p in folder.iterdir()), BASELINE_FILES)
+            findings = (folder / "findings.md").read_text()
+            self.assertTrue(findings.startswith("# Findings\n"), findings)
+            self.assertEqual(findings.count("<!--"), 1)
+            self.assertEqual(findings.count("-->"), 1)
+            self.assertTrue(findings.rstrip().endswith("-->"), findings)
+            self.assertEqual(sdd.strip_comments(findings).split(), ["#", "Findings"])
+            fm = self.fm(cid)
+            for key, value in (("type", "feature"), ("size", "standard"), ("baseline_from", "none"),
+                               ("assurance", "production"), ("status", "draft"),
+                               ("capabilities", "sessions=SES")):
+                self.assertEqual(fm.get(key), value, key)
+            self.assertEqual(self.active(), cid)
+            self.assertIn(f"created specs/changes/{cid}/ ({CREATED_FILES}) "
+                          "(initial baseline, size: standard, assurance: production)", out)
+
+        with self.subTest("REQ-BSL-001.S2"):
+            self.archive_change(cid)
+            code, out = self.repo.run("new", "fix", "--title", "Fix", "--capability", "sessions=SES")
+            self.assertEqual(code, 0, out)
+            self.assertEqual(self.changes(), ["0001-fix"])
+
+        with self.subTest("REQ-BSL-001.S3"):
+            self.fresh()
+            self.prod()
+            code, out = self.repo.run("new", "fix", "--title", "Fix", "--capability", "parser=PAR")
+            self.assertEqual(code, 0, out)
+            self.assertEqual(self.changes(), ["0001-fix"])
+            for base in ("changes", "archive"):
+                self.assertEqual([p.name for p in (self.repo.root / "specs" / base).iterdir()
+                                  if p.name.startswith("0000-")], [])
+
+    def test_REQ_BSL_001_B1_B2_next_number_after_a_0000_folder_and_no_capability(self):
+        with self.subTest("REQ-BSL-001.B1"):
+            self.prod()
+            code, out = self.baseline("app-baseline")
+            self.assertEqual(code, 0, out)
+            self.repo.ok("advance", "abandoned")
+            old = self.repo.root / "specs/changes/0000-app-baseline"
+            before = snapshot(old)
+            code, out = self.baseline("second", title="Second")
+            self.assertEqual(code, 0, out)
+            self.assertEqual(self.changes(), ["0000-app-baseline", "0001-second"])
+            self.assertEqual(self.fm("0001-second").get("baseline_from"), "none")
+            self.assertIn("(initial baseline", out)
+            self.assertEqual(snapshot(old), before)
+
+        with self.subTest("REQ-BSL-001.B2"):
+            self.fresh()
+            self.prod()
+            code, out = self.baseline("app", title="App")
+            self.assertEqual(code, 0, out)
+            self.assertEqual(self.changes(), ["0000-app"])
+            main = self.repo.main_file("0000-app").read_text()
+            self.assertRegex(main, r"(?m)^capabilities:[ \t]*$")
+            self.assertEqual(self.fm("0000-app").get("capabilities"), "")
+
+    def test_REQ_BSL_001_S4_B3_notes_for_open_changes_that_add_requirements(self):
+        note = ("note: {} is still '{}' and adds requirements; abandon it (sdd.py advance abandoned) "
+                "if the baseline records them")
+        with self.subTest("REQ-BSL-001.S4"):
+            self.prod()
+            spec = self.other_change("app-spec", "SES", status="spec-approved")
+            export = self.other_change("export", "EXP")
+            self.assertEqual([spec, export], ["0001-app-spec", "0002-export"])
+            before = snapshot(self.repo.root / "specs/changes")
+            code, out = self.baseline("app", title="App")
+            self.assertEqual(code, 0, out)
+            self.assertEqual(self.changes(), ["0000-app", "0001-app-spec", "0002-export"])
+            self.assertIn("(initial baseline", out)
+            self.assertIn(note.format("0001-app-spec", "spec-approved"), out.splitlines())
+            self.assertIn(note.format("0002-export", "draft"), out.splitlines())
+            after = snapshot(self.repo.root / "specs/changes")
+            self.assertEqual({k: v for k, v in after.items() if not k.startswith("0000-app")}, before)
+
+        with self.subTest("REQ-BSL-001.B3"):
+            self.fresh()
+            self.prod()
+            docs = self.other_change("docs", "DOC", reqs=False)
+            self.assertEqual(docs, "0001-docs")
+            code, out = self.baseline("app", title="App")
+            self.assertEqual(code, 0, out)
+            self.assertEqual(self.changes()[0], "0000-app")
+            self.assertEqual([line for line in out.splitlines() if line.startswith("note:") and docs in line], [])
+
+    def test_REQ_BSL_001_N1_N3_bad_slug_and_uninitialized_project_refused(self):
+        with self.subTest("REQ-BSL-001.N1"):
+            self.prod()
+            active = (self.repo.root / "specs/.sdd/active").read_bytes()
+            before = snapshot(self.repo.root)
+            code, out = self.baseline("Bad Slug", title="x")
+            self.assertEqual(code, 1, out)
+            self.assertEqual(out.strip(), "error: invalid slug 'Bad Slug': use lowercase letters, digits and hyphens")
+            _, new_out = self.repo.run("new", "Bad Slug", "--title", "x")
+            self.assertEqual(out, new_out)
+            self.assertEqual(self.changes(), [])
+            self.assertEqual((self.repo.root / "specs/.sdd/active").read_bytes(), active)
+            self.assertEqual(snapshot(self.repo.root), before)
+
+        with self.subTest("REQ-BSL-001.N3"):
+            self.fresh()
+            code, out = self.baseline("app", title="App")
+            self.assertEqual(code, 1, out)
+            self.assertIn("error: this repository is not initialized: run `sdd init` first", out)
+            self.assertFalse((self.repo.root / "specs/changes").exists())
+            self.assertEqual(snapshot(self.repo.root), {})
+
+    def test_REQ_BSL_001_N4_a_second_baseline_refused_while_one_is_open(self):
+        self.prod()
+        code, out = self.baseline("app-baseline", "sessions=SES")
+        self.assertEqual(code, 0, out)
+        before = snapshot(self.repo.root)
+        code, out = self.baseline("again", title="Again")
+        self.assertEqual(code, 1, out)
+        self.assertIn("error: baseline 0000-app-baseline is still open (draft): approve or abandon it first", out)
+        self.assertEqual(self.changes(), ["0000-app-baseline"])
+        self.assertEqual(self.active(), "0000-app-baseline")
+        self.assertEqual(snapshot(self.repo.root), before)
+
+
+class BaselineCatchUpTests(BaselineBase):
+    """REQ-BSL-002: a project with an archived change gets a catch-up baseline that lists what changed since."""
+
+    def setUp(self):
+        super().setUp()
+        env = mock.patch.dict(os.environ, {"GIT_CEILING_DIRECTORIES": str(self.repo.root.parent)})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def fresh(self):
+        super().fresh()
+        os.environ["GIT_CEILING_DIRECTORIES"] = str(self.repo.root.parent)
+
+    def archived(self, cid):
+        """An archived change folder: its proposal.md at status archived."""
+        self.repo.write(f"specs/archive/{cid}/proposal.md",
+                        f"---\nid: {cid}\ntitle: {cid}\ntype: feature\nsize: standard\nassurance: production\n"
+                        "status: archived\ncapabilities:\n---\n\n# archived\n")
+
+    def open_change(self, cid, status="draft"):
+        """An open change folder holding only its proposal.md."""
+        self.repo.write(f"specs/changes/{cid}/proposal.md",
+                        f"---\nid: {cid}\ntitle: {cid}\ntype: feature\nsize: standard\nassurance: production\n"
+                        f"status: {status}\ncapabilities:\n---\n\n# open\n")
+
+    def s1_repo(self, git_repo=True, commit_archive=True, edits=True):
+        """The S1 repository: 0001-a and src/ in the base commit, 0046-ui-theme-editor added by commit C,
+        a draft 0047-x, and since C src/app.py edited and src/new.py added, untracked. Returns C's hash."""
+        self.prod()
+        self.archived("0001-a")
+        self.repo.write("src/app.py", "print('v1')\n")
+        self.repo.write("src/old.py", "print('old')\n")
+        self.repo.write(".gitignore", "build/\n")
+        commit = None
+        if git_repo:
+            git(self.repo.root, "init", "-q")
+            git(self.repo.root, "add", "-A")
+            git(self.repo.root, "commit", "-qm", "base")
+        self.archived("0046-ui-theme-editor")
+        if git_repo and commit_archive:
+            git(self.repo.root, "add", "specs/archive/0046-ui-theme-editor")
+            git(self.repo.root, "commit", "-qm", "archive 0046")
+            commit = git(self.repo.root, "rev-parse", "HEAD").strip()
+        self.open_change("0047-x")
+        if edits:
+            self.repo.write("src/app.py", "print('v2')\n")
+            self.repo.write("src/new.py", "print('new')\n")
+        return commit
+
+    def lines_after(self, out, line, count):
+        """The `count` output lines that follow the whole line `line`, which must be present."""
+        lines = out.splitlines()
+        self.assertIn(line, lines)
+        at = lines.index(line)
+        return lines[at + 1:at + 1 + count]
+
+    def test_REQ_BSL_002_S1_B1_B2_catch_up_from_the_last_archived_change(self):
+        since = "0046-ui-theme-editor"
+        with self.subTest("REQ-BSL-002.S1"):
+            commit = self.s1_repo()
+            other = snapshot(self.repo.root / "specs/changes/0047-x")
+            code, out = self.baseline("catch-up", title="Catch-up")
+            self.assertEqual(code, 0, out)
+            self.assertEqual(self.changes(), ["0047-x", "0048-catch-up"])
+            fm = self.fm("0048-catch-up")
+            self.assertEqual(fm.get("type"), "feature")
+            self.assertEqual(fm.get("baseline_from"), since)
+            self.assertEqual(len(commit), 40)
+            self.assertEqual(fm.get("baseline_commit"), commit)
+            self.assertIn("(catch-up baseline, size: standard, assurance: production)", out)
+            self.assertEqual(self.lines_after(out, f"catch-up baseline: covers what changed since {since} "
+                                                   f"(commit {commit[:12]})", 3),
+                             [f"changed since {since}: 2 file(s)", "  src/app.py", "  src/new.py"])
+            self.assertEqual(snapshot(self.repo.root / "specs/changes/0047-x"), other)
+
+        with self.subTest("REQ-BSL-002.B1"):
+            self.fresh()
+            self.prod()
+            self.archived("0000-app-baseline")
+            git(self.repo.root, "init", "-q")
+            git(self.repo.root, "add", "-A")
+            git(self.repo.root, "commit", "-qm", "baseline")
+            code, out = self.baseline("catch-up", title="Catch-up")
+            self.assertEqual(code, 0, out)
+            self.assertEqual(self.changes(), ["0001-catch-up"])
+            self.assertEqual(self.fm("0001-catch-up").get("baseline_from"), "0000-app-baseline")
+            self.assertIn("catch-up baseline: covers what changed since 0000-app-baseline", out)
+
+        with self.subTest("REQ-BSL-002.B2"):
+            self.fresh()
+            self.s1_repo()
+            self.open_change("0050-y")
+            code, out = self.baseline("catch-up", title="Catch-up")
+            self.assertEqual(code, 0, out)
+            self.assertEqual(self.changes(), ["0047-x", "0050-y", "0051-catch-up"])
+            self.assertEqual(self.fm("0051-catch-up").get("baseline_from"), since)
+
+    def test_REQ_BSL_002_B3_B4_specs_left_out_deleted_listed_ignored_left_out(self):
+        since = "0046-ui-theme-editor"
+        with self.subTest("REQ-BSL-002.B3"):
+            self.s1_repo(edits=False)
+            living = "specs/capabilities/x/spec.md"
+            self.repo.write(living, "---\ncapability: x\nprefix: XX\n---\n\n## Requirements\n")
+            git(self.repo.root, "add", living)
+            git(self.repo.root, "commit", "-qm", "living spec")
+            self.repo.write(living, "---\ncapability: x\nprefix: XX\n---\n\n## Requirements\n\nedited\n")
+            code, out = self.baseline("catch-up", title="Catch-up")
+            self.assertEqual(code, 0, out)
+            self.assertIn(f"changed since {since}: 0 file(s)", out.splitlines())
+            self.assertEqual([line for line in out.splitlines() if line.startswith("  ")], [])
+            self.assertNotIn("specs/", "\n".join(line for line in out.splitlines() if not line.startswith("created")))
+
+        with self.subTest("REQ-BSL-002.B4"):
+            self.fresh()
+            self.s1_repo(edits=False)
+            (self.repo.root / "src/old.py").unlink()
+            self.repo.write("build/out.js", "built\n")
+            code, out = self.baseline("catch-up", title="Catch-up")
+            self.assertEqual(code, 0, out)
+            self.assertIn("  src/old.py", out.splitlines())
+            self.assertNotIn("build/out.js", out)
+            self.assertEqual(self.lines_after(out, f"changed since {since}: 1 file(s)", 1), ["  src/old.py"])
+
+    def test_REQ_BSL_002_N1_a_catch_up_refused_while_a_baseline_is_open(self):
+        self.s1_repo()
+        code, out = self.baseline("catch-up", title="Catch-up")
+        self.assertEqual(code, 0, out)
+        self.repo.ok("advance", "clarifying")
+        before = snapshot(self.repo.root)
+        code, out = self.baseline("again", title="Again")
+        self.assertEqual(code, 1, out)
+        self.assertIn("error: baseline 0048-catch-up is still open (clarifying): approve or abandon it first", out)
+        self.assertEqual(self.changes(), ["0047-x", "0048-catch-up"])
+        self.assertEqual(snapshot(self.repo.root), before)
+
+    def no_history(self, out, cid="0048-catch-up"):
+        since = "0046-ui-theme-editor"
+        self.assertEqual(self.changes(), ["0047-x", cid])
+        fm = self.fm(cid)
+        self.assertEqual(fm.get("baseline_from"), since)
+        self.assertEqual(fm.get("baseline_commit"), "none")
+        self.assertIn(f"no git history for {since}: the agent compares the whole code with the living spec",
+                      out.splitlines())
+        self.assertNotIn("changed since", out)
+        self.assertEqual([line for line in out.splitlines() if line.startswith("  ")], [])
+
+    def test_REQ_BSL_002_N2_N3_N4_no_history_gives_baseline_commit_none(self):
+        with self.subTest("REQ-BSL-002.N2"):
+            self.s1_repo(git_repo=False)
+            code, out = self.baseline("catch-up", title="Catch-up")
+            self.assertEqual(code, 0, out)
+            self.no_history(out)
+
+        with self.subTest("REQ-BSL-002.N3"):
+            self.fresh()
+            self.s1_repo(commit_archive=False)
+            code, out = self.baseline("catch-up", title="Catch-up")
+            self.assertEqual(code, 0, out)
+            self.no_history(out)
+
+        with self.subTest("REQ-BSL-002.N4"):
+            self.fresh()
+            self.s1_repo()
+            empty = Path(tempfile.mkdtemp(prefix="no-git-"))
+            self.addCleanup(shutil.rmtree, empty, True)
+            before = snapshot(self.repo.root)
+            with mock.patch.dict(os.environ, {"PATH": str(empty)}):
+                code, out = self.baseline("catch-up", title="Catch-up")
+            self.assertEqual(code, 0, out)
+            self.no_history(out)
+            after = snapshot(self.repo.root)
+            written = {k for k in after if after[k] != before.get(k)} | {k for k in before if k not in after}
+            self.assertEqual({k for k in written if not k.startswith("specs/changes/0048-catch-up/")},
+                             {"specs/.sdd/active"})
+
+
+class BaselineSizeTests(BaselineBase):
+    """REQ-BSL-003: a baseline has no size cap."""
+
+    def pad(self, cid, total):
+        """Fill the Intent with lines until the change counts exactly `total` lines."""
+        main = self.repo.main_file(cid)
+        set_file_section(main, "Intent", "intent line 0\n")
+        extra = total - sdd.counted_lines(sdd.change_text(main))
+        set_file_section(main, "Intent", "".join(f"intent line {n}\n" for n in range(extra + 1)))
+        self.assertEqual(sdd.counted_lines(sdd.change_text(main)), total)
+
+    def test_REQ_BSL_003_S1_S2_B1_no_size_cap_for_a_baseline(self):
+        with self.subTest("REQ-BSL-003.S1"):
+            self.prod()
+            code, out = self.baseline("app-baseline", "sessions=SES")
+            self.assertEqual(code, 0, out)
+            self.pad("0000-app-baseline", 2800)
+            _, out = self.repo.run("check", "--stage", "spec")
+            self.assertNotIn("size cap", out)
+
+        with self.subTest("REQ-BSL-003.S2"):
+            before = snapshot(self.repo.root)
+            out = self.repo.ok("status")
+            change_line = next(line for line in out.splitlines() if "requirements · scenarios" in line)
+            self.assertTrue(change_line.endswith(" · 2800 lines (baseline: no size cap)"), change_line)
+            self.assertNotIn("2800/400", out)
+            self.assertEqual(snapshot(self.repo.root), before)
+
+        with self.subTest("REQ-BSL-003.B1"):
+            self.fresh()
+            self.prod()
+            self.repo.ok("new", "feat", "--title", "Feat", "--size", "standard", "--capability", "feat=FEA")
+            self.pad("0001-feat", 401)
+            _, out = self.repo.run("check")
+            self.assertIn("size cap: 401 lines > 400 for standard; trim, or split into smaller changes", out)
+
+
+class BaselineFindingsTests(BaselineBase):
+    """REQ-BSL-004: a baseline documents its findings and its gaps."""
+
+    def test_REQ_BSL_004_S1_S2_B2_B1_findings_with_text_and_gaps_accepted(self):
+        with self.subTest("REQ-BSL-004.S1"):
+            self.ready()
+            code, out = self.check()
+            self.assertEqual(code, 0, out)
+            self.assertNotIn(FINDINGS_ERROR, out)
+            self.assertNotIn(GAPS_ERROR, out)
+
+        with self.subTest("REQ-BSL-004.S2"):
+            self.fresh()
+            self.ready(gaps="- None\n")
+            code, out = self.check()
+            self.assertEqual(code, 0, out)
+            self.assertNotIn(GAPS_ERROR, out)
+
+        with self.subTest("REQ-BSL-004.B2"):
+            self.fresh()
+            self.ready(findings="# Findings\nx\n")
+            code, out = self.check()
+            self.assertEqual(code, 0, out)
+            self.assertNotIn(FINDINGS_ERROR, out)
+
+        with self.subTest("REQ-BSL-004.B1"):
+            self.fresh()
+            self.prod()
+            self.repo.ok("new", "feat", "--title", "Feat", "--size", "standard", "--capability", "feat=FEA")
+            folder = self.repo.change_dir("0001-feat")
+            self.assertFalse((folder / "findings.md").exists())
+            self.assertNotIn("baseline_from", (folder / "proposal.md").read_text())
+            self.repo.set_section("0001-feat", "Known gaps", "")
+            _, out = self.check()
+            self.assertNotIn(FINDINGS_ERROR, out)
+            self.assertNotIn(FINDINGS_READ_ERROR, out)
+            self.assertNotIn(GAPS_ERROR, out)
+
+    def test_REQ_BSL_004_N1_N2_a_missing_or_template_only_findings_report_refused(self):
+        with self.subTest("REQ-BSL-004.N1"):
+            folder = self.ready()
+            (folder / "findings.md").unlink()
+            self.refused(FINDINGS_ERROR)
+            self.assertFalse((folder / "findings.md").exists())
+
+        with self.subTest("REQ-BSL-004.N2"):
+            self.fresh()
+            folder = self.ready(findings=None)
+            template = (sdd.TEMPLATES / "change" / "findings.md").read_text()
+            self.assertEqual((folder / "findings.md").read_text(), template)
+            self.refused(FINDINGS_ERROR)
+
+    def test_REQ_BSL_004_N3_known_gaps_holding_only_the_template_comment_refused(self):
+        template = (sdd.TEMPLATES / "change" / "spec.md").read_text()
+        comment = re.search(r"^## Known gaps\n(<!--.*?-->\n)", template, re.S | re.M).group(1)
+        self.ready(gaps=comment)
+        self.assertIn(comment, self.repo.spec("0000-app-baseline").read_text())
+        self.refused(GAPS_ERROR)
+
+    def test_REQ_BSL_004_N5_N6_an_unreadable_findings_report_gives_the_cannot_read_error(self):
+        with self.subTest("REQ-BSL-004.N5"):
+            folder = self.ready()
+            (folder / "findings.md").unlink()
+            (folder / "findings.md").mkdir()
+            out = self.refused(FINDINGS_READ_ERROR)
+            self.assertNotIn("Traceback", out)
+            self.assertTrue((folder / "findings.md").is_dir())
+
+        with self.subTest("REQ-BSL-004.N6"):
+            self.fresh()
+            folder = self.ready()
+            (folder / "findings.md").write_bytes(b"# Findings\n\n- F1 caf\xe9 \xff\n")
+            out = self.refused(FINDINGS_READ_ERROR)
+            self.assertNotIn("Traceback", out)
+
+    def test_REQ_BSL_004_N4_the_spec_approval_refused_while_a_baseline_check_fails(self):
+        folder = self.ready()
+        (folder / "findings.md").unlink()
+        self.repo.ok("advance", "clarifying")
+        specs = self.repo.root / "specs"
+        before = {name: snapshot(specs / name) for name in ("capabilities", "archive")}
+        main = (folder / "proposal.md").read_bytes()
+        code, out = self.repo.run("approve", "spec", "--evidence", "ok (operator)", "--tests", "proceed")
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"  - {FINDINGS_ERROR}\n", out)
+        self.assertIn("error: spec approval refused: fix the check errors first", out)
+        self.assertEqual(self.fm("0000-app-baseline").get("status"), "clarifying")
+        self.assertNotIn("spec", [gate.strip() for gate in sdd.approvals((folder / "proposal.md").read_text())])
+        self.assertEqual((folder / "proposal.md").read_bytes(), main)
+        self.assertEqual({name: snapshot(specs / name) for name in before}, before)
+        self.assertTrue(folder.is_dir())
+
+
+LINK_S1 = ("REQ-SES-001.S1", "tests/test_ses.py::test_resume_lands_on_step3")
+
+
+class BaselineLinkTests(BaselineBase):
+    """REQ-BSL-010: a link record ties a recorded scenario to its existing test."""
+
+    def linked(self, *rows, header="| Scenario | Test |"):
+        """The S1 baseline: a ready draft, tests/test_ses.py with test_resume_lands_on_step3, and the rows."""
+        folder = self.ready()
+        test = self.write_test("tests/test_ses.py", "test_resume_lands_on_step3")
+        self.links(*rows, header=header)
+        return folder, test
+
+    def test_REQ_BSL_010_S1_B1_B2_B3_a_valid_link_is_accepted_and_counted(self):
+        with self.subTest("REQ-BSL-010.S1"):
+            _, test = self.linked(LINK_S1)
+            before = test.read_bytes()
+            code, out = self.check()
+            self.assertEqual(code, 0, out)
+            self.assertNotIn("test-links", out)
+            self.assertIn("(1 by link)", self.count_line())
+            self.assertEqual(test.read_bytes(), before)
+
+        with self.subTest("REQ-BSL-010.B1"):
+            self.fresh()
+            self.ready()
+            step = self.repo.root / "src/ui/Step1.test.tsx"
+            step.parent.mkdir(parents=True)
+            step.write_text('it("hides saved sessions while loading", () => {\n  expect(list()).toEqual([]);\n});\n')
+            self.links(("REQ-SES-001.S1", "src/ui/Step1.test.tsx::hides saved sessions while loading"))
+            code, out = self.check()
+            self.assertEqual(code, 0, out)
+            self.assertNotIn("test-links", out)
+            self.assertEqual(self.count_line(), "  tests: 1 of 3 scenarios have a test (1 by link)")
+
+        with self.subTest("REQ-BSL-010.B2"):
+            self.fresh()
+            self.linked()
+            code, out = self.check()
+            self.assertEqual(code, 0, out)
+            self.assertNotIn("test-links", out)
+            self.assertIn("(0 by link)", self.count_line())
+
+        with self.subTest("REQ-BSL-010.B3"):
+            self.fresh()
+            folder = self.ready()
+            self.assertFalse((folder / "test-links.md").exists())
+            code, out = self.check()
+            self.assertEqual(code, 0, out)
+            self.assertNotIn("test-links", out)
+            self.assertIn("(0 by link)", self.count_line())
+
+    def test_REQ_BSL_010_N7_N11_a_wrong_header_or_a_links_file_that_is_a_folder_refused(self):
+        with self.subTest("REQ-BSL-010.N7"):
+            self.linked(LINK_S1, header="| Scenario | Test name |")
+            self.refused("test-links.md: the table needs the header | Scenario | Test |")
+
+        with self.subTest("REQ-BSL-010.N11"):
+            self.fresh()
+            folder = self.ready()
+            self.write_test("tests/test_ses.py", "test_resume_lands_on_step3")
+            (folder / "test-links.md").mkdir()
+            out = self.refused("cannot read test-links.md")
+            self.assertNotIn("Traceback", out)
+            self.assertTrue((folder / "test-links.md").is_dir())
+
+    def test_REQ_BSL_010_N6_N4_a_test_cell_without_a_name_or_a_path_that_is_not_a_test_file_refused(self):
+        with self.subTest("REQ-BSL-010.N6"):
+            self.linked(("REQ-SES-001.S1", "tests/test_ses.py"))
+            self.refused("test-links.md row 1: the Test cell needs <path>::<name>")
+
+        with self.subTest("REQ-BSL-010.N4"):
+            self.fresh()
+            self.linked(("REQ-SES-001.S1", "docs/notes.md::resume"))
+            notes = self.repo.root / "docs/notes.md"
+            notes.parent.mkdir()
+            notes.write_text("How to resume a saved session.\n")
+            self.refused("test-links.md row 1: docs/notes.md is not a test file of the project")
+
+    def test_REQ_BSL_010_N1_N2_an_unknown_or_a_repeated_scenario_refused(self):
+        with self.subTest("REQ-BSL-010.N1"):
+            self.linked(("REQ-SES-009.S1", LINK_S1[1]))
+            self.refused("test-links.md row 1: REQ-SES-009.S1 is not a scenario of this baseline")
+
+        with self.subTest("REQ-BSL-010.N2"):
+            self.fresh()
+            self.linked(LINK_S1, LINK_S1)
+            out = self.refused("test-links.md row 2: REQ-SES-001.S1 is linked twice")
+            self.assertNotIn("test-links.md row 1:", out)
+
+    def test_REQ_BSL_010_N5_a_test_name_the_file_does_not_contain_refused(self):
+        self.linked(("REQ-SES-001.S1", "tests/test_ses.py::test_resume_twice"))
+        self.refused("test-links.md row 1: test_resume_twice is not in tests/test_ses.py")
+
+
+
+class BaselineCountTests(BaselineBase):
+    """REQ-BSL-011: a baseline reports how many of its scenarios have a test."""
+
+    def counted(self, *names, link="test_lists_both_sessions"):
+        """The S1 baseline: tests/test_ses.py naming test_REQ_SES_001_S1 (and `names`), a link for
+        REQ-SES-002.S1 to `link`."""
+        self.ready()
+        self.write_test("tests/test_ses.py", "test_REQ_SES_001_S1", "test_lists_both_sessions", *names)
+        self.links(("REQ-SES-002.S1", f"tests/test_ses.py::{link}"))
+
+    def test_REQ_BSL_011_S1_S2_B1_B2_the_tests_line_of_an_open_baseline(self):
+        with self.subTest("REQ-BSL-011.S1"):
+            self.counted()
+            self.assertEqual(self.count_line(), "  tests: 2 of 3 scenarios have a test (1 by link)")
+
+        with self.subTest("REQ-BSL-011.S2"):
+            self.fresh()
+            self.prod()
+            self.repo.ok("new", "feat", "--title", "Feat", "--size", "standard", "--capability", "feat=FEA")
+            self.write_test("tests/test_feat.py", "test_REQ_FEA_001_S1")
+            before = snapshot(self.repo.root)
+            out = self.repo.ok("status")
+            self.assertIn("active change: 0001-feat", out)
+            self.assertNotIn("tests:", out)
+            self.assertEqual(snapshot(self.repo.root), before)
+
+        with self.subTest("REQ-BSL-011.B1"):
+            self.fresh()
+            self.prod()
+            code, out = self.baseline("app-baseline", "sessions=SES")
+            self.assertEqual(code, 0, out)
+            self.assertEqual(self.count_line(), "  tests: 0 of 0 scenarios have a test (0 by link)")
+
+        with self.subTest("REQ-BSL-011.B2"):
+            # decision (execution-log): the Given also names test_REQ_SES_001_N1, so the Then's "3 of 3" holds
+            self.fresh()
+            self.counted("test_REQ_SES_002_S1", "test_REQ_SES_001_N1")
+            self.assertEqual(self.count_line(), "  tests: 3 of 3 scenarios have a test (0 by link)")
+
+    def test_REQ_BSL_011_N1_N2_an_invalid_link_or_a_readme_mention_is_not_a_test(self):
+        with self.subTest("REQ-BSL-011.N1"):
+            self.counted(link="test_lists_three_sessions")
+            self.assertEqual(self.count_line(), "  tests: 1 of 3 scenarios have a test (0 by link)")
+
+        with self.subTest("REQ-BSL-011.N2"):
+            (self.repo.root / "README.md").write_text("Resuming an unknown session: REQ-SES-001.N1\n")
+            self.assertEqual(self.count_line(), "  tests: 1 of 3 scenarios have a test (0 by link)")
+
+
+
+
+
+CATCH_UP_REQS = """\
+### REQ-SES-002 [MODIFIED] Saved sessions are listed newest first
+When a user opens the session list, the app shall list every saved session, newest first.
+
+| ID | Category | Given | When | Then |
+| --- | --- | --- | --- | --- |
+| S1 | happy | sessions saved on Monday and Tuesday | the user opens the list | Tuesday's is first |
+| N1 | validation | no saved session | the user opens the list | the list says "no saved session" |
+
+- N/A boundary: the list has no size limit to probe
+- N/A access: every user sees every saved session (F1)
+- N/A state: listing keeps no state between runs
+- N/A dependency: sessions are read from local files only
+
+### REQ-SES-003 A saved session can be deleted
+When a user deletes a saved session, the app shall remove it from the list.
+
+| ID | Category | Given | When | Then |
+| --- | --- | --- | --- | --- |
+| S1 | happy | two saved sessions | the user deletes one | one is listed |
+
+- N/A validation: deleting takes no input
+- N/A boundary: one session is deleted at a time
+- N/A access: every user may delete every saved session (F1)
+- N/A state: deleting keeps no state between runs
+- N/A dependency: sessions are read from local files only
+
+### REQ-SES-001 [REMOVED] A saved session resumes where it stopped
+Reason: the app no longer resumes sessions.
+"""
+CATCH_UP_ROUND = SES_ROUND.replace("| REQ-SES-002 | ok | |\n", "| REQ-SES-002 | ok | |\n| REQ-SES-003 | ok | |\n")
+EXPORT_REQS = SES_REQS.split("### REQ-SES-002")[0].replace(
+    '| N1 | validation | a session id that does not exist | the user resumes it | error "no such session" · nothing opens |\n',
+    "").replace("- N/A boundary: a session has no size limit to probe\n",
+                "- N/A validation: a resume takes a listed session only\n- N/A boundary: a session has no size limit to probe\n"
+                ) + """\
+### REQ-EXP-001 A saved session can be exported
+When a user exports a saved session, the app shall write it to a file.
+
+| ID | Category | Given | When | Then |
+| --- | --- | --- | --- | --- |
+| S1 | happy | a saved session | the user exports it | a file holds it |
+| N1 | validation | a session id that does not exist | the user exports it | error "no such session" · no file |
+
+- N/A boundary: a session has no size limit to probe
+- N/A access: every user may export every saved session (F1)
+- N/A state: exporting keeps no state between runs
+- N/A dependency: sessions are written to local files only
+"""
+EXPORT_ROUND = SES_ROUND.replace("REQ-SES-002", "REQ-EXP-001")
+
+
+class BaselineApprovalTests(BaselineBase):
+    """REQ-BSL-005: the spec approval of a baseline records the test decision and writes the living spec."""
+
+    def living(self, name="sessions"):
+        path = self.repo.root / "specs/capabilities" / name / "spec.md"
+        self.assertTrue(path.is_file(), f"no living spec {name}")
+        return path.read_text()
+
+    def archived(self, cid=CID):
+        return self.repo.root / "specs/archive" / cid
+
+    def spec_row(self, cid=CID):
+        main = (self.archived(cid) / "proposal.md").read_text()
+        rows = [sdd.table_cells(line) for line in sdd.sections(main)["Approvals"].splitlines()
+                if line.startswith("| spec ")]
+        self.assertEqual(len(rows), 1, main)
+        return rows[0]
+
+    def assert_archived(self, out, decision):
+        """The S1 living spec, archive folder, lexicon and output of an approval with `decision`."""
+        living = self.living()
+        self.assertIn("### REQ-SES-001 ", living)
+        self.assertIn("### REQ-SES-002 ", living)
+        self.assertIn("- F1 every user sees every saved session (REQ-SES-002) (0000-app-baseline)\n", living)
+        self.assertNotIn("scenarios have no test naming them", living)
+        self.assertIn("- 0000-app-baseline — App baseline (2026-12-14, baseline: recorded as observed): "
+                      "added REQ-SES-001, added REQ-SES-002\n", living)
+        self.assertIn("| SA Owner |", (self.repo.root / "specs/lexicon.md").read_text())
+        self.assertEqual(sorted(p.name for p in self.archived().iterdir()), sorted(BASELINE_FILES + ["test-links.md"]))
+        main = self.archived() / "proposal.md"
+        fm = sdd.read_front_matter(main.read_text())
+        self.assertEqual(fm.get("status"), "archived")
+        self.assertEqual(fm.get("spec_hash"), sdd.spec_hash(sdd.change_text(main), main.read_text()))
+        self.assertEqual(self.spec_row()[1:], ["2026-12-14", f"{APPROVE_WORDS} · tests: {decision}"])
+        self.assertFalse((self.repo.root / "specs/changes" / CID).exists())
+        self.assertEqual(self.active(), "")
+        lines = out.splitlines()
+        self.assertIn("archived 0000-app-baseline → specs/archive/0000-app-baseline", lines)
+        self.assertEqual(lines[-2:], ["tests: 3 of 3 scenarios have a test (1 by link)",
+                                      f"0000-app-baseline: spec approved → archived (baseline; tests: {decision})"])
+
+    def test_REQ_BSL_005_S1_S2_the_approval_archives_the_baseline_with_the_test_decision(self):
+        with self.subTest("REQ-BSL-005.S1"):
+            self.approvable()
+            code, out = self.approve("proceed")
+            self.assertEqual(code, 0, out)
+            self.assert_archived(out, "proceed")
+            self.assertFalse((self.repo.root / "specs/holds.md").exists())
+
+        with self.subTest("REQ-BSL-005.S2"):
+            self.fresh()
+            self.approvable()
+            code, out = self.approve("hold")
+            self.assertEqual(code, 0, out)
+            self.assert_archived(out, "hold")
+            self.assertEqual((self.repo.root / "specs/holds.md").read_text(), (
+                "# Holds\n\n| Baseline | Status | Since | Evidence | Lifted | Lift evidence |\n"
+                "| --- | --- | --- | --- | --- | --- |\n"
+                f"| 0000-app-baseline | open | 2026-12-14 | {APPROVE_WORDS} |  |  |\n"))
+
+    def known_gaps(self, name="sessions"):
+        return sdd.sections(self.living(name)).get("Known gaps", "")
+
+    def test_REQ_BSL_005_S3_S4_B1_B2_B4_restated_and_removed_requirements_and_the_coverage_gap(self):
+        with self.subTest("REQ-BSL-005.S3"):
+            self.approvable()
+            self.assertEqual(self.approve("proceed")[0], 0)
+            self.ready(cid="0001-catch-up", reqs=CATCH_UP_REQS, gaps="- None\n", round_=CATCH_UP_ROUND, init=False)
+            self.write_test("tests/test_ses.py", "test_REQ_SES_002_S1", "test_REQ_SES_002_N1", "test_REQ_SES_003_S1")
+            self.repo.ok("advance", "clarifying")
+            self.assertEqual(self.fm("0001-catch-up").get("baseline_from"), "0000-app-baseline")
+            code, out = self.approve("proceed", "ok (operator)")
+            self.assertEqual(code, 0, out)
+            living = self.living()
+            self.assertIn("### REQ-SES-002 Saved sessions are listed newest first\n", living)
+            self.assertIn("### REQ-SES-003 ", living)
+            self.assertNotIn("### REQ-SES-001 ", living)
+            self.assertIn("- 0001-catch-up — App baseline (2026-12-14, baseline: recorded as observed): "
+                          "modified REQ-SES-002, added REQ-SES-003, removed REQ-SES-001\n", living)
+
+        with self.subTest("REQ-BSL-005.S4"):
+            self.fresh()
+            self.approvable(names=("test_REQ_SES_001_S1",), link=False)
+            code, out = self.approve("proceed", "ok (operator)")
+            self.assertEqual(code, 0, out)
+            self.assertIn("tests: 1 of 3 scenarios have a test (0 by link)\n", out)
+            self.assertIn("- 2 of 3 scenarios have no test naming them; the operator chose to proceed "
+                          "(0000-app-baseline)\n", self.known_gaps())
+
+        with self.subTest("REQ-BSL-005.B1"):
+            self.fresh()
+            self.approvable(gaps="- None\n")
+            code, out = self.approve("proceed", "ok (operator)")
+            self.assertEqual(code, 0, out)
+            self.assertNotIn("(0000-app-baseline)", self.known_gaps())
+
+        with self.subTest("REQ-BSL-005.B2"):
+            self.fresh()
+            self.approvable(names=("test_REQ_SES_001_S1", "test_REQ_EXP_001_S1"), link=False,
+                            caps=("sessions=SES", "export=EXP"), reqs=EXPORT_REQS,
+                            gaps="- F1 every user sees every saved session (REQ-SES-001)\n", round_=EXPORT_ROUND)
+            code, out = self.approve("proceed", "ok (operator)")
+            self.assertEqual(code, 0, out)
+            for name, rid in (("sessions", "REQ-SES-001"), ("export", "REQ-EXP-001")):
+                living = self.living(name)
+                self.assertIn(f"### {rid} ", living)
+                self.assertEqual(len(re.findall(r"^- 0000-app-baseline — ", living, re.M)), 1, living)
+            gap = "- 1 of 2 scenarios have no test naming them; the operator chose to proceed (0000-app-baseline)"
+            self.assertIn(gap + "\n", self.known_gaps("export"))
+            self.assertNotIn("scenarios have no test naming them", self.living("sessions"))
+
+        with self.subTest("REQ-BSL-005.B4"):
+            self.fresh()
+            self.approvable(names=("test_REQ_SES_001_S1",), link=False)
+            code, out = self.approve("hold", "ok (operator)")
+            self.assertEqual(code, 0, out)
+            self.assertIn("- 2 of 3 scenarios have no test naming them; the operator chose to hold "
+                          "(0000-app-baseline)\n", self.known_gaps())
+            self.assertIn("| 0000-app-baseline | open | 2026-12-14 | ok (operator) |  |  |\n",
+                          (self.repo.root / "specs/holds.md").read_text())
+
+    def test_REQ_BSL_005_B3_proceed_leaves_the_hold_record_unread(self):
+        self.approvable(names=("test_REQ_SES_001_S1",), link=False)
+        holds = self.repo.root / "specs/holds.md"
+        holds.write_text("# Holds\n\n| Baseline | Status | Since | Evidence | Lifted | Lift evidence |\n"
+                         "| --- | --- | --- | --- | --- | --- |\n| 0000-old | maybe | 2026-12-01 | ok |  |  |\n")
+        before = holds.read_bytes()
+        code, out = self.approve("proceed", "ok (operator)")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("holds.md", out)
+        self.assertEqual(holds.read_bytes(), before)
+        self.assertTrue(self.archived().is_dir())
+
+    def refused_approval(self, decision, error, extra=()):
+        """approve spec with `decision` exits 1 with `error`, the baseline stays clarifying with no spec row,
+        and no file changes."""
+        folder = self.repo.root / "specs/changes" / CID
+        before = snapshot(self.repo.root)
+        code, out = self.approve(decision, "ok (operator)", *extra)
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"error: {error}\n", out)
+        self.assertEqual(self.fm(CID).get("status"), "clarifying")
+        self.assertNotIn("spec", [gate.strip() for gate in sdd.approvals((folder / "proposal.md").read_text())])
+        self.assertEqual(snapshot(self.repo.root), before)
+        self.assertTrue(folder.is_dir())
+        return out
+
+    def test_REQ_BSL_005_N1_N2_N4_a_missing_or_wrong_test_decision_refused_before_the_open_question(self):
+        question = "\n- Q1 Should a resumed session keep its scroll position? A) yes B) no — recommended: A\n"
+        with self.subTest("REQ-BSL-005.N1"):
+            self.approvable(round_=SES_ROUND + question)
+            out = self.refused_approval(None, "a baseline's spec approval needs the operator's test decision: "
+                                              "--tests hold or --tests proceed")
+            self.assertNotIn("open question", out)
+
+        with self.subTest("REQ-BSL-005.N2"):
+            self.fresh()
+            self.approvable()
+            self.refused_approval("later", "--tests takes hold or proceed, not 'later'")
+
+        with self.subTest("REQ-BSL-005.N4"):
+            self.fresh()
+            self.approvable(round_=SES_ROUND + question)
+            self.refused_approval("proceed", "spec approval refused: 1 open question(s) must be answered first")
+
+    def test_REQ_BSL_005_N3_tests_on_a_change_that_is_not_a_baseline_refused(self):
+        self.prod()
+        self.repo.ok("new", "x", "--title", "Analyze", "--size", "standard", "--capability", "analyze=ANL")
+        folder = self.repo.root / "specs/changes/0001-x"
+        set_file_section(folder / "spec.md", "Requirements", ANL_REQS)
+        set_file_section(folder / "spec.md", "Known gaps", "- None\n")
+        set_file_section(folder / "clarifications.md", "Clarifications", ANL_ROUND)
+        before = snapshot(self.repo.root)
+        code, out = self.approve("hold", "ok (operator)")
+        self.assertEqual(code, 1, out)
+        self.assertIn("error: --tests applies only to the spec approval of a baseline\n", out)
+        self.assertEqual(self.fm("0001-x").get("status"), "draft")
+        self.assertEqual(sdd.approvals((folder / "proposal.md").read_text()), [])
+        self.assertFalse((self.repo.root / "specs/holds.md").exists())
+        self.assertEqual(snapshot(self.repo.root), before)
+        self.repo.ok("approve", "spec", "--evidence", "ok (operator)")  # it was ready: only --tests refused it
+
+    def test_REQ_BSL_005_N5_N7_N8_an_archive_folder_an_invalid_record_or_lexicon_refuses_with_nothing_written(self):
+        with self.subTest("REQ-BSL-005.N5"):
+            self.approvable()
+            self.archived().mkdir(parents=True)
+            self.refused_approval("hold", "specs/archive/0000-app-baseline already exists; nothing was changed")
+            self.assertEqual(list(self.archived().iterdir()), [])
+            self.assertFalse((self.repo.root / "specs/capabilities/sessions").exists())
+
+        with self.subTest("REQ-BSL-005.N7"):
+            self.fresh()
+            self.approvable()
+            (self.repo.root / "specs/holds.md").write_text(
+                "# Holds\n\n| Baseline | Status | Since | Evidence | Lifted | Lift evidence |\n"
+                "| --- | --- | --- | --- | --- | --- |\n| 0000-old | maybe | 2026-12-01 | ok |  |  |\n")
+            self.refused_approval("hold", "specs/holds.md: row 1 has an unknown status 'maybe' (open, lifted)")
+            self.assertFalse(self.archived().exists())
+
+        with self.subTest("REQ-BSL-005.N8"):
+            self.fresh()
+            self.approvable()
+            (self.repo.root / "specs/lexicon.md").write_text("# Lexicon\n\nNo table yet.\n")
+            out = self.refused_approval("proceed", "spec approval refused: fix the check errors first")
+            self.assertIn("  - specs/lexicon.md is not a valid lexicon: no Terms table\n", out)
+            self.assertFalse(self.archived().exists())
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root writes to a read-only file")
+    def test_REQ_BSL_005_N10_an_unwritable_capability_spec_refuses_before_any_write(self):
+        folder = self.approvable()
+        living = self.repo.root / "specs/capabilities/sessions/spec.md"
+        living.parent.mkdir(parents=True)
+        living.write_text(sdd.render("capability-spec.md", name="sessions", prefix="SES"))
+        os.chmod(living, 0o444)
+        self.addCleanup(os.chmod, living, 0o644)
+        before = snapshot(self.repo.root)
+        main = (folder / "proposal.md").read_bytes()
+        try:
+            code, out = self.approve("proceed", "ok (operator)")
+        except Exception as exc:  # a traceback is the wrong behavior, reported as a failure
+            self.fail(f"approve raised {exc!r}")
+        self.assertEqual(code, 1, out)
+        self.assertIn("error: cannot write specs/capabilities/sessions/spec.md\n", out)
+        self.assertEqual((folder / "proposal.md").read_bytes(), main)
+        self.assertEqual(self.fm(CID).get("status"), "clarifying")
+        self.assertTrue(folder.is_dir())
+        self.assertFalse(self.archived().exists())
+        self.assertEqual(snapshot(self.repo.root), before)
+
+    def test_REQ_BSL_010_S2_N9_a_link_is_archived_and_a_failing_link_check_refuses_the_approval(self):
+        with self.subTest("REQ-BSL-010.S2"):
+            self.ready()
+            test = self.write_test("tests/test_ses.py", "test_resume_lands_on_step3")
+            self.links(LINK_S1)
+            self.repo.ok("advance", "clarifying")
+            before = test.read_bytes()
+            code, out = self.approve("proceed", "ok (operator)")
+            self.assertEqual(code, 0, out)
+            self.assertIn("| REQ-SES-001.S1 | tests/test_ses.py::test_resume_lands_on_step3 |\n",
+                          (self.archived() / "test-links.md").read_text())
+            self.assertEqual(test.read_bytes(), before)
+
+        with self.subTest("REQ-BSL-010.N9"):
+            self.fresh()
+            folder = self.ready()
+            self.write_test("tests/test_ses.py", "test_resume_lands_on_step3")
+            self.links(("REQ-SES-009.S1", LINK_S1[1]))
+            self.repo.ok("advance", "clarifying")
+            out = self.refused_approval("proceed", "spec approval refused: fix the check errors first")
+            self.assertIn("  - test-links.md row 1: REQ-SES-009.S1 is not a scenario of this baseline\n", out)
+            self.assertFalse((self.repo.root / "specs/capabilities/sessions").exists())
+            self.assertFalse(self.archived().exists())
+            self.assertTrue((folder / "test-links.md").is_file())
+
+    def test_REQ_APR_005_N8_a_baselines_spec_approval_cannot_be_marked_ultra(self):
+        folder = self.approvable()
+        self.assertIn("intent", [gate.strip() for gate in sdd.approvals((folder / "proposal.md").read_text())])
+        before = snapshot(self.repo.root)
+        code, out = self.approve("proceed", "/sdd ultra", "--ultra")
+        self.assertEqual(code, 1, out)
+        self.assertIn("error: the spec approval of a baseline is the operator's own: it cannot be marked ultra\n", out)
+        self.assertEqual(self.fm(CID).get("status"), "clarifying")
+        gates = [gate.strip() for gate in sdd.approvals((folder / "proposal.md").read_text())]
+        self.assertFalse([gate for gate in gates if gate.startswith("spec")], gates)
+        self.assertEqual(snapshot(self.repo.root), before)
+        for rel in ("specs/capabilities/sessions", "specs/archive/0000-app-baseline", "specs/holds.md"):
+            self.assertFalse((self.repo.root / rel).exists(), rel)
+
+# ---------------------------------------------------------------- holds (0025)
+
+HOLD_HEAD = ("# Holds\n\n| Baseline | Status | Since | Evidence | Lifted | Lift evidence |\n"
+             "| --- | --- | --- | --- | --- | --- |\n")
+LIFT_WORDS = "Lift the hold (operator, chat 2026-12-20)"
+
+
+def ses_reqs(scenarios, prefix="SES", tags=None):
+    """Requirements REQ-<prefix>-<n> with the scenario IDs given per number, e.g. {1: ["S1", "N1"]};
+    `tags` maps a number to its tag ("MODIFIED", "REMOVED")."""
+    out = []
+    for number, ids in scenarios.items():
+        tag = (tags or {}).get(number)
+        rows = "".join(f"| {i} | {'happy' if i.startswith('S') else 'validation'} | a given | a when | a then |\n"
+                       for i in ids)
+        out.append(f"### REQ-{prefix}-{number:03d}{' [' + tag + ']' if tag else ''} Session rule {number}\n"
+                   "When asked, the app shall answer.\n\n"
+                   f"| ID | Category | Given | When | Then |\n| --- | --- | --- | --- | --- |\n{rows}\n")
+    return "".join(out)
+
+
+class HoldBase(BaselineBase, DesignedBase):
+    """The hold record (REQ-BSL-013, REQ-BSL-006 to REQ-BSL-009): the record, the archived baseline and the
+    living spec written as the approval writes them, and the designed feature change 0003-x."""
+
+    def init(self, level="internal", declined=True):
+        """Once per project: a test that approved a baseline first goes on to designed() in the same project."""
+        if not (self.repo.root / "specs/constitution.md").exists():
+            super().init(level, declined)
+
+    @property
+    def holds(self):
+        return self.repo.root / "specs/holds.md"
+
+    def row(self, baseline=CID, status="open", since="2026-12-14", evidence="ok (operator)", lifted="", lift=""):
+        return f"| {baseline} | {status} | {since} | {evidence} | {lifted} | {lift} |\n"
+
+    def record(self, *rows):
+        """specs/holds.md with the header and the rows given (each from row())."""
+        self.holds.write_text(HOLD_HEAD + "".join(rows))
+        return self.holds
+
+    def archived_baseline(self, cid=CID, scenarios=None, links=(), tags=None):
+        """specs/archive/<cid>/spec.md holding the baseline's requirements (default REQ-SES-001 S1, N1), and its
+        test-links.md when links are given."""
+        folder = self.repo.root / "specs/archive" / cid
+        folder.mkdir(parents=True, exist_ok=True)
+        reqs = ses_reqs(scenarios or {1: ["S1", "N1"]}, tags=tags)
+        (folder / "spec.md").write_text("## Requirements\n" + reqs + "\n## Known gaps\n- None\n")
+        if links:
+            (folder / "test-links.md").write_text(
+                "| Scenario | Test |\n| --- | --- |\n" + "".join(f"| {ref} | {test} |\n" for ref, test in links))
+        return folder
+
+    def living_ses(self, scenarios=None):
+        """The living sessions spec (SES) holding the requirements given (default REQ-SES-001 S1, N1)."""
+        path = self.repo.root / "specs/capabilities/sessions/spec.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(sdd.render("capability-spec.md", name="sessions", prefix="SES"))
+        set_file_section(path, "Requirements", ses_reqs(scenarios or {1: ["S1", "N1"]}))
+        return path
+
+    def lift(self, cid=CID, evidence="ok (operator)", day="2026-12-20"):
+        with mock.patch.object(sdd, "today", return_value=day):
+            return self.repo.run("hold", "lift", cid, "--evidence", evidence)
+
+    def plan(self, *extra):
+        return self.repo.run("approve", "plan", "--evidence", "ok (operator)", *extra)
+
+    def status_json(self):
+        before = snapshot(self.repo.root)
+        data = json.loads(self.repo.ok("status", "--json"))
+        self.assertEqual(snapshot(self.repo.root), before)
+        return data
+
+    def open_hold(self):
+        """An open hold for 0000-app-baseline whose scenarios REQ-SES-001.S1, N1 have no test."""
+        self.archived_baseline()
+        self.living_ses()
+        self.record(self.row())
+
+    def mini_draft(self, kind="feature"):
+        """A mini draft 0001-x of type `kind`, made by `new` and `fill`, ready for its plan approval;
+        returns its folder."""
+        self.init()
+        if kind == "defect":
+            self.repo.write("specs/capabilities/duration/spec.md",
+                            "---\ncapability: duration\nprefix: DUR\n---\n\n## Requirements\n\n" + VALID_REQS)
+        self.repo.ok("new", "x", "--title", "X", "--type", kind, "--capability", "duration=DUR")
+        cid = "0001-x"
+        if kind == "defect":
+            self.repo.set_section(cid, "Defect", DEFECT)
+            self.repo.fill(cid, reqs=MODIFIED_WITH_REGRESSION, design_and_tasks=REGRESSION_TASKS, verdict=None)
+        else:
+            self.repo.fill(cid, verdict=None)
+        self.repo.set_section(cid, "Clarifications", ROUND_DONE)
+        return self.repo.change_dir(cid)
+
+    def gates(self, folder=None):
+        """(status, recorded gates) of 0003-x, or of the change in `folder`."""
+        text = sdd.change_text((folder or self.dir) / "proposal.md")
+        return sdd.read_front_matter(text).get("status"), [g.strip() for g in sdd.approvals(text)]
+
+    def refused_plan(self, error, *extra, folder=None, status="designed", gates=("spec",)):
+        """approve plan exits 1 with `error`, records no approval, leaves the status and every file unchanged."""
+        before = snapshot(self.repo.root)
+        try:
+            code, out = self.plan(*extra)
+        except Exception as exc:  # a traceback is the wrong behavior, reported as a failure
+            self.fail(f"approve raised {exc!r}")
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"error: {error}\n", out)
+        self.assertEqual(self.gates(folder), (status, list(gates)))
+        self.assertEqual(snapshot(self.repo.root), before)
+        return out
+
+    def passed_plan(self, folder=None):
+        code, out = self.plan()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.gates(folder)[0], "planned")
+
+    def status_lines(self):
+        before = snapshot(self.repo.root)
+        out = self.repo.ok("status")
+        self.assertEqual(snapshot(self.repo.root), before)
+        return out.splitlines()
+
+
+class HoldRecordTests(HoldBase):
+    """REQ-BSL-013: the hold record is a table only sdd.py writes."""
+
+    def test_REQ_BSL_013_S1_S2_B1_the_hold_table_written_only_by_sdd(self):
+        with self.subTest("REQ-BSL-013.S1"):
+            self.approvable()
+            code, out = self.approve("hold")
+            self.assertEqual(code, 0, out)
+            self.assertEqual(self.holds.read_text(),
+                             HOLD_HEAD + f"| 0000-app-baseline | open | 2026-12-14 | {APPROVE_WORDS} |  |  |\n")
+
+        with self.subTest("REQ-BSL-013.S2"):
+            code, out = self.lift(evidence=LIFT_WORDS)
+            self.assertEqual(code, 0, out)
+            self.assertEqual(self.holds.read_text(), HOLD_HEAD + (
+                f"| 0000-app-baseline | lifted | 2026-12-14 | {APPROVE_WORDS} | 2026-12-20 | {LIFT_WORDS} |\n"))
+
+        with self.subTest("REQ-BSL-013.B1"):
+            self.fresh()
+            self.approvable()
+            code, out = self.approve("hold", "ok | as discussed (operator)")
+            self.assertEqual(code, 0, out)
+            before = snapshot(self.repo.root)
+            data = self.status_json()
+            self.assertIn("holds", data)
+            self.assertEqual([entry["baseline"] for entry in data["holds"]], [CID])
+            self.assertFalse([note for note in data["notes"] if note.startswith("holds:")], data["notes"])
+            line = next(line for line in self.holds.read_text().splitlines() if line.startswith(f"| {CID} "))
+            self.assertEqual(sdd.table_cells(line),
+                             [CID, "open", "2026-12-14", "ok | as discussed (operator)", "", ""])
+            record = sdd.read_holds(sdd.Project(self.repo.root))
+            self.assertIsNone(record.problem)
+            self.assertEqual([r["evidence"] for r in record.rows], ["ok | as discussed (operator)"])
+            self.assertEqual(snapshot(self.repo.root), before)
+
+    def test_REQ_BSL_013_N1_N2_N3_N5_an_invalid_or_unreadable_record_is_reported_by_status(self):
+        header = "| Baseline | Status | Since | Evidence | Lifted | Lift evidence |"
+        cases = (
+            ("REQ-BSL-013.N1", "# Holds\n\n" + self.row(),
+             f"holds: specs/holds.md: the table needs the header {header}"),
+            ("REQ-BSL-013.N2", HOLD_HEAD + "| 0000-app-baseline | open | 2026-12-14 | ok |  |\n",
+             "holds: specs/holds.md: row 1 has 5 cells, not 6"),
+            ("REQ-BSL-013.N3", HOLD_HEAD + self.row(status="maybe"),
+             "holds: specs/holds.md: row 1 has an unknown status 'maybe' (open, lifted)"),
+            ("REQ-BSL-013.N5", None, "holds: cannot read specs/holds.md"),
+        )
+        for i, (sid, text, line) in enumerate(cases):
+            with self.subTest(sid):
+                if i:
+                    self.fresh()
+                self.prod()
+                if text is None:
+                    self.holds.mkdir()
+                else:
+                    self.holds.write_text(text)
+                try:
+                    lines = self.status_lines()
+                except Exception as exc:  # a traceback is the wrong behavior, reported as a failure
+                    self.fail(f"status raised {exc!r}")
+                self.assertIn(line, lines)
+
+    def test_REQ_BSL_013_B2_no_record_lists_no_hold_and_creates_no_file(self):
+        self.prod()
+        data = self.status_json()
+        self.assertEqual(data["holds"], [])
+        self.assertFalse(self.holds.exists())
+        self.assertFalse([note for note in data["notes"] if note.startswith("holds:")])
+
+
+HOLD_REFUSED = ("plan approval refused: new work is on hold until the tests catch up with baseline {} "
+                "(sdd.py hold lift {} lifts it)")
+
+
+class HoldGateTests(HoldBase):
+    """REQ-BSL-006: while a hold is open, the plan gate refuses feature changes."""
+
+    def test_REQ_BSL_006_S1_S2_N1_B3_the_plan_gate_refuses_a_feature_change_while_a_hold_is_open(self):
+        with self.subTest("REQ-BSL-006.S1"):
+            self.designed()
+            self.passed_plan()
+            self.assertFalse(self.holds.exists())
+
+        with self.subTest("REQ-BSL-006.S2"):
+            self.fresh()
+            self.designed()
+            self.record(self.row(status="lifted", lifted="2026-12-20", lift="ok (operator)"))
+            self.passed_plan()
+
+        with self.subTest("REQ-BSL-006.N1"):  # built through the real baseline approval
+            self.fresh()
+            self.approvable(names=("test_REQ_SES_001_S1",), link=False)
+            self.assertEqual(self.approve("hold")[0], 0)
+            self.designed()
+            self.refused_plan(HOLD_REFUSED.format(CID, CID))
+
+        with self.subTest("REQ-BSL-006.B3"):
+            self.fresh()
+            self.designed()
+            self.archived_baseline()
+            self.archived_baseline("0048-catch-up")
+            self.living_ses()
+            self.record(self.row(), self.row("0048-catch-up"))
+            out = self.refused_plan(HOLD_REFUSED.format(f"{CID}, 0048-catch-up", CID))
+            self.assertIn("baseline 0000-app-baseline, 0048-catch-up", out)
+
+    def test_REQ_BSL_006_N2_N3_a_mini_feature_change_and_an_ultra_plan_approval_are_refused(self):
+        with self.subTest("REQ-BSL-006.N2"):
+            self.init()
+            self.open_hold()
+            folder = self.mini_draft()
+            self.refused_plan(HOLD_REFUSED.format(CID, CID), folder=folder, status="draft", gates=())
+            self.assertNotIn("spec_hash", sdd.read_front_matter((folder / "proposal.md").read_text()))
+
+        with self.subTest("REQ-BSL-006.N3"):
+            self.fresh()
+            self.designed()
+            sdd.append_approval(self.dir / "proposal.md", "intent", "intent ok (operator)")
+            self.open_hold()
+            self.refused_plan(HOLD_REFUSED.format(CID, CID), "--ultra", gates=("spec", "intent"))
+
+    def test_REQ_BSL_006_B2_B4_defect_and_hardening_plan_gates_ignore_the_record(self):
+        with self.subTest("REQ-BSL-006.B2"):
+            self.init()
+            self.open_hold()
+            folder = self.mini_draft("defect")
+            self.passed_plan(folder)
+
+        with self.subTest("REQ-BSL-006.B4"):
+            self.fresh()
+            self.init()
+            self.record(self.row(status="maybe"))
+            before = self.holds.read_bytes()
+            folder = self.mini_draft("hardening")
+            self.passed_plan(folder)
+            self.assertEqual(self.holds.read_bytes(), before)
+
+    def test_REQ_BSL_006_N4_N5_an_invalid_or_unreadable_record_refuses_a_feature_plan(self):
+        with self.subTest("REQ-BSL-006.N4"):
+            self.designed()
+            self.record(self.row(status="maybe"))
+            before = self.holds.read_bytes()
+            self.refused_plan("specs/holds.md: row 1 has an unknown status 'maybe' (open, lifted)")
+            self.assertEqual(self.holds.read_bytes(), before)
+
+        with self.subTest("REQ-BSL-006.N5"):
+            self.fresh()
+            self.designed()
+            self.holds.mkdir()
+            self.refused_plan("cannot read specs/holds.md")
+
+
+FIVE = {1: ["S1", "N1"], 2: ["S1", "N1", "B1"]}
+WAITS = "hold: new work waits for the tests to catch up with baseline {} (since 2026-12-14; {} of {} scenarios have a test)"
+
+
+class HoldStatusTests(HoldBase):
+    """REQ-BSL-007: status reports each open hold and its progress."""
+
+    def five(self, active=True):
+        """An open hold for 0000-app-baseline with 5 scenarios, 2 of them with a test; 0003-x active when
+        `active`."""
+        if active:
+            self.designed()
+        else:
+            self.init("production")
+        self.archived_baseline(scenarios=FIVE)
+        self.living_ses(FIVE)
+        self.write_test("tests/test_ses.py", "test_REQ_SES_001_S1", "test_REQ_SES_002_S1")
+        self.record(self.row())
+
+    def test_REQ_BSL_007_S1_S2_S3_B1_status_hold_lines_and_json_entries(self):
+        with self.subTest("REQ-BSL-007.S1"):
+            self.five()
+            lines = self.status_lines()
+            self.assertIn("active change: 0003-x — Analyze", lines)
+            self.assertIn(WAITS.format(CID, 2, 5), lines)
+
+        with self.subTest("REQ-BSL-007.S2"):
+            self.assertEqual(self.status_json()["holds"], [
+                {"baseline": CID, "since": "2026-12-14", "closed": False, "tested": 2, "scenarios": 5}])
+
+        with self.subTest("REQ-BSL-007.S3"):
+            self.fresh()
+            self.five(active=False)
+            lines = self.status_lines()
+            self.assertIn(WAITS.format(CID, 2, 5), lines)
+            self.assertIn("active change: none", lines)
+
+        with self.subTest("REQ-BSL-007.B1"):
+            self.fresh()
+            self.init("production")
+            self.archived_baseline()
+            self.archived_baseline("0048-catch-up")
+            self.living_ses()
+            self.record(self.row(status="lifted", lifted="2026-12-20", lift="ok (operator)"),
+                        self.row("0048-catch-up"))
+            self.assertEqual([entry["baseline"] for entry in self.status_json()["holds"]], ["0048-catch-up"])
+            lines = self.status_lines()
+            self.assertEqual([line for line in lines if line.startswith("hold:")],
+                             [WAITS.format("0048-catch-up", 0, 2)])
+
+
+class HoldLiftTests(HoldBase):
+    """REQ-BSL-008: the operator lifts a hold."""
+
+    def test_REQ_BSL_008_S1_B1_hold_lift_changes_only_the_first_open_row_of_that_baseline(self):
+        with self.subTest("REQ-BSL-008.S1"):
+            self.designed()
+            self.archived_baseline()
+            self.living_ses()
+            self.record(self.row(evidence=APPROVE_WORDS))
+            code, out = self.lift(evidence=LIFT_WORDS)
+            self.assertEqual(code, 0, out)
+            self.assertEqual(out, "hold on 0000-app-baseline lifted: new work may pass the plan gate\n")
+            self.assertEqual(self.holds.read_text(), HOLD_HEAD + self.row(
+                status="lifted", evidence=APPROVE_WORDS, lifted="2026-12-20", lift=LIFT_WORDS))
+            self.passed_plan()
+
+        with self.subTest("REQ-BSL-008.B1"):
+            self.fresh()
+            self.designed()
+            self.archived_baseline()
+            self.archived_baseline("0048-catch-up")
+            self.living_ses()
+            self.record(self.row(), self.row("0048-catch-up"))
+            code, out = self.lift()
+            self.assertEqual(code, 0, out)
+            self.assertEqual(self.holds.read_text(), HOLD_HEAD + self.row(
+                status="lifted", lifted="2026-12-20", lift="ok (operator)") + self.row("0048-catch-up"))
+            self.refused_plan(HOLD_REFUSED.format("0048-catch-up", "0048-catch-up"))
+
+    def refused_lift(self, cid, evidence, error):
+        """hold lift exits 1 with `error` and changes no file (specs/holds.md byte for byte)."""
+        before = snapshot(self.repo.root)
+        record = self.holds.read_bytes() if self.holds.is_file() else None
+        try:
+            code, out = self.lift(cid, evidence)
+        except Exception as exc:  # a traceback is the wrong behavior, reported as a failure
+            self.fail(f"hold lift raised {exc!r}")
+        self.assertEqual(code, 1, out)
+        self.assertIn(f"error: {error}\n", out)
+        self.assertEqual(self.holds.read_bytes() if self.holds.is_file() else None, record)
+        self.assertEqual(snapshot(self.repo.root), before)
+
+    def test_REQ_BSL_008_N1_N2_N3_N4_a_lift_with_empty_evidence_or_no_open_hold_refuses(self):
+        with self.subTest("REQ-BSL-008.N1"):
+            self.init()
+            self.record(self.row(evidence=APPROVE_WORDS))
+            self.refused_lift(CID, "", "hold lift needs --evidence: the operator's words and where they were given")
+
+        with self.subTest("REQ-BSL-008.N2"):
+            self.refused_lift("0099-none", "ok (operator)", "no open hold for 0099-none")
+
+        with self.subTest("REQ-BSL-008.N3"):
+            self.fresh()
+            self.init()
+            self.record(self.row(evidence=APPROVE_WORDS))
+            self.assertEqual(self.lift(evidence=LIFT_WORDS)[0], 0)
+            self.refused_lift(CID, "again (operator)", "no open hold for 0000-app-baseline")
+
+        with self.subTest("REQ-BSL-008.N4"):
+            self.fresh()
+            self.init()
+            self.refused_lift(CID, "ok (operator)", "no open hold for 0000-app-baseline")
+            self.assertFalse(self.holds.exists())
+
+    def test_REQ_BSL_008_N6_N5_a_lift_on_an_invalid_or_unwritable_record_refuses(self):
+        with self.subTest("REQ-BSL-008.N6"):
+            self.init()
+            self.record(self.row(), self.row("0048-catch-up", status="maybe"))
+            self.refused_lift(CID, "ok (operator)",
+                              "specs/holds.md: row 2 has an unknown status 'maybe' (open, lifted)")
+
+        with self.subTest("REQ-BSL-008.N5"):
+            if hasattr(os, "geteuid") and os.geteuid() == 0:
+                self.skipTest("root writes to a read-only file")
+            self.fresh()
+            self.init()
+            self.record(self.row())
+            os.chmod(self.holds, 0o444)
+            self.addCleanup(os.chmod, self.holds, 0o644)
+            self.refused_lift(CID, "ok (operator)", "cannot write specs/holds.md")
+
+
+CLOSED = "hold: closed for baseline {0}: every scenario has a test (sdd.py hold lift {0} records it)"
+
+
+class HoldClosureTests(HoldBase):
+    """REQ-BSL-009: a hold closes once the tests catch up with the baseline."""
+
+    def closable(self, archived=None, living=None, names=("test_REQ_SES_001_S1", "test_REQ_SES_001_N1"), links=()):
+        """The designed 0003-x and an open hold for 0000-app-baseline: the archived spec added `archived`, the
+        living spec holds `living` (both default REQ-SES-001 S1, N1), tests/test_ses.py defines `names`."""
+        self.designed()
+        self.archived_baseline(scenarios=archived, links=links)
+        self.living_ses(living)
+        self.write_test("tests/test_ses.py", *names)
+        self.record(self.row())
+
+    def test_REQ_BSL_009_S1_S2_B1_B3_a_hold_closes_when_every_current_scenario_has_a_test(self):
+        with self.subTest("REQ-BSL-009.S1"):  # built through the real baseline approval
+            self.approvable(names=("test_REQ_SES_001_S1", "test_REQ_SES_001_N1"), link=False,
+                            reqs=SES_REQS.split("### REQ-SES-002")[0],
+                            gaps="- F1 every user sees every saved session (REQ-SES-001)\n",
+                            round_=SES_ROUND.replace("| REQ-SES-002 | ok | |\n", ""))
+            self.assertEqual(self.approve("hold")[0], 0)
+            self.designed()
+            before = self.holds.read_bytes()
+            self.passed_plan()
+            self.assertEqual(self.holds.read_bytes(), before)
+
+        with self.subTest("REQ-BSL-009.S2"):
+            lines = self.status_lines()
+            self.assertIn(CLOSED.format(CID), lines)
+            self.assertFalse([line for line in lines if line.startswith("hold: new work waits")], lines)
+
+        with self.subTest("REQ-BSL-009.B1"):
+            self.fresh()
+            self.closable(archived={1: ["S1", "N1"], 2: ["S1"]})
+            self.passed_plan()
+
+        with self.subTest("REQ-BSL-009.B3"):
+            self.fresh()
+            self.closable(living={1: ["S1", "N1", "N2"]})
+            self.refused_plan(HOLD_REFUSED.format(CID, CID))
+
+    def test_REQ_BSL_009_S3_N1_N3_archived_links_count_and_a_deleted_test_reopens_the_hold(self):
+        with self.subTest("REQ-BSL-009.S3"):
+            self.closable(names=("test_REQ_SES_001_S1", "test_resume_twice"),
+                          links=[("REQ-SES-001.N1", "tests/test_ses.py::test_resume_twice")])
+            self.passed_plan()
+
+        with self.subTest("REQ-BSL-009.N1"):
+            self.fresh()
+            self.closable(names=("test_REQ_SES_001_S1",))
+            self.refused_plan(HOLD_REFUSED.format(CID, CID))
+
+        with self.subTest("REQ-BSL-009.N3"):
+            self.fresh()
+            self.closable()
+            self.assertIn(CLOSED.format(CID), self.status_lines())  # closed while both tests exist
+            (self.repo.root / "tests/test_ses.py").unlink()
+            before = self.holds.read_bytes()
+            self.refused_plan(HOLD_REFUSED.format(CID, CID))
+            self.assertEqual(self.holds.read_bytes(), before)
+
+    def test_REQ_BSL_007_B3_REQ_BSL_009_N2_an_all_tested_hold_shows_closed_and_a_missing_archive_keeps_it_open(self):
+        with self.subTest("REQ-BSL-007.B3"):
+            self.closable(archived=FIVE, living=FIVE, names=[f"test_REQ_SES_00{n}_{i}" for n, ids in FIVE.items()
+                                                             for i in ids])
+            self.assertEqual(self.status_json()["holds"], [
+                {"baseline": CID, "since": "2026-12-14", "closed": True, "tested": 5, "scenarios": 5}])
+            lines = self.status_lines()
+            self.assertFalse([line for line in lines if line.startswith("hold: new work waits")], lines)
+
+        with self.subTest("REQ-BSL-009.N2"):
+            self.fresh()
+            self.closable()
+            shutil.rmtree(self.repo.root / "specs/archive" / CID)
+            self.refused_plan(HOLD_REFUSED.format(CID, CID))
+
+
 if __name__ == "__main__":
     unittest.main()
