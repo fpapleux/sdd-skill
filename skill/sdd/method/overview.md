@@ -61,8 +61,14 @@ those levels, tell the operator this once.
 
 ## Changing code that has no spec yet
 
-There's no `baseline` yet (it will draft specs from existing code, in v2). When a
-change alters behavior that exists in code but not in `specs/capabilities/`:
+To record what existing code does before changing it, run a **baseline**
+(`method/phases/baseline.md`): it drafts the spec from the code, touches no
+code, and its spec approval writes the living spec. A project with no
+archived change gets an initial baseline (0000); a project with archived
+changes gets a catch-up baseline for what changed since the last one.
+
+When a change alters behavior that exists in code but not in
+`specs/capabilities/`, and no baseline records it:
 - Write the **new** behavior as a normal, untagged requirement.
 - Add a line to Scope: `- Changes existing behavior: <old> → <new>`, for
   example "parse_duration returned 0 for garbage → now raises ValueError". It
@@ -158,7 +164,10 @@ specs/
                                #   contracts), tasks.md, verification.md, execution-log.md
   changes/NNNN-slug/execution-log.md  # every change: one entry per agent step (never checked)
   changes/NNNN-slug/stakeholders/     # after a stakeholder round: interview.md and returns/<label>.md (kept)
+  changes/NNNN-slug/findings.md       # a baseline: its findings report for the developers
+  changes/NNNN-slug/test-links.md     # a baseline: links from its scenarios to existing tests (optional)
   archive/NNNN-slug/           # finished changes, each in the layout it was archived in
+  holds.md                     # holds recorded by baselines' spec approvals (written only by SDD)
   .sdd/active                  # the active change ID
   ui.json                      # projects with a UI: the UI record (method/ui.md)
   design-approvals.md          # projects with a UI: the design approvals
@@ -179,13 +188,14 @@ as before, and `SDD migrate` moves them to the seven files.
 | --- | --- |
 | `SDD init --assurance <level> [--force]` | Create `specs/` (with `specs/lexicon.md`) and wire AGENTS.md/CLAUDE.md; `--force` refreshes the folders, the wiring and a missing lexicon only |
 | `SDD new <slug> --title "…" --capability name=PREFIX [--size mini\|standard] [--type feature\|defect\|hardening] [--assurance <higher level>]` | Create a change (the seven files, the execution log with its header only) and make it active |
+| `SDD baseline <slug> --title "…" [--capability name=PREFIX]…` | Create a baseline (`method/phases/baseline.md`): numbered 0000 when nothing is archived, else the next number with `baseline_from` and `baseline_commit` and the list of files changed since the last archived change; the eight files (`findings.md` included); a `note:` line per open change that adds requirements. Refuses while another baseline is open |
 | `SDD next-req <PREFIX>` | Next free requirement ID |
 | `SDD round [--fresh \| --subagent <tier>]` | Start a Spec Critic round: appends it to Clarifications with every requirement listed, headed with who runs it |
 | `SDD check [--stage spec\|plan\|implement\|verify]` | Validate the active change. Exit 1 = errors. |
 | `SDD analyze [--change <id>] [--json]` | Check's plan report plus the cross-artifact findings: design trace, failure modes and contracts (standard), clause and balance warnings. Read-only. Exit 1 = errors. |
 | `SDD next [--change <id>]` | The remaining steps to the next gate, `1. sdd <phase>` …, then a `gate:` line. Read-only. |
-| `SDD status [--json]` | Summary + next step |
-| `SDD approve constitution\|intent\|spec\|plan\|results\|amend --evidence "…" [--ultra]` | Record an operator approval. `constitution` records its fingerprint (and refuses an unchanged or invalid one). `intent` (draft or clarifying) checks the intent, the interview and, after a stakeholder round, its close and the reconciliation, then locks the intent; the status stays. `spec` (standard) or `plan` (mini) locks the spec, and refuses a change that had a stakeholder round and has no `intent` row. `plan` runs the analysis and refuses on its errors. `results` (standard, or a mini change run in ultra) needs a PASS verdict and marks it verified. `amend` needs a logged spec change and a clean check, then re-locks the spec, or the intent of an open change. `--ultra` marks a `spec` or `plan` approval in an ultra run and needs an `intent` row; every other gate refuses it. |
+| `SDD status [--json]` | Summary + next step. For an open baseline, a `tests: <n> of <m> scenarios have a test (<k> by link)` line. Whether or not a change is active, one `hold:` line per open hold (waiting or closed), or `holds: <problem>` for an invalid record; `--json` lists them under `"holds"` |
+| `SDD approve constitution\|intent\|spec\|plan\|results\|amend --evidence "…" [--ultra]` | Record an operator approval. `constitution` records its fingerprint (and refuses an unchanged or invalid one). `intent` (draft or clarifying) checks the intent, the interview and, after a stakeholder round, its close and the reconciliation, then locks the intent; the status stays. `spec` (standard) or `plan` (mini) locks the spec, and refuses a change that had a stakeholder round and has no `intent` row. `plan` runs the analysis and refuses on its errors. `results` (standard, or a mini change run in ultra) needs a PASS verdict and marks it verified. `amend` needs a logged spec change and a clean check, then re-locks the spec, or the intent of an open change. `--ultra` marks a `spec` or `plan` approval in an ultra run and needs an `intent` row; every other gate refuses it, and so does a baseline's spec approval. `spec --tests hold\|proceed` is a baseline's spec approval: it records the operator's test decision, writes the living spec (with a coverage gap per capability where scenarios lack a test), for `hold` an open row in `specs/holds.md`, and archives the baseline. While a hold is open and not closed, `plan` refuses a feature change. |
 | `SDD advance clarifying\|designed\|implementing\|verifying\|verified\|blocked\|abandoned` | Move the status (`verified` for mini only; standard, and a mini change run in ultra, use `approve results`). A blocked change returns only to the status it had. |
 | `SDD archive` | Merge a verified change into `specs/capabilities/` (requirements, known gaps, history line) and archive it |
 | `SDD use <change-id>` | Switch the active change |
@@ -195,6 +205,7 @@ as before, and `SDD migrate` moves them to the seven files.
 | `SDD mutate` | Run the planned `## Mutations`; report each as caught, survived or invalid. Needs git and a `Test one:` line. |
 | `SDD test T<n>\|component <PREFIX>\|full [--change <id>]` | Run one step with the design's command and print its report: the result and each failed test with its message. Writes the whole output to `specs/.sdd/runs/last-run.log`, which git ignores. Exit 1 when a test failed, when the command failed with no failure in the report, or on a refusal. |
 | `SDD sort-failures <file> [--passed-before <list>] [--change <id>]` | Sort failing test names (one per line) into `regression` (a ticked task plans its scenario), `expected` (the change's scenario, task not done) and `outside`, then a `sorted:` line. With `--passed-before`, a failing test on that list of tests that passed before the run is a `regression`. Writes nothing. Exit 1 = a regression. |
+| `SDD hold lift <baseline-id> --evidence "…"` | Lift a baseline's open hold on the operator's words: its row in `specs/holds.md` gets `lifted`, the date and the evidence; nothing else changes. Never in ultra |
 | `SDD defect add\|decide\|close` | The project's defect log, `specs/defects.md`. `add --test <name> --severity critical\|major\|minor [--capability <PREFIX>]` records an open, undecided defect for a failing test. `decide D<n> fix-now\|later\|wont-fix --evidence "<the operator's words>"` records the operator's decision. `close D<n> --evidence "…"` closes a decided defect with what fixed it, or why it is closed. |
 
 All take `--change <id>` to target a change other than the active one, where

@@ -35,7 +35,10 @@ unfamiliar, or failure behavior was hard to pin down.
    `  - Answer: <answer> (operator, <date>)`.
    In ultra, don't ask: answer each with the Critic's recommended option,
    `  - Answer: <option> — assumption (ultra: the recommended option)`, and
-   log each answer as a decision (`method/ultra.md`).
+   log each answer as a decision (`method/ultra.md`). Except in a baseline:
+   a question on behavior that looks like a bug, a leftover or an
+   unapproved change is never answered by the agent and waits for the
+   operator (`method/phases/baseline.md`, step 3).
 6. **As Spec Author:** apply the answers and fixes to the spec. Give each
    finding its outcome (`→ fixed: <what changed>`). Remove resolved
    `[NEEDS CLARIFICATION]` markers and log them under `## Open questions`.

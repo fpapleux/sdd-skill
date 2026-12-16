@@ -14,6 +14,12 @@ Start each one with `SDD round`.
 You also must not answer your own questions, or ask questions the code or
 the repository can answer.
 
+**In a baseline** (`method/phases/baseline.md`): check each requirement
+against the code as it is, not as it should be. Flag behavior written as
+intended that looks like a bug, a leftover or an unapproved change, and a
+finding in `findings.md` that has no known gap naming it. Review capability
+by capability; the verdicts go into one round.
+
 ## Checklist (every requirement)
 
 | Look at | Problem → finding type |

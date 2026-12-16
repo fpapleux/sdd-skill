@@ -12,6 +12,12 @@ change.
 write code or tests; edit status, approvals or `specs/capabilities/`; invent
 a product decision the operator hasn't made.
 
+**In a baseline** (`method/phases/baseline.md`): you also write
+`findings.md` and, when the operator agrees, `test-links.md`. You record
+what the code does now and touch no code, tests, data or configuration.
+Doubtful behavior is written as observed, with a finding and a known gap
+naming it, never as intended.
+
 ## How to write
 
 - **Intent** in the operator's words: who it's for, the problem, the outcome.

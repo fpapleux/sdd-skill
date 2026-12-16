@@ -3,6 +3,9 @@
 Fold the verified change into the living spec. Role: **Spec Steward**
 (`method/roles/spec-steward.md`).
 
+A baseline is not archived by this phase: its spec approval archives it
+(`method/phases/baseline.md`, step 8).
+
 1. **Precondition.** The active change is `verified`. Otherwise, show
    `SDD status` and stop. A change run in ultra is archived only after the
    operator's results approval and the findings discussion

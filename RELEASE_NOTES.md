@@ -10,6 +10,74 @@ v1 increments 1–3 = 0.2–0.4).
 **Behavior** marks changes to what the skill or `sdd.py` does. Other entries
 are planning, specs and documentation.
 
+## 1.8.3 — 2026-12-15
+
+A baseline records what existing code does as a spec, by change 0025 (a
+`standard` change, 13 requirements (12 new, 1 modified)). Done as an
+ordinary change, a baseline took number 0001, ran far over the size cap and
+stopped at the spec approval: archive needs a verified change, and nothing
+recorded the tests the baseline lacked. Now a baseline is its own
+command, numbered 0000 when nothing is archived, its spec approval writes the
+living spec and archives it, and the operator decides whether new work waits
+for the missing tests. The suite is now 1071 tests.
+
+- **Behavior:** `baseline <slug> --title "…" [--capability name=PREFIX]…`
+  creates a baseline: a `standard` feature change with `baseline_from` in its
+  front matter, the seven standard files and `findings.md`, made active. With
+  nothing archived it is numbered 0000 (the next number when a 0000 folder
+  exists) and `baseline_from: none`; `new` still starts at 0001. A `note:`
+  line names each open change that adds requirements. It refuses what `new`
+  refuses, and a second baseline while one is open (REQ-BSL-001).
+- **Behavior:** with archived changes, `baseline` makes a catch-up baseline
+  with the next number, `baseline_from: <last archived change>` and
+  `baseline_commit`, the commit that archived it, and prints the files
+  changed since that commit outside `specs/`, untracked ones included and
+  ignored ones left out. With no usable git history it records
+  `baseline_commit: none` and says so (REQ-BSL-002).
+- **Behavior:** a baseline has no size cap; `status` shows its line count
+  with `(baseline: no size cap)` (REQ-BSL-003).
+- **Behavior:** while a baseline is open, `check` needs a findings report
+  with text in `findings.md` and a Known gaps bullet (REQ-BSL-004), and
+  checks its optional `test-links.md`, which links a scenario to an existing
+  test that proves it without naming it (REQ-BSL-010). `status` prints
+  `tests: <n> of <m> scenarios have a test (<k> by link)` for an open
+  baseline (REQ-BSL-011).
+- **Behavior:** a baseline's spec approval is
+  `approve spec --evidence "…" --tests hold|proceed`. After every check, it
+  writes the capability specs as `archive` does (history line with
+  `baseline: recorded as observed`, and a coverage gap
+  `- <m-n> of <m> scenarios have no test naming them; the operator chose to <decision> (<id>)`
+  per capability that lacks tests), the lexicon, for `hold` an open row in
+  `specs/holds.md`, then `proposal.md`, and moves the baseline to
+  `specs/archive/`. It checks every file and folder it writes before the
+  first write. `--tests` is refused on any other gate or change
+  (REQ-BSL-005).
+- **Behavior:** `specs/holds.md` is a table only `sdd.py` writes; an invalid
+  or unreadable record is reported, never raised (REQ-BSL-013). While a hold
+  is open and not closed, `approve plan` refuses a feature change, naming
+  every waiting baseline; an invalid record refuses it too; defect and
+  hardening changes are not held (REQ-BSL-006). `status` prints one `hold:`
+  line per open hold, with or without an active change, and `status --json`
+  lists them under `"holds"` (REQ-BSL-007).
+- **Behavior:** `hold lift <baseline-id> --evidence "…"` lifts a hold on the
+  operator's words, changing only that row (REQ-BSL-008). A hold closes by
+  itself while every scenario the baseline added or modified, as the living
+  spec holds it now, has a test or a valid archived link; it opens again
+  when a test goes (REQ-BSL-009).
+- **Behavior:** a baseline's spec approval cannot be marked `--ultra`
+  (REQ-APR-005, modified).
+- Method: a new phase file, `method/phases/baseline.md`: touch nothing,
+  record doubtful behavior as observed with a finding and a known gap, the
+  catch-up diff rerun before the gate, capability by capability, the
+  findings report, linking existing tests, the test decision at the gate and
+  recovery from a failed write, and the hold. `SKILL.md` lists the
+  `baseline` phase; `overview.md`, `format.md` (the `baseline_from` and
+  `baseline_commit` lines, `findings.md`, `test-links.md`,
+  `specs/holds.md`), `ultra.md` (a hold pauses the run; never `hold lift`;
+  a baseline's questions on doubtful behavior wait for the operator),
+  `clarify.md`, `approve.md`, `archive.md`, and the Spec Author and Spec
+  Critic roles point to it.
+
 ## 1.8.1 candidate — 2026-12-10
 
 **Behavior.** Change 0045 adds 142 admin screen compositions across nine

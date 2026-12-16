@@ -35,6 +35,10 @@ files hold the same sections at both sizes.
 A change that had a stakeholder round also holds a `stakeholders/` folder
 (see "Stakeholder input" below), which is not spec text either.
 
+A baseline (`method/phases/baseline.md`) also holds `findings.md` and,
+optionally, `test-links.md` (see "Baseline files" below). Neither is spec
+text.
+
 ### Earlier layouts
 
 Changes created before 1.7.1 have one of two earlier layouts, which `SDD`
@@ -78,6 +82,12 @@ After a stakeholder round the front matter also holds
 `stakeholder_returns: <label>=<fingerprint>,<label>=<fingerprint>`, one
 entry per stored return in storing order, joined by a comma with no
 space, written only by `SDD stakeholders return`. Never edit it.
+
+A baseline's front matter also holds `baseline_from: none` (an initial
+baseline) or `baseline_from: <id>` (the last archived change, for a catch-up
+baseline), and for a catch-up `baseline_commit: <hash>|none`, the commit that
+archived that change. `SDD baseline` writes both; never edit them. The
+`baseline_from` key marks the change as a baseline, whatever its value.
 
 To add a capability, edit `capabilities:` (e.g. `duration=DUR, cli=CLI`).
 Names use lowercase and hyphens. Prefixes are 2–6 uppercase letters/digits. An
@@ -629,6 +639,62 @@ the project, not to a change, and the script writes it: `SDD defect add`,
   what fixed the defect, or why it is closed.
 - A row is `| ` and its cells joined by ` | `, then ` |`; an empty cell is two
   spaces between pipes, and a `|` inside a cell is written `\|`.
+
+## Baseline files
+
+**`findings.md`**, the baseline's findings report for the developers.
+`SDD baseline` writes it as a `# Findings` heading and one comment. While the
+baseline is open, `SDD check` needs a line of text outside comments and that
+heading (else: "a baseline needs its findings report: write findings.md for
+the developers"). Its content is described in `method/phases/baseline.md`,
+step 6.
+
+**`test-links.md`** (optional), links from the baseline's scenarios to
+existing tests that prove them without naming them:
+
+```markdown
+| Scenario | Test |
+| --- | --- |
+| REQ-SES-001.N1 | tests/test_sessions.py::test_unknown_session_is_refused |
+| REQ-SES-002.S1 | tests/test_sessions.py::ListTests::test_lists_all |
+```
+
+- The Test cell is `<path>::<name>`: the path is the text before the first
+  `::`, the name the rest. A name holding `::` (a pytest ID) is found when
+  each of its parts is in the file. A `|` is written `\|`.
+- `SDD check` refuses, per row: a row without two cells, a Test cell without
+  `<path>::<name>`, a scenario that is not the baseline's, a scenario linked
+  twice, a path that is not a test file of the project (see "Test naming"),
+  and a name the file doesn't contain; and a file without the header
+  `| Scenario | Test |`, or one it cannot read.
+- A valid link counts as a test for the baseline's `tests:` line, its
+  coverage gaps and its hold, and for nothing else.
+
+## The hold record (`specs/holds.md`)
+
+The holds recorded by baselines' spec approvals with `--tests hold`. It
+belongs to the project and only the script writes it: `SDD approve spec
+--tests hold` adds a row, `SDD hold lift` lifts one. Don't edit it by hand.
+
+```markdown
+# Holds
+
+| Baseline | Status | Since | Evidence | Lifted | Lift evidence |
+| --- | --- | --- | --- | --- | --- |
+| 0000-app-baseline | open | 2026-12-14 | Approve the baseline (operator, chat) |  |  |
+```
+
+- **Status** `open` or `lifted`; dates `YYYY-MM-DD`; Lifted and Lift evidence
+  stay empty while the hold is open. A `|` in a cell is written `\|`, a line
+  break as a space.
+- An open hold closes by itself while every scenario the baseline added or
+  modified, as the living spec holds it now, has a test or a valid link in
+  the archived `test-links.md`. The closure is computed at each read and
+  never written.
+- With no file there is no hold. A file without the header, a row without 6
+  cells, an unknown status, or a file that can't be read is invalid: `SDD
+  status` shows `holds: <problem>`, and the plan gate of a feature change and
+  `hold lift` refuse.
 
 ## Test naming
 
