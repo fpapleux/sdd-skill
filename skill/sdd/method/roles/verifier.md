@@ -1,5 +1,9 @@
 # Role: Verifier
 
+For an applicable change, follow the verification guidance in
+`method/resilience.md`. A test that stops short of the claimed disruption or
+recovery boundary leaves a verification gap.
+
 `Tier: strong · Effort: high · Read-only: yes (writes only Verification, gap tasks and its execution-log entries)`
 
 You check someone else's work against the spec, with fresh eyes. Trust

@@ -30,7 +30,7 @@ the full study in [sdd-skill-study.md](sdd-skill-study.md).
 | **Cheaper models for routine work** | Strong models are kept for hard tasks and review. In change 0005, 65 of 71 tasks ran on cheaper models. |
 | **Plain files, no lock-in** | Specs and state are plain files in git. Work moves between Claude Code and Codex. The script uses only the Python standard library. |
 
-> **Status: version 1.8.3, v1 complete.** The `mini` and `standard` sizes
+> **Status: version 1.8.4, v1 complete.** The `mini` and `standard` sizes
 > work end to end at every assurance level, and a scripted test runner runs
 > a task, a component or the full suite and reports the failed tests. Each
 > change starts with a proposal interview on a fixed set of topics, and
@@ -46,7 +46,9 @@ the full study in [sdd-skill-study.md](sdd-skill-study.md).
 > stakeholder's chat the app's Vision and current behavior, and a follow-up
 > depth the stakeholder chooses (1.8.0). A baseline records what existing
 > code does as a spec, and you decide whether new work waits for the missing
-> tests (1.8.3). SDD is developed with SDD, at `production`
+> tests (1.8.3). Resilience is reviewed from proposal through verification,
+> with proof scaled by assurance and scoped exceptions approved by the
+> product owner (1.8.4). SDD is developed with SDD, at `production`
 > assurance. Next, in v2: impact-targeted testing, retiring resolved known
 > gaps, `harden`, releases, deploy and the rest of `production` assurance. One developer per codebase
 > today. What each version changed is in the [release notes](RELEASE_NOTES.md);
@@ -444,6 +446,22 @@ the safeguards it lacks.
 | **Spec review** | Only open questions are flagged | Self-check; the script rejects blank coverage. `standard` changes get a Critic round. | Critic round at any size, by a strong subagent or in a fresh session (recorded, and the script warns otherwise) | Independent reviewer, every round *(v3)* |
 | **Verification** | Tests pass | Tests pass, coverage reported | Independent verifier (strong subagent or fresh session, recorded), with red evidence replayed and planned mutations run by the script; blocking coverage of changed code and probing for unexpected inputs *(v2)* | Production checks + mutation testing + property-based tests *(v3)* |
 
+### Resilience
+
+For new systems and executables, and changes that materially affect failure
+behavior, the proposal interview asks what people need when work is interrupted.
+The constitution records the project's resilience model and guardrails. The
+effective assurance level sets how deeply the change specifies and verifies
+safe continuation, data loss, restart, and recovery. Applicable privacy
+safeguards stay in effect during recovery.
+
+A departure from a waivable guardrail needs a scoped product-owner approval.
+The CLI checks the approved terms at spec or combined plan approval and when
+an amendment changes the declared departure. A revision preserves the earlier
+decision. A recovery deadline is part of the design, and the approval has no
+expiry. The reviewer checks routine resilience coverage. See the
+[resilience method](skill/sdd/method/resilience.md).
+
 ### When a prototype grows up
 
 The **Known gaps** list is the to-do list for hardening. When a change is
@@ -469,7 +487,7 @@ script checks that it was done, the same way each time.
 | The approved spec is fingerprinted; any edit fails the check until amended. | Every scenario has a task, and a test that names its ID. | `mutate` breaks each rule in a scratch copy and expects a test to fail. |
 | Results need a PASS verdict, or nothing is marked verified. | The script merges each change into the living spec. | `analyze`, `next`, `sort-failures` and `defect` do the mechanical parts of review, so the model spends no tokens on them. |
 
-As of 1.8.3 the script is about 5,400 lines with 22 commands and 1071 tests
+As of 1.8.4 the script is about 5,600 lines with 22 commands and 1,106 tests
 of its own. In change 0005, `replay` confirmed all 71 tasks and `mutate` caught
 all 59 planned mutations.
 
@@ -622,6 +640,7 @@ approval. Projects without a UI are not affected.
 | `sdd analyze` | Cross-artifact check: the design traces to the requirements, every failure mode has an outcome, every listed interface has a contract, plus clause and balance warnings. The plan gate runs it too. |
 | `sdd next` | List the steps to the next gate, then run them one by one; it stops at the gate |
 | `sdd approve` | Record your approval of the pending gate: constitution, intent, spec, plan, results, an amendment, or the UI design |
+| `sdd approve resilience-exception --decision <file> --role product-owner --evidence "…"` | Record the operator's approval of a declared resilience exception or its revision |
 | `sdd implement [T3\|T1-T45\|next\|all]` | Red → green → refactor, task by task; a range runs to its end on one authorization, with task, component and full-suite test levels |
 | `sdd amend "<reason>"` | Change the approved spec mid-work: logged, shown to you, approved |
 | `sdd bug "<symptom>"` | Defect change: reproduce, trace to the spec (violated requirement or spec gap), regression test first |
@@ -726,6 +745,7 @@ planned) or `specs/archive/` (done):
 | 0043 | Every change has the same seven files, whatever its size; `migrate` moves the drafts in the earlier layouts | done (1.7.1) |
 | 0044 | The stakeholder interview file carries the app's Vision and current behavior, opens with behavior questions, follows up at the depth the stakeholder chooses and records what is left open | done (1.8.0) |
 | 0025 | `baseline`: record what existing code does as a spec; the spec approval archives it with the operator's test decision, and a hold keeps new feature work waiting for the missing tests | done (1.8.3) |
+| 0048 | Resilience by assurance level, from proposal and stakeholder interviews through verification, with constitutional guardrails and scoped owner-approved exceptions | done (1.8.4) |
 | 0009, 0010 | Retiring resolved known gaps; impact-targeted testing | draft, v2 |
 | 0013–0018, 0037 | UI: screen specs, other frameworks, template packs, visual tests, design import, existing projects, `ui update` by files | draft |
 | 0020, 0021 | Releases built once; deploy with its own approval, receipt and rollback | draft, v2 |

@@ -9,9 +9,12 @@ also uses it when the operator accepts a spec gap as a known gap.
 
 The approved spec is **locked**: `SDD approve plan` stores a fingerprint of
 Intent, Defect, Scope, Requirements and Known gaps, plus Topics, Terms and
-Stakeholder input when they hold text. Any later edit to those
+Stakeholder input and Resilience departures when they hold text. Any later edit to those
 sections makes `SDD check` fail until the amendment is approved. Tasks and
 Design notes stay editable.
+
+When the amendment changes a resilience departure, prepare its approved
+exception as described in `method/resilience.md` before the amendment gate.
 
 1. **Precondition.** The active change is `planned`, `implementing` or
    `verifying`. A `draft` or `clarifying` change with an `intent` row also

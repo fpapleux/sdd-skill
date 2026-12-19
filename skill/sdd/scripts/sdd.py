@@ -137,7 +137,7 @@ REQUIRED_APPROVALS = {
 # An approval marked ultra (REQ-APR-005): the exact Gate cell and the gate it counts as.
 ULTRA_GATES = {"spec (ultra)": "spec", "plan (ultra)": "plan"}
 # The gates only the operator approves: `--ultra` is refused on each (REQ-APR-006).
-OPERATOR_GATES = ("intent", "results", "amend", "constitution", "design")
+OPERATOR_GATES = ("intent", "results", "amend", "constitution", "design", "resilience-exception")
 AMENDABLE = {"spec-approved", "designed", "planned", "implementing", "verifying"}
 STAGES = ["spec", "plan", "implement", "verify"]
 TIERS = ["light", "mid", "strong"]
@@ -246,6 +246,7 @@ def spec_hash(text: str, main: str = None) -> str:
     secs = sections(strip_comments(text))
     main_secs = sections(blank_fences(strip_comments(main))) if main is not None else {}
     named = [(name, secs) for name in LOCKED_SECTIONS] + [(name, main_secs) for name in OPTIONAL_LOCKED]
+    named.append(("Resilience departures", main_secs))
     parts = []
     for name, source in named:
         lines = [" ".join(line.split()) for line in source.get(name, "").splitlines() if line.strip()]
@@ -1360,6 +1361,11 @@ def analyze(project: Project, path: Path, stage: str = "auto") -> Report:
     if (effective in UNLOCKED_STATUSES and "intent" in recorded and fm.get("intent_hash")
             and intent_hash(path.read_text()) != fm["intent_hash"]):  # REQ-APR-009: until the spec gate locks
         err(INTENT_LOCK_ERROR)
+    if effective in UNLOCKED_STATUSES:
+        try:
+            validate_resilience_departures(project, path, resilience_departures(path))
+        except SddError as exc:
+            err(str(exc))
 
     try:
         declared = parse_capabilities(fm.get("capabilities", ""))
@@ -3007,6 +3013,188 @@ def require_intent_for_round(path: Path, gate: str) -> None:
                        "intent approval first (sdd approve intent)")
 
 
+RESILIENCE_POLICY_HEADER = ("Rule", "Kind", "Waiver", "Rule text")
+RESILIENCE_DEPARTURE_HEADER = ("Rule", "Terms", "Scope", "Decision")
+RESILIENCE_RECORDS = "resilience-decisions"
+RESILIENCE_DRAFT_FIELDS = ("rule", "terms", "scope", "rationale", "risk")
+
+
+def resilience_rule(project: Project, rule: str) -> tuple[str, str]:
+    state = project.constitution_state()
+    body = constitution_parts(state["text"]).get("Resilience", "")
+    rules = read_table(body, RESILIENCE_POLICY_HEADER)
+    if not state["reference"] or state["changed"] or not rules:
+        raise SddError("no approved resilience policy")
+    matching = [row for row in rules if row[0] == rule]
+    if len(matching) != 1 or not matching[0][3]:
+        raise SddError(f"unidentified or ambiguous resilience rule: {rule}")
+    _, kind, waiver, rule_text = matching[0]
+    if kind != "operational" or waiver != "waivable":
+        raise SddError(f"non-waivable resilience rule: {rule}")
+    return state["current"], rule_text
+
+
+def resilience_digest(record: dict) -> str:
+    encoded = json.dumps(record, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def resilience_departures(path: Path) -> list:
+    parts = constitution_parts(path.read_text())
+    body = parts.get("Resilience departures", "").strip()
+    if not body:
+        return []
+    rows = read_table(body, RESILIENCE_DEPARTURE_HEADER)
+    if rows is None:
+        raise SddError("Resilience departures needs Rule, Terms, Scope and Decision columns")
+    return rows
+
+
+def validate_resilience_departures(project: Project, path: Path, departures: list) -> None:
+    for rule, terms, scope, reference in departures:
+        decision = read_resilience_record(path.parent, reference)
+        fingerprint, _ = resilience_rule(project, rule)
+        if decision.get("rule") != rule:
+            raise SddError("resilience approval rule does not match")
+        if decision.get("constitution") != fingerprint:
+            raise SddError("resilience approval constitution does not match")
+        if decision.get("terms") != terms:
+            raise SddError("resilience approval terms do not match")
+        if decision.get("scope") != scope:
+            raise SddError("resilience approval scope does not match")
+        require_current_resilience_decision(path.parent, reference)
+
+
+def resilience_gate_evidence(path: Path, evidence: str, include_empty: bool = False) -> str:
+    departures = resilience_departures(path)
+    if not departures and not include_empty:
+        return evidence
+    references = [row[3] for row in departures]
+    if references:
+        evidence += f" · resilience decisions {', '.join(references)}"
+    return f"{evidence} · resilience departures fingerprint {resilience_digest({'departures': departures})}"
+
+
+def approved_resilience_fingerprint(proposal: str) -> str:
+    body = constitution_parts(proposal).get("Approvals", "")
+    rows = read_table(body, ("Gate", "Date", "Evidence")) or []
+    for gate, _, evidence in reversed(rows):
+        if gate not in ("spec", "spec (ultra)", "plan", "plan (ultra)", "amend"):
+            continue
+        marker = re.search(r" · resilience departures fingerprint ([a-f0-9]{64})$", evidence)
+        if marker:
+            return marker.group(1)
+    return resilience_digest({"departures": []})
+
+
+def read_resilience_record(change: Path, reference: str) -> dict:
+    if not reference:
+        raise SddError("missing resilience approval reference")
+    change_id, _, decision = reference.partition(":")
+    if change_id != change.name:
+        raise SddError("resilience approval references the wrong change")
+    if not re.fullmatch(r"[a-f0-9]{64}\.[a-f0-9]{64}", decision):
+        raise SddError("invalid resilience approval reference")
+    slot, _, digest = decision.partition(".")
+    path = change / RESILIENCE_RECORDS / f"{slot}.json"
+    record, stored_digest = load_resilience_record(path)
+    if stored_digest != digest:
+        raise SddError("resilience approval binding mismatch")
+    if record.get("change") != change_id:
+        raise SddError("resilience approval references the wrong change")
+    return record
+
+
+def load_resilience_record(path: Path) -> tuple[dict, str]:
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError) as error:
+        raise SddError("missing or incomplete resilience approval") from error
+    except OSError as error:
+        raise SddError("unreadable resilience approval") from error
+    if not isinstance(record, dict):
+        raise SddError("missing or incomplete resilience approval")
+    digest = record.pop("digest", None)
+    if resilience_digest(record) != digest:
+        raise SddError("resilience approval binding mismatch")
+    return record, digest
+
+
+def require_current_resilience_decision(change: Path, reference: str) -> None:
+    history, successors = {}, {}
+    for path in (change / RESILIENCE_RECORDS).glob("*.json"):
+        record, digest = load_resilience_record(path)
+        entry = f"{change.name}:{path.stem}.{digest}"
+        predecessor = record.get("predecessor")
+        history[entry] = predecessor
+        if predecessor:
+            successors[predecessor] = successors.get(predecessor, 0) + 1
+    if successors.get(reference, 0) > 1:
+        raise SddError("ambiguous resilience approval history")
+    if reference in successors:
+        raise SddError("resilience approval was superseded")
+    visited = set()
+    while reference:
+        if reference in visited or reference not in history or successors.get(reference, 0) > 1:
+            raise SddError("ambiguous resilience approval history")
+        visited.add(reference)
+        reference = history[reference]
+
+
+def write_resilience_record(folder: Path, slot: str, record: dict) -> str:
+    """Publish a complete decision without replacing a predecessor or competing writer."""
+    digest = resilience_digest(record)
+    reference = f"{record['change']}:{slot}.{digest}"
+    try:
+        folder.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=folder) as staging:
+            staged = Path(staging) / "decision"
+            with staged.open("w", encoding="utf-8") as handle:
+                json.dump({**record, "digest": digest}, handle, ensure_ascii=False, indent=2)
+                handle.write("\n")
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.link(staged, folder / f"{slot}.json")
+    except FileExistsError as error:
+        raise SddError(f"resilience decision already recorded or competing approval at {slot}") from error
+    except OSError as error:
+        raise SddError(f"cannot store resilience decision: {error.strerror or error}") from error
+    return reference
+
+
+def approve_resilience_exception(project: Project, path: Path, args, evidence: str) -> int:
+    if args.role != "product-owner":
+        raise SddError("resilience exception approval requires --role product-owner")
+    try:
+        draft = json.loads(Path(args.decision).read_text(encoding="utf-8")) if args.decision else None
+    except (OSError, ValueError) as error:
+        raise SddError("cannot read resilience decision draft") from error
+    if not isinstance(draft, dict):
+        raise SddError("resilience exception approval requires a decision draft")
+    for field in RESILIENCE_DRAFT_FIELDS:
+        if not isinstance(draft.get(field), str) or not draft[field].strip():
+            raise SddError(f"resilience decision is missing {field}")
+    constitution, rule_text = resilience_rule(project, draft["rule"])
+    record = {field: draft[field] for field in RESILIENCE_DRAFT_FIELDS}
+    record.update(change=path.parent.name, constitution=constitution, rule_text=rule_text,
+                  role=args.role, evidence=evidence)
+    predecessor = draft.get("predecessor")
+    if predecessor is None:
+        slot = resilience_digest({"rule": record["rule"], "scope": record["scope"]})
+    else:
+        if not isinstance(predecessor, str) or not predecessor:
+            raise SddError("invalid resilience predecessor reference")
+        previous = read_resilience_record(path.parent, predecessor)
+        if previous.get("rule") != record["rule"]:
+            raise SddError("resilience revision references a different rule")
+        require_current_resilience_decision(path.parent, predecessor)
+        record["predecessor"] = predecessor
+        slot = resilience_digest({"predecessor": predecessor})
+    reference = write_resilience_record(path.parent / RESILIENCE_RECORDS, slot, record)
+    print(f"resilience exception approved: {reference}")
+    return 0
+
+
 def cmd_approve(project: Project, args) -> int:
     project.require_init()
     if args.ultra and args.gate in OPERATOR_GATES:  # before every status and evidence error (REQ-APR-006)
@@ -3044,6 +3232,8 @@ def cmd_approve(project: Project, args) -> int:
         print("constitution re-approval recorded" if again else "constitution approved")
         return 0
     path = project.current(args.change)
+    if args.gate == "resilience-exception":
+        return approve_resilience_exception(project, path, args, evidence)
     if args.gate == "intent":
         return approve_intent(project, path, evidence)
     fm = read_front_matter(path.read_text())
@@ -3068,7 +3258,7 @@ def cmd_approve(project: Project, args) -> int:
                            "must be answered first")
         if report.critic:
             raise SddError("spec approval refused: " + "; ".join(report.critic))
-        append_approval(path, "spec (ultra)" if args.ultra else "spec", evidence)
+        append_approval(path, "spec (ultra)" if args.ultra else "spec", resilience_gate_evidence(path, evidence))
         text = set_front_matter(path.read_text(), "status", "spec-approved")
         path.write_text(text)
         path.write_text(set_front_matter(text, "spec_hash", spec_hash(change_text(path), text)))
@@ -3112,6 +3302,8 @@ def cmd_approve(project: Project, args) -> int:
                            "must be answered first")
         if size != "standard" and report.critic:  # standard met this at the spec gate
             raise SddError("plan approval refused: " + "; ".join(report.critic))
+        if size != "standard":
+            evidence = resilience_gate_evidence(path, evidence)
         append_approval(path, "plan (ultra)" if args.ultra else "plan", evidence)
         text = set_front_matter(path.read_text(), "status", "planned")
         path.write_text(text)
@@ -3132,6 +3324,10 @@ def cmd_approve(project: Project, args) -> int:
     if not amendment_logged(whole):
         raise SddError("log the amendment first under ## Amendments: "
                        "'- A<n> <date>: <reason> → <what changed>'")
+    departures = resilience_departures(path)
+    if resilience_digest({"departures": departures}) != approved_resilience_fingerprint(text):
+        validate_resilience_departures(project, path, departures)
+        evidence = resilience_gate_evidence(path, evidence, include_empty=True)
     path.write_text(set_front_matter(text, "spec_hash", current))
     report = analyze(project, path)
     if not report.ok:
@@ -5271,10 +5467,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_next)
 
     p = sub.add_parser("approve", help="record an operator approval")
-    p.add_argument("gate", choices=["constitution", "intent", "spec", "plan", "results", "amend", "design"])
+    p.add_argument("gate", choices=["constitution", "intent", "spec", "plan", "results", "amend", "design",
+                                    "resilience-exception"])
     p.add_argument("--evidence", default="")
     p.add_argument("--ultra", action="store_true", help="mark a spec or plan approval as run in ultra")
     p.add_argument("--tests", help="a baseline's spec approval: the operator's test decision, hold or proceed")
+    p.add_argument("--decision", help="resilience exception decision draft file")
+    p.add_argument("--role", help="operator's stated approval role for a resilience exception")
     p.add_argument("--change")
     p.set_defaults(func=cmd_approve)
 

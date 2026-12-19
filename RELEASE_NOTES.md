@@ -10,6 +10,24 @@ v1 increments 1–3 = 0.2–0.4).
 **Behavior** marks changes to what the skill or `sdd.py` does. Other entries
 are planning, specs and documentation.
 
+## 1.8.4 — Resilience · 2026-12-19
+
+- Ask product owners and external stakeholders what should happen when work
+  is interrupted. Carry their answers through specification, clarification,
+  architecture and verification, with the depth of proof set by assurance.
+- Record resilience models and guardrails in the constitution. Cover data loss
+  and recovery, and keep applicable privacy safeguards mandatory during restore
+  and replay.
+- **Behavior.** Record a scoped exception with the operator's stated
+  product-owner role. Bind it to the approved constitution and the exact
+  change, rule, terms, and scope. Preserve the earlier record when an owner
+  approves a revision. Approval has no expiry (REQ-RES-001, REQ-RES-003).
+- **Behavior.** Check declared departures at the standard spec and combined
+  mini plan gates, and when an amendment changes them. Preserve the decision
+  references in approval history and in the archive (REQ-RES-002).
+- Verification of change 0048 passed 1,105 tests, with one environment-dependent
+  UI test skipped. Replay confirmed all 35 tasks and all 20 mutations were caught.
+
 ## 1.8.3 — 2026-12-15
 
 A baseline records what existing code does as a spec, by change 0025 (a

@@ -60,6 +60,10 @@ rows into specs/lexicon.md. Format: method/format.md. -->
 <!-- Mark unknowns where they occur as [NEEDS CLARIFICATION: question]; log
 answers here as "- <question> → <answer> (operator, <date>)". -->
 
+<!-- If the change declares a departure, add a Resilience departures section
+     with columns Rule, Terms, Scope and Decision. See method/resilience.md.
+-->
+
 ## Amendments
 <!-- Spec changes after the spec gate (mini: the plan gate), one line each, then `sdd.py approve amend`:
 - A1 2026-10-08: <reason> → <what changed> -->

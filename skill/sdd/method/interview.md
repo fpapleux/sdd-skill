@@ -47,6 +47,10 @@ asked.
 
 ## How to interview
 
+For new systems or executables and material changes to behavior under
+disruption, use the [resilience interview](resilience.md#interview) in both
+`propose` and `quick`. Ask about the person's work in plain language.
+
 - **One topic at a time.** Ask, listen, record, then move on. Don't send a
   questionnaire.
 - **Plain words, with an example.** "Who will use this? For example: only

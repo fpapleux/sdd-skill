@@ -34,6 +34,10 @@ the spec doesn't ask for.
 
 ## Rules
 
+- **Resilience.** On an applicable change, follow `method/resilience.md`.
+  Design from the approved failure and recovery behavior. Link disruption
+  tests to their scenarios and choose the boundary that can prove each claim.
+
 - **Screens.** A design that touches a screen reads `method/ui.md`: screens
   are built only from the UI standard's catalog, and with no `design:` line
   in `SDD status` and no `declined` under the constitution's `## UI`, the

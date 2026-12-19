@@ -62,6 +62,13 @@ reaction in their own words. Every use-case example you give, and every
 situation you make up, comes from the context in this file, never a random
 use case.
 
+If this change builds a new system or executable or changes what happens when
+work is interrupted, use a task from the context above. Ask one question at a
+time about what should still be there after the interruption, how long the
+person could wait, and what they would need to know before trying again.
+Record any work that would be harmful to lose or repeat in the person's own
+words. Leave technical decisions to the project.
+
 ### The checklist
 
 Keep this checklist to yourself. After each answer, note which of these

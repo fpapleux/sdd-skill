@@ -2,6 +2,7 @@
 
 import concurrent.futures
 import contextlib
+import datetime as dt
 import hashlib
 import http.client
 import importlib.util
@@ -15909,3 +15910,547 @@ class HoldClosureTests(HoldBase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ResilienceTests(Base):
+    RULE = "checkout"
+    TERMS = "Restore checkout by 09:00 Europe/Brussels after an overnight outage."
+    SCOPE = "checkout outside the 09:00–17:00 service window"
+    APPROVAL = "Operator approved these exact terms in chat"
+
+    def setUp(self):
+        super().setUp()
+        self.init()
+        self.constitution = self.repo.root / "specs/constitution.md"
+        self.policy()
+        self.cid = self.new("checkout")
+        self.records = self.repo.change_dir(self.cid) / "resilience-decisions"
+
+    def policy(self, kind="operational", eligibility="waivable", approve=True):
+        set_file_section(self.constitution, "Resilience", f"""Checkout normally recovers within one hour.
+
+| Rule | Kind | Waiver | Rule text |
+| --- | --- | --- | --- |
+| {self.RULE} | {kind} | {eligibility} | Checkout recovers within one hour. |
+""")
+        if approve:
+            self.repo.ok("approve", "constitution", "--evidence", "Operator: policy approved")
+
+    def decide(self, role="product-owner", evidence=None, **changes):
+        decision = dict(rule=self.RULE, terms=self.TERMS, scope=self.SCOPE,
+                        rationale="No checkout operates overnight", risk="Overnight downtime")
+        decision.update(changes)
+        draft = self.repo.write("decision.json", json.dumps(decision))
+        args = ["approve", "resilience-exception", "--decision", str(draft),
+                "--evidence", self.APPROVAL if evidence is None else evidence]
+        if role is not None:
+            args.extend(["--role", role])
+        return self.repo.run(*args)
+
+    def test_REQ_RES_001_S1_records_exact_decision(self):
+        code, output = self.decide()
+        self.assertEqual(code, 0, output)
+        record_path, = self.records.glob("*.json")
+        record = json.loads(record_path.read_text())
+        self.assertEqual(record["change"], self.cid)
+        self.assertEqual(record["constitution"], sdd.constitution_fingerprint(self.constitution.read_text()))
+        self.assertEqual(record["rule"], self.RULE)
+        self.assertEqual(record["rule_text"], "Checkout recovers within one hour.")
+        self.assertEqual(record["terms"], self.TERMS)
+        self.assertEqual(record["scope"], self.SCOPE)
+        self.assertEqual(record["role"], "product-owner")
+        self.assertEqual(record["evidence"], self.APPROVAL)
+        self.assertEqual(record["rationale"], "No checkout operates overnight")
+        self.assertEqual(record["risk"], "Overnight downtime")
+        self.assertIn(record_path.stem, output)
+        self.assertNotIn("expiry", record)
+        self.assertNotIn("closure", record)
+
+    def assert_decision_refused(self, result, detail):
+        code, output = result
+        self.assertEqual(code, 1, output)
+        self.assertIn(detail, output)
+
+    def test_REQ_RES_001_N1_requires_rationale(self):
+        self.assert_decision_refused(self.decide(rationale=""), "missing rationale")
+        self.assertEqual(list(self.records.glob("*.json")), [])
+
+    def test_REQ_RES_001_N2_requires_stated_owner_role(self):
+        for role in (None, "author"):
+            with self.subTest(role=role):
+                self.assert_decision_refused(self.decide(role=role), "--role product-owner")
+                self.assertEqual(list(self.records.glob("*.json")), [])
+
+    def test_REQ_RES_001_N3_keeps_original_decision_on_repeat(self):
+        output = self.decide()
+        self.assertEqual(output[0], 0, output[1])
+        approval = self.repo.main_file(self.cid).read_bytes()
+        record, = self.records.glob("*.json")
+        before = record.read_bytes()
+        self.assert_decision_refused(self.decide(), record.stem)
+        self.assertEqual(list(self.records.glob("*.json")), [record])
+        self.assertEqual(record.read_bytes(), before)
+        self.assertEqual(self.repo.main_file(self.cid).read_bytes(), approval)
+
+    def test_REQ_RES_001_N5_requires_approved_policy(self):
+        self.policy(eligibility="non-waivable", approve=False)
+        self.assert_decision_refused(self.decide(), "no approved resilience policy")
+        self.assertEqual(list(self.records.glob("*.json")), [])
+        self.assertTrue((self.repo.root / "decision.json").is_file())
+
+    def test_REQ_RES_001_N6_refuses_unidentified_rule(self):
+        self.assert_decision_refused(self.decide(rule="not-a-rule"), "unidentified or ambiguous resilience rule")
+        self.assertEqual(list(self.records.glob("*.json")), [])
+        self.assertTrue((self.repo.root / "decision.json").is_file())
+
+    def test_REQ_RES_001_N7_privacy_cannot_be_waived(self):
+        self.policy(kind="mandatory-privacy")
+        before = self.repo.main_file(self.cid).read_bytes()
+        self.assert_decision_refused(self.decide(), "non-waivable resilience rule")
+        self.assertEqual(list(self.records.glob("*.json")), [])
+        self.assertEqual(self.repo.main_file(self.cid).read_bytes(), before)
+
+    def declare(self, reference, terms=None, scope=None, rule=None):
+        path = self.repo.main_file(self.cid)
+        text = path.read_text().split("\n## Resilience departures\n", 1)[0]
+        path.write_text(text + f"""
+## Resilience departures
+| Rule | Terms | Scope | Decision |
+| --- | --- | --- | --- |
+| {rule or self.RULE} | {terms or self.TERMS} | {scope or self.SCOPE} | {reference} |
+""")
+
+    def test_REQ_RES_001_N4_ignores_interrupted_staging(self):
+        before = self.repo.main_file(self.cid).read_text()
+        self.records.mkdir()
+        (self.records / "staging").mkdir()
+        (self.records / "staging" / "decision").write_text('{"scope":')
+        self.declare(self.cid + ":" + "a" * 64 + "." + "b" * 64)
+        code, output = self.repo.run("check", "--stage", "spec")
+        self.assertEqual(code, 1, output)
+        self.assertIn("missing or incomplete resilience approval", output)
+        self.assertEqual(list(self.records.glob("*.json")), [])
+        self.assertEqual(sdd.approvals(self.repo.main_file(self.cid).read_text()), sdd.approvals(before))
+        self.assertIn("status: draft", self.repo.main_file(self.cid).read_text())
+
+    def ready(self, slug="ready-checkout", size="standard", number="001"):
+        self.cid = self.new(slug, "--size", size)
+        folder = self.repo.change_dir(self.cid)
+        self.records = folder / "resilience-decisions"
+        requirements = VALID_REQS.replace("DUR-001", f"DUR-{number}")
+        if size == "mini":
+            self.repo.fill(self.cid, reqs=requirements,
+                           design_and_tasks=VALID_TASKS.replace("DUR-001", f"DUR-{number}"))
+        else:
+            set_file_section(folder / "spec.md", "Requirements", requirements)
+            set_file_section(folder / "clarifications.md", "Clarifications", ROUND_DONE.replace("DUR-001", f"DUR-{number}"))
+        return folder
+
+    def approved_decision(self, **changes):
+        code, output = self.decide(**changes)
+        self.assertEqual(code, 0, output)
+        return output.strip().split()[-1]
+
+    def test_REQ_RES_002_S1_REQ_RES_002_S2_REQ_RES_002_S3_REQ_RES_002_S4_REQ_RES_002_S5_REQ_RES_002_B1_gate_and_archive(self):
+        folder = self.ready()
+        reference = self.approved_decision()
+        self.declare(reference)
+        self.repo.ok("approve", "spec", "--evidence", "Operator: spec approved")
+        self.assertIn(reference, self.approval_evidence("spec"))
+        record, = self.records.glob("*.json")
+        before = record.read_bytes()
+        self.assertEqual(json.loads(before)["terms"], self.TERMS)
+        set_file_section(folder / "design.md", "Test strategy", "- Test command: python3 -m unittest")
+        set_file_section(folder / "tasks.md", "Tasks", STD_DONE_TASKS)
+        self.repo.ok("advance", "designed")
+        self.repo.ok("approve", "plan", "--evidence", "Operator: plan approved")
+        self.repo.ok("advance", "implementing")
+        self.repo.ok("advance", "verifying")
+        self.repo.write("tests/test_dur.py", "REQ_DUR_001_S1 REQ_DUR_001_N1")
+        set_file_section(folder / "verification.md", "Verification", "Verdict: PASS")
+        self.repo.ok("approve", "results", "--evidence", "Operator: results approved")
+        self.repo.ok("archive")
+        archived = self.repo.change_dir(self.cid)
+        self.assertEqual((archived / self.records.name / record.name).read_bytes(), before)
+        self.assertIn(reference, self.approval_evidence("spec"))
+
+        self.ready("mini-checkout", "mini", "002")
+        reference = self.approved_decision()
+        self.declare(reference)
+        self.repo.ok("approve", "plan", "--evidence", "Operator: plan approved")
+        self.assertIn(reference, self.approval_evidence("plan"))
+
+        self.constitution.write_text(re.sub(r"(?ms)^## Resilience\n.*?(?=^## |\Z)", "",
+                                           self.constitution.read_text(), count=1))
+        self.repo.ok("approve", "constitution", "--evidence", "Operator: standard constitution")
+        self.ready("without-departure", number="003")
+        self.repo.ok("approve", "spec", "--evidence", "Operator: spec approved")
+        historic = self.repo.main_file(self.cid).read_bytes()
+        self.repo.ok("check", "--stage", "spec")
+        self.assertEqual(self.repo.main_file(self.cid).read_bytes(), historic)
+
+    def approval_evidence(self, gate):
+        parts = sdd.constitution_parts(self.repo.main_file(self.cid).read_text())
+        rows = sdd.read_table(parts["Approvals"], ("Gate", "Date", "Evidence"))
+        return next(evidence for name, _, evidence in rows if name == gate)
+
+    def assert_gate_refused(self, detail, gate="spec"):
+        proposal = self.repo.main_file(self.cid)
+        before = proposal.read_bytes()
+        files = {path: path.read_bytes() for path in self.records.glob("*.json") if path.is_file()}
+        self.assert_decision_refused(self.repo.run("approve", gate, "--evidence", "Operator: approve"), detail)
+        self.assertEqual(proposal.read_bytes(), before)
+        self.assertEqual(files, {path: path.read_bytes() for path in self.records.glob("*.json") if path.is_file()})
+
+    def test_REQ_RES_002_N1_refuses_missing_approval(self):
+        self.ready()
+        self.declare(self.cid + ":" + "a" * 64 + "." + "b" * 64)
+        self.assert_gate_refused("missing or incomplete resilience approval")
+
+    def test_REQ_RES_002_N2_refuses_changed_terms(self):
+        self.ready()
+        self.declare(self.approved_decision(), terms=self.TERMS.replace("09:00", "10:00"))
+        self.assert_gate_refused("resilience approval terms do not match")
+
+    def seed_successor(self, predecessor, slot="7" * 64, terms=None):
+        folder = self.repo.change_dir(self.cid)
+        seed = sdd.read_resilience_record(folder, predecessor)
+        seed.update(predecessor=predecessor, terms=terms or self.TERMS.replace("09:00", "08:00"))
+        digest = sdd.resilience_digest(seed)
+        (self.records / f"{slot}.json").write_text(json.dumps({**seed, "digest": digest}))
+        return f"{self.cid}:{slot}.{digest}"
+
+    def test_REQ_RES_002_N3_refuses_superseded_decision(self):
+        self.ready()
+        reference = self.approved_decision()
+        self.seed_successor(reference)
+        self.declare(reference)
+        self.assert_gate_refused("resilience approval was superseded")
+
+    def test_REQ_RES_002_N4_requires_current_constitution(self):
+        self.ready()
+        proposal = self.repo.main_file(self.cid)
+        set_file_section(proposal, "Intent", "Keep checkout available.")
+        set_file_section(proposal, "Scope", "- In: checkout.")
+        self.repo.ok("approve", "intent", "--evidence", "Operator: intent approved")
+        reference = self.approved_decision()
+        self.constitution.write_text(self.constitution.read_text().replace("within one hour", "within two hours"))
+        self.repo.ok("approve", "constitution", "--evidence", "Operator: policy reapproved")
+        self.declare(reference)
+        self.assert_gate_refused("resilience approval constitution does not match")
+        self.assertEqual(self.approval_evidence("intent"), "Operator: intent approved")
+
+    def test_REQ_RES_002_N5_refuses_nonwaivable_at_gate(self):
+        self.ready()
+        reference = self.approved_decision()
+        self.policy(eligibility="non-waivable")
+        self.declare(reference)
+        self.assert_gate_refused("non-waivable resilience rule")
+
+    def test_REQ_RES_002_N6_refuses_unreadable_record(self):
+        self.ready()
+        reference = self.approved_decision()
+        record, = self.records.glob("*.json")
+        record.unlink()
+        record.mkdir()
+        self.declare(reference)
+        self.assert_gate_refused("unreadable resilience approval")
+
+    def test_REQ_RES_002_N8_refuses_missing_reference(self):
+        self.ready()
+        self.declare("")
+        self.assert_gate_refused("missing resilience approval reference")
+
+    def test_REQ_RES_002_N9_refuses_reference_from_another_change(self):
+        reference = self.approved_decision()
+        self.ready("different", "mini")
+        self.declare(reference)
+        self.assert_gate_refused("resilience approval references the wrong change", gate="plan")
+
+    def test_REQ_RES_002_N10_refuses_reference_for_a_different_rule(self):
+        self.ready()
+        policy = sdd.constitution_parts(self.constitution.read_text())["Resilience"].rstrip()
+        set_file_section(self.constitution, "Resilience",
+                         policy + "\n| inventory | operational | waivable | Preserve inventory. |\n")
+        self.repo.ok("approve", "constitution", "--evidence", "Operator: extended policy")
+        self.declare(self.approved_decision(), rule="inventory")
+        self.assert_gate_refused("resilience approval rule does not match")
+
+    def test_REQ_RES_002_N11_refuses_scope_expansion(self):
+        self.ready(size="mini")
+        self.declare(self.approved_decision(scope="dispatch"), scope="checkout and dispatch")
+        self.assert_gate_refused("resilience approval scope does not match", gate="plan")
+
+    def test_REQ_RES_002_N12_requires_identified_rule(self):
+        self.ready()
+        self.declare(self.approved_decision(), rule="unidentified")
+        self.assert_gate_refused("unidentified or ambiguous resilience rule")
+
+    def test_REQ_RES_002_N13_refuses_copied_approval_binding(self):
+        self.ready()
+        reference = self.approved_decision()
+        record, = self.records.glob("*.json")
+        altered = json.loads(record.read_text())
+        altered["terms"] = self.TERMS.replace("09:00", "10:00")
+        record.write_text(json.dumps(altered))
+        self.declare(reference, terms=altered["terms"])
+        self.assert_gate_refused("resilience approval binding mismatch")
+
+    def test_REQ_RES_002_N14_refuses_ambiguous_decision_history(self):
+        self.ready()
+        reference = self.approved_decision()
+        successor = self.seed_successor(reference)
+        self.seed_successor(reference, slot="8" * 64, terms="Open by 07:00.")
+        self.declare(successor, terms=self.TERMS.replace("09:00", "08:00"))
+        self.assert_gate_refused("ambiguous resilience approval history")
+
+    def test_REQ_RES_003_S1_appends_approved_revision(self):
+        self.ready()
+        original = self.approved_decision()
+        old_path, = self.records.glob("*.json")
+        before = old_path.read_bytes()
+        new_terms = self.TERMS.replace("09:00", "08:00")
+        successor = self.approved_decision(predecessor=original, terms=new_terms)
+        self.assertNotEqual(successor, original)
+        self.assertEqual(len(list(self.records.glob("*.json"))), 2)
+        self.assertEqual(old_path.read_bytes(), before)
+        new_record = sdd.read_resilience_record(self.repo.change_dir(self.cid), successor)
+        self.assertEqual(new_record["predecessor"], original)
+        self.assertEqual(new_record["terms"], new_terms)
+        self.assertEqual(new_record["role"], "product-owner")
+        self.assertEqual(new_record["evidence"], self.APPROVAL)
+        self.declare(successor, terms=new_terms)
+        self.repo.ok("approve", "spec", "--evidence", "Operator: spec approved")
+        self.assertIn(successor, self.approval_evidence("spec"))
+
+    def test_REQ_RES_003_N1_requires_existing_predecessor(self):
+        self.approved_decision()
+        before = {path: path.read_bytes() for path in self.records.glob("*.json")}
+        missing = self.cid + ":" + "f" * 64 + "." + "a" * 64
+        self.assert_decision_refused(self.decide(predecessor=missing), "missing or incomplete resilience approval")
+        self.assertEqual(before, {path: path.read_bytes() for path in self.records.glob("*.json")})
+
+    def test_REQ_RES_003_N2_requires_new_owner_approval(self):
+        original = self.approved_decision()
+        self.assert_decision_refused(self.decide(role="author", predecessor=original), "--role product-owner")
+        self.assert_decision_refused(self.decide(evidence="", predecessor=original), "needs --evidence")
+        self.assertEqual(len(list(self.records.glob("*.json"))), 1)
+        sdd.require_current_resilience_decision(self.repo.change_dir(self.cid), original)
+
+    def test_REQ_RES_003_N3_refuses_superseded_predecessor(self):
+        original = self.approved_decision()
+        successor = self.approved_decision(predecessor=original, terms="Ready by 08:00.")
+        before = {path: path.read_bytes() for path in self.records.glob("*.json")}
+        self.assert_decision_refused(self.decide(predecessor=original, terms="Ready by 07:00."), "was superseded")
+        sdd.require_current_resilience_decision(self.repo.change_dir(self.cid), successor)
+        self.assertEqual(before, {path: path.read_bytes() for path in self.records.glob("*.json")})
+
+    def test_REQ_RES_003_N4_ignores_interrupted_revision(self):
+        self.ready()
+        original = self.approved_decision()
+        old_path, = self.records.glob("*.json")
+        before = old_path.read_bytes()
+        staged = self.records / "staging"
+        staged.mkdir()
+        (staged / "decision").write_text('{"predecessor":')
+        missing = self.cid + ":" + sdd.resilience_digest({"predecessor": original}) + "." + "a" * 64
+        self.declare(missing)
+        self.assert_gate_refused("missing or incomplete resilience approval")
+        self.assertEqual(old_path.read_bytes(), before)
+        self.assertEqual(list(self.records.glob("*.json")), [old_path])
+        sdd.require_current_resilience_decision(self.repo.change_dir(self.cid), original)
+
+    def test_REQ_RES_003_B1_concurrent_revisions_have_one_winner(self):
+        original = self.approved_decision()
+        old_path, = self.records.glob("*.json")
+        before = old_path.read_bytes()
+        self.competing_revisions(original)
+        self.assertEqual(len(list(self.records.glob("*.json"))), 2)
+        self.assertEqual(old_path.read_bytes(), before)
+
+    def competing_revisions(self, original):
+        requests = []
+        for i in (7, 8):
+            draft = dict(rule=self.RULE, terms=f"Ready by 0{i}:00.", scope=self.SCOPE,
+                         rationale="Overnight", risk="Downtime", predecessor=original)
+            path = self.repo.write(f"revision-{i}.json", json.dumps(draft))
+            requests.append((types.SimpleNamespace(role="product-owner", decision=str(path)),
+                             f"Operator approved 0{i}:00"))
+        publish = sdd.write_resilience_record
+        ready = threading.Barrier(2)
+
+        def publish_together(folder, slot, record):
+            ready.wait(timeout=10)
+            return publish(folder, slot, record)
+
+        def approve_revision(request):
+            args, evidence = request
+            try:
+                sdd.approve_resilience_exception(sdd.Project(self.repo.root), self.repo.main_file(self.cid),
+                                                 args, evidence)
+            except sdd.SddError as error:
+                return str(error)
+            return "approved"
+
+        with mock.patch.object(sdd, "write_resilience_record", side_effect=publish_together):
+            with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+                outcomes = list(pool.map(approve_revision, requests))
+        self.assertEqual(outcomes.count("approved"), 1, outcomes)
+        refused = next(result for result in outcomes if result != "approved")
+        self.assertIn("competing", refused)
+
+    def test_REQ_RES_001_N4_REQ_RES_001_N7_preserves_existing_approvals(self):
+        self.ready()
+        policy = sdd.constitution_parts(self.constitution.read_text())["Resilience"].rstrip()
+        set_file_section(self.constitution, "Resilience", policy +
+                         "\n| personal-data | mandatory-privacy | waivable | Preserve recovery safeguards. |\n")
+        self.repo.ok("approve", "constitution", "--evidence", "Operator: policy approved")
+        reference = self.approved_decision()
+        before_records = {path: path.read_bytes() for path in self.records.glob("*.json")}
+        proposal = self.repo.main_file(self.cid)
+        set_file_section(proposal, "Intent", "Keep checkout available.")
+        set_file_section(proposal, "Scope", "- In: checkout.")
+        self.repo.ok("approve", "intent", "--evidence", "Operator: intent approved")
+        prior_gates = sdd.constitution_parts(proposal.read_text())["Approvals"].splitlines()
+        attempted = []
+
+        def fail_publish(staged, destination):
+            decision = json.loads(staged.read_text())
+            self.assertEqual(decision["scope"], "stock during overnight failures")
+            attempted.append(f"{self.cid}:{destination.stem}.{decision['digest']}")
+            staged.write_text('{"scope":')
+            raise OSError("injected interruption after staging")
+
+        with mock.patch.object(sdd.os, "link", side_effect=fail_publish):
+            self.assert_decision_refused(self.decide(scope="stock during overnight failures"),
+                                         "cannot store resilience decision")
+        missing, = attempted
+        self.declare(missing, scope="stock during overnight failures")
+        before = proposal.read_bytes()
+        checked = subprocess.run([sys.executable, "-B", str(SCRIPT), "--root", str(self.repo.root),
+                                  "check", "--stage", "spec"], capture_output=True, text=True, timeout=15)
+        self.assertEqual(checked.returncode, 1, checked.stdout + checked.stderr)
+        self.assertIn("missing or incomplete resilience approval", checked.stdout + checked.stderr)
+        self.assertEqual(proposal.read_bytes(), before)
+        self.assert_decision_refused(self.decide(rule="personal-data"), "non-waivable resilience rule")
+        self.assertEqual(proposal.read_bytes(), before)
+        self.assertEqual(sdd.constitution_parts(proposal.read_text())["Approvals"].splitlines(), prior_gates)
+        self.assertEqual({path: path.read_bytes() for path in self.records.glob("*.json")}, before_records)
+        sdd.require_current_resilience_decision(self.repo.change_dir(self.cid), reference)
+
+    def test_REQ_RES_002_B1_applies_at_and_after_brussels_cutoff(self):
+        # Brussels uses CET in December. A fixed UTC offset keeps this test
+        # independent of the host time zone and tzdata installation.
+        brussels = dt.timezone(dt.timedelta(hours=1))
+        date_type, datetime_type = dt.date, dt.datetime
+        for seconds, number in ((0, "001"), (1, "002")):
+            with self.subTest(seconds=seconds):
+                self.ready(f"checkout-{number}", number=number)
+                reference = self.approved_decision()
+                self.declare(reference)
+                cutoff = datetime_type(2026, 12, 19, 9, 0, seconds, tzinfo=brussels)
+
+                class FixedDate(date_type):
+                    @classmethod
+                    def today(cls):
+                        return cutoff.date()
+
+                class FixedDateTime(datetime_type):
+                    @classmethod
+                    def now(cls, tz=None):
+                        return cutoff.astimezone(tz) if tz else cutoff.replace(tzinfo=None)
+
+                    @classmethod
+                    def utcnow(cls):
+                        return cutoff.astimezone(dt.timezone.utc).replace(tzinfo=None)
+
+                with mock.patch.object(sdd.dt, "date", FixedDate), \
+                        mock.patch.object(sdd.dt, "datetime", FixedDateTime), \
+                        mock.patch.object(time, "time", return_value=cutoff.timestamp()):
+                    self.repo.ok("approve", "spec", "--evidence", "Operator: spec approved")
+                self.assertIn(reference, self.approval_evidence("spec"))
+                decision = sdd.read_resilience_record(self.repo.change_dir(self.cid), reference)
+                self.assertEqual(decision["terms"], self.TERMS)
+
+    def test_REQ_RES_002_N13_refuses_valid_record_with_another_reference(self):
+        self.ready()
+        first = self.approved_decision()
+        other_terms, other_scope = "Restore by 10:00.", "stock overnight"
+        other = self.approved_decision(terms=other_terms, scope=other_scope)
+        self.assertEqual(sdd.read_resilience_record(self.repo.change_dir(self.cid), other)["terms"], other_terms)
+        first_slot = first.split(":", 1)[1].split(".", 1)[0]
+        other_slot = other.split(":", 1)[1].split(".", 1)[0]
+        shutil.copyfile(self.records / f"{other_slot}.json", self.records / f"{first_slot}.json")
+        self.declare(first, terms=other_terms, scope=other_scope)
+        self.assert_gate_refused("resilience approval binding mismatch")
+
+    def test_REQ_RES_003_B1_committed_winner_is_effective(self):
+        self.ready()
+        original = self.approved_decision()
+        prior, = self.records.glob("*.json")
+        before = prior.read_bytes()
+        self.competing_revisions(original)
+        winner, = (path for path in self.records.glob("*.json") if path != prior)
+        payload = json.loads(winner.read_text())
+        self.assertEqual(payload["predecessor"], original)
+        self.assertEqual(prior.read_bytes(), before)
+        reference = f"{self.cid}:{winner.stem}.{payload['digest']}"
+        self.declare(reference, terms=payload["terms"])
+        self.repo.ok("approve", "spec", "--evidence", "Operator: spec approved")
+        self.assertIn(reference, self.approval_evidence("spec"))
+        self.assertEqual(prior.read_bytes(), before)
+
+    def log_amendment(self, reason, number=1):
+        proposal = self.repo.main_file(self.cid)
+        addition = f"- A{number} 2026-12-19: clarification → {reason}"
+        body = sdd.constitution_parts(proposal.read_text()).get("Amendments", "")
+        set_file_section(proposal, "Amendments", "\n".join(filter(None, (body, addition))))
+
+    def test_REQ_RES_002_S6_REQ_RES_002_S7_amendment_preserves_decision_history(self):
+        folder = self.ready()
+        original = self.approved_decision()
+        self.declare(original)
+        self.repo.ok("approve", "spec", "--evidence", "Operator: spec approved")
+        prior_approval = self.approval_evidence("spec")
+        original_record, = self.records.glob("*.json")
+        before = original_record.read_bytes()
+
+        amended_terms = self.TERMS.replace("09:00", "10:00")
+        revised = self.approved_decision(predecessor=original, terms=amended_terms)
+        self.declare(revised, terms=amended_terms)
+        self.log_amendment("set the new readiness target")
+        self.repo.ok("approve", "amend", "--evidence", "Operator: 10:00 amendment approved")
+        self.assertIn(revised, self.approval_evidence("amend"))
+        self.assertEqual(self.approval_evidence("spec"), prior_approval)
+        self.assertIn(original, prior_approval)
+        self.assertEqual(original_record.read_bytes(), before)
+        self.repo.ok("check", "--stage", "spec")
+
+        self.constitution.write_text(self.constitution.read_text().replace("within one hour", "within two hours"))
+        self.repo.ok("approve", "constitution", "--evidence", "Operator: policy reapproved")
+        history = sdd.constitution_parts(self.repo.main_file(self.cid).read_text())["Approvals"].splitlines()
+        spec = folder / "spec.md"
+        spec.write_text(spec.read_text().replace("return the total number of minutes",
+                                                 "return the total number of elapsed minutes"))
+        self.log_amendment("clarify the unrelated parser requirement", number=2)
+        self.repo.ok("approve", "amend", "--evidence", "Operator: unrelated amendment approved")
+        approvals = sdd.constitution_parts(self.repo.main_file(self.cid).read_text())["Approvals"].splitlines()
+        self.assertEqual(approvals[:-1], history)
+        self.assertIn("Operator: unrelated amendment approved", approvals[-1])
+        self.repo.ok("check", "--stage", "spec")
+
+    def test_REQ_RES_002_N15_refuses_changed_amended_terms(self):
+        self.ready()
+        original = self.approved_decision()
+        self.declare(original)
+        self.repo.ok("approve", "spec", "--evidence", "Operator: spec approved")
+        self.declare(original, terms=self.TERMS.replace("09:00", "10:00"))
+        self.log_amendment("change the agreed recovery time")
+        self.assert_gate_refused("resilience approval terms do not match", gate="amend")
+
+    def test_REQ_RES_002_N16_refuses_unapproved_new_departure(self):
+        self.ready()
+        self.repo.ok("approve", "spec", "--evidence", "Operator: spec approved without a departure")
+        self.declare("")
+        self.log_amendment("add an exception for checkout")
+        self.assert_gate_refused("missing resilience approval reference", gate="amend")

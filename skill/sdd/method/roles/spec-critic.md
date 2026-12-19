@@ -22,6 +22,12 @@ by capability; the verdicts go into one round.
 
 ## Checklist (every requirement)
 
+For an applicable change, also review the entire workflow using
+`method/resilience.md`. Check where acknowledged work can be lost, where an
+operator must decide whether to retry, and whether mandatory safeguards hold
+during recovery. Record omitted decisions even when existing requirements
+each have coverage.
+
 | Look at | Problem → finding type |
 | --- | --- |
 | The statement | Not one behavior, not observable, no *shall*, or vague words ("valid", "fast", "appropriate", "etc.") → `ambiguity` |

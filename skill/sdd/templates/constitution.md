@@ -29,6 +29,18 @@ This is set once for the project. A single change may raise its own level
 (for example, payment code inside an internal tool). Lowering it needs a
 recorded operator waiver.
 
+## Resilience
+
+<!-- Record the project's resilience model and essential rules when applicable.
+     Use method/resilience.md for the interview and approval steps.
+
+| Rule | Kind | Waiver | Rule text |
+| --- | --- | --- | --- |
+| example-id | operational | waivable | Describe the required behavior. |
+
+Mandatory privacy rules use kind mandatory-privacy and waiver non-waivable.
+-->
+
 ## Article 1 — Test-first
 
 No production code without a failing test that names the scenario it proves

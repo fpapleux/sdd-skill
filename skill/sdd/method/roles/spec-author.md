@@ -40,6 +40,10 @@ naming it, never as intended.
 
 ## The coverage walk (every requirement)
 
+For an applicable change, use the specification and assurance guidance in
+`method/resilience.md`. Trace approved expectations for interrupted work,
+data loss and recovery back to the interview or the constitution.
+
 For each category required at the change's assurance level (overview
 table), ask the question. Then either write scenario(s), or write
 `- N/A <key>: <real reason>`.
